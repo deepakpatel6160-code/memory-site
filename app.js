@@ -152,7 +152,7 @@ const isNetwork = e => e instanceof ApiError && e.status === 0;
 const isRetryable = e => e instanceof ApiError && (e.status === 0 || e.status >= 500 || e.status === 408 || e.status === 429);
 
 /* ============ app state ============ */
-const S = {tab:"home", filter:"all", memories:[], albums:[], notifs:[], backups:[], profile:null, partner:null, connId:null, loading:false, error:null, offline:false, search:"", jobs:[], pendingNotes:[]};
+const S = {tab:"home", filter:"all", memories:[], albums:[], notifs:[], backups:[], profile:null, partner:null, connId:null, invitation:null, inviteCode:null, loading:false, error:null, offline:false, search:"", jobs:[], pendingNotes:[]};
 const urls = new Map();   // storage path -> blob url (photos)
 const signed = new Map(); // storage path -> {url, exp} (videos stream through signed links)
 const uid = () => session.user.id;
@@ -206,16 +206,18 @@ async function load(quiet = false){
   const my = ++loadSeq;
   if (!quiet) { S.loading = true; S.error = null; if (!isTyping()) render(); }
   try {
-    const [profile, members, memories, albums, notifs, backups] = await Promise.all([
+    const [profile, members, memories, albums, notifs, backups, invites] = await Promise.all([
       rest("GET", "profiles", `?id=eq.${uid()}`),
       rest("GET", "connection_members", "?select=connection_id,user_id,profiles(display_name)"),
       fetchAll("memories", "?select=*,notes(title,body),shares(connection_id),favourites(user_id),memory_captions(user_id,body)&order=taken_at.desc,id.asc"),
       rest("GET", "albums", "?select=*,album_members(memory_id)&order=created_at.desc"),
       rest("GET", "notifications", "?order=created_at.desc&limit=50"),
       rest("GET", "backup_records", "?order=created_at.desc&limit=5"),
+      rest("GET", "invitations", "?select=id,expires_at,status&status=eq.pending&order=created_at.desc&limit=1"),
     ]);
     if (my !== loadSeq) return;
     S.profile = profile[0] || {display_name:"", notify_shared:true, notify_albums:true};
+    S.invitation=invites[0]||null;
     const other = members.find(m => m.user_id !== uid());
     S.partner = other ? other.profiles?.display_name || "Partner" : null; S.connId = other ? other.connection_id : null;
     Object.assign(S, {memories, albums, notifs, backups, error:null, offline:false});
@@ -451,8 +453,47 @@ function planImport(items, json){
 
 /* ============ shell ============ */
 const app = $("#app");
+const INVITE_PENDING_KEY="memory.pendingInvite", INVITE_SEEN_KEY="memory.pendingInviteSeen";
+function captureInviteLink(){try{const m=/^#join=([A-Za-z0-9-]+)$/i.exec(location.hash);if(m){sessionStorage.setItem(INVITE_PENDING_KEY,m[1].replace(/[^A-Za-z0-9]/g,"").toUpperCase());sessionStorage.removeItem(INVITE_SEEN_KEY);history.replaceState(null,"",location.pathname+location.search)}}catch{}}
+async function resumeInviteLink(){let code=null;try{code=sessionStorage.getItem(INVITE_PENDING_KEY)}catch{}if(!session||!code)return;try{if(sessionStorage.getItem(INVITE_SEEN_KEY)==="1")return;sessionStorage.setItem(INVITE_SEEN_KEY,"1");const inviter=await rpc("preview_invitation",{p_code:code});if(inviter==="__TOO_MANY_TRIES__")throw new Error("Too many tries. Wait 15 minutes before trying another code.");if(inviter==="__INVALID_CODE__")throw new Error("This invitation has ended or does not match. Ask them to send a new one.");if(await ask({title:`${inviter} wants to connect with you`,message:"Connecting does not share anything by itself. You choose each memory you share.",ok:"Accept",cancel:"Not now"})){await rpc("accept_invitation",{p_code:code});sessionStorage.removeItem(INVITE_PENDING_KEY);sessionStorage.removeItem(INVITE_SEEN_KEY);toast("Connected");await load(true)}}catch(e){toast(nice(e));try{sessionStorage.removeItem(INVITE_PENDING_KEY);sessionStorage.removeItem(INVITE_SEEN_KEY)}catch{}}}
+const svgPaths = {
+  home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  shared:'<path d="M12 20s-8-4.5-8-10a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 5.5-8 10-8 10Z"/><path d="M5 12h3l2-3 3 6 2-3h4"/>',
+  book:'<path d="M12 7v14"/><path d="M3 5.5A2.5 2.5 0 0 1 5.5 3H12v18H5.5A2.5 2.5 0 0 0 3 23z"/><path d="M21 5.5A2.5 2.5 0 0 0 18.5 3H12v18h6.5A2.5 2.5 0 0 1 21 23z"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+  bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/>',
+  upload:'<path d="M12 16V4m-5 5 5-5 5 5"/><path d="M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>',
+  lock:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  storage:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/>',
+  backup:'<path d="M20 7v5h-5"/><path d="M4.9 19a9 9 0 1 0-.5-12L3 12"/><path d="M12 8v4l3 2"/>',
+  search:'<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/>',
+  pin:'<path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+  photo:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
+  play:'<path d="m9 6 10 6-10 6z"/>',
+  cloud:'<path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 20 11a3.5 3.5 0 0 1-.5 7H7Z"/>',
+  heart:'<path d="M20.8 8.8c0 5.1-8.8 10.2-8.8 10.2S3.2 13.9 3.2 8.8a4.7 4.7 0 0 1 8.8-2.3 4.7 4.7 0 0 1 8.8 2.3Z"/>',
+  check:'<path d="m5 12 4 4L19 6"/>',
+  person:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8m2 3a6 6 0 0 1 4 6"/>'
+};
+const icon = (name, cls="") => `<svg class="icon ${cls}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${svgPaths[name] || svgPaths.book}</svg>`;
+const brandMark = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 15c9-3 17-1 24 5v32c-7-6-15-8-24-5z" fill="#FFF8EF"/><path d="M56 15c-9-3-17-1-24 5v32c7-6 15-8 24-5z" fill="#FFF8EF"/><path d="M32 20v32" fill="none" stroke="#9B4D6E" stroke-width="2"/><path d="M20 27c-4-5-10-1-7 4l7 7 7-7c3-4-3-9-7-4Z" fill="#E49AB2"/></svg>`;
+const emptyArt = (scene="book") => `<div class="empty-art art-${scene}" aria-hidden="true"><span class="art-paper"></span><span class="art-page"></span><span class="art-heart">${icon("heart")}</span></div>`;
+let justSignedUp=false;
+async function showIntro(){
+  const key=`memory.intro.${uid()}`;if(store.get(key)==="1")return;
+  const slides=[{title:"Your private world",body:"Only you see your memories until you choose to share them.",art:"book"},{title:"Share with one person",body:"Connect with someone special. You stay in control of every memory.",art:"shared"},{title:"Safe in the cloud",body:"Your moments sync privately and wait here when you are offline.",art:"upload"}];let index=0;
+  const mo=modal(`<section class="intro-sheet"><div class="intro-brand">${brandMark}<b>MEMORY</b></div><div id="intro-content"></div><div class="intro-dots" id="intro-dots"></div><div class="intro-actions"><button class="btn ghost" id="intro-skip">Skip</button><button class="btn" id="intro-next">Next</button></div></section>`);
+  const draw=()=>{const s=slides[index];$("#intro-content",mo).innerHTML=`${emptyArt(s.art)}<h2>${s.title}</h2><p>${s.body}</p>`;$("#intro-dots",mo).innerHTML=slides.map((_,i)=>`<i class="${i===index?"on":""}"></i>`).join("");$("#intro-next",mo).textContent=index===slides.length-1?"Add a memory":"Next"};
+  const finish=add=>{store.set(key,"1");mo.close();if(add){S.tab="add";render()}};
+  $("#intro-skip",mo).onclick=()=>finish(false);$("#intro-next",mo).onclick=()=>{if(index<slides.length-1){index++;draw()}else finish(true)};draw();
+}
+function firstMemoryMoment(){const key=`memory.firstMoment.${uid()}`;if(store.get(key)==="1")return;store.set(key,"1");toast("Your first memory is safe");if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;const layer=document.createElement("div");layer.className="petal-burst";layer.setAttribute("aria-hidden","true");const colors=["#F6B8C8","#FFD9C2","#D9CCF0"];for(let i=0;i<12;i++){const p=document.createElement("i");p.style.setProperty("--x",`${Math.round(Math.random()*100)}vw`);p.style.setProperty("--d",`${Math.random()*.5}s`);p.style.setProperty("--c",colors[i%3]);layer.append(p)}document.body.append(layer);setTimeout(()=>layer.remove(),2200)}
 const OPENERS = {queue:() => openQueue(), backup:() => openBackup(), storage:() => openStorage(), notifications:() => openNotifications(), calendar:() => openCalendar(), security:() => openSecurity()};
 document.addEventListener("click", e => {
+  const emptyAdd=e.target.closest(".empty-action[data-tab='add']");if(emptyAdd){S.tab="add";render();window.scrollTo(0,0);return;}
+  if(e.target.closest("[data-invite-later]")){store.set("memory.inviteLater","1");render();return;}
+  if(e.target.closest("[data-go-profile]")){S.tab="profile";render();window.scrollTo(0,0);return;}
   const o = e.target.closest("[data-open]"); if (o) { OPENERS[o.dataset.open](); return; }
   if (e.target.closest("[data-act=retry]")) { load(); return; }
   const q = e.target.closest("[data-qa]"); if (q) { const [a, id] = q.dataset.qa.split(":"); if (a === "retry") retryJob(id); else dropJob(id); }
@@ -463,9 +504,9 @@ function render(){
   if (!session) { if (!$("#authform")) renderAuth(); return; }
   const y = window.scrollY;
   app.innerHTML = `<main class="wrap" id="view"></main><nav aria-label="Main">
-    ${[["home","🏠","Home"],["shared","💞","Shared"],["add","＋","Add"],["albums","📔","Albums"],["profile","👤","Profile"]].map(([k,i,l]) =>
+    ${[["home","home","Home"],["shared","shared","Shared"],["add","add","Add"],["albums","book","Albums"],["profile","user","Profile"]].map(([k,i,l]) =>
       k === "add" ? `<button class="plus" data-tab="add" aria-label="Add a memory">+</button>`
-      : `<button class="${S.tab===k?"on":""}" data-tab="${k}" ${S.tab===k?'aria-current="page"':""}><span class="ic" aria-hidden="true">${i}</span>${l}</button>`).join("")}</nav>`;
+      : `<button class="${S.tab===k?"on":""}" data-tab="${k}" ${S.tab===k?'aria-current="page"':""}>${icon(i,"ic")}<span>${l}</span></button>`).join("")}${`<button class="rail-bell" data-open="notifications">${icon("bell","ic")}<span>Notifications</span>${unreadCount()?`<i>${unreadCount()}</i>`:""}</button>`}</nav>`;
   $$("nav button").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; render(); window.scrollTo(0, 0); });
   ({home:renderHome, shared:renderShared, add:renderAdd, albums:renderAlbums, profile:renderProfile})[S.tab]($("#view"));
   updateQueueUI(); window.scrollTo(0, y);
@@ -473,14 +514,14 @@ function render(){
 
 function banner(){
   let h = "";
-  if (S.offline) h += `<div class="err" role="status">Could not reach the MEMORY service. Saved copies remain available, and new items wait until the service responds.</div>`;
+  if (S.offline) h += `<div class="offline" role="status">You are offline. New items wait here and upload when you are back.</div>`;
   const waiting = S.jobs.length + S.pendingNotes.length;
-  if (waiting) h += `<button class="item" data-open="queue" style="margin-bottom:8px"><span style="font-size:22px" aria-hidden="true">⏳</span><span class="grow"><b>${waiting} waiting to upload</b><span class="muted">Tap to see progress</span></span></button>`;
-  if (S.error) h += `<div class="err">${esc(S.error)} <button class="btn alt sm" data-act="retry">Retry</button></div>`;
-  else if (S.loading && !S.memories.length) h += `<p class="muted">Loading…</p>`;
+  if (waiting) h += `<button class="item notice-row" data-open="queue">${icon("cloud","notice-icon")}<span class="grow"><b>${waiting} waiting to upload</b><span class="muted">Tap to see progress</span></span></button>`;
+  if (S.error) h += `<div class="err" role="status">Something went wrong. Try again. <button class="btn alt sm" data-act="retry">Retry</button></div>`;
+  else if (S.loading && !S.memories.length) h += `<div class="grid skeleton-grid" aria-label="Loading memories">${Array.from({length:4},()=>'<div class="skeleton-card"><div class="shim"></div><div class="shim line"></div></div>').join("")}</div>`;
   const last = S.backups[0];
   if (S.memories.some(isMine) && (!last || Date.now() - new Date(last.created_at) > 30 * 864e5))
-    h += `<button class="item" data-open="backup" style="margin-bottom:8px"><span style="font-size:22px" aria-hidden="true">🛟</span><span class="grow"><b>Back up your memories</b><span class="muted">${last ? "Your last backup was " + fmtDate(last.created_at) : "You have not made a backup yet"}</span></span></button>`;
+    h += `<button class="item notice-row" data-open="backup">${icon("backup","notice-icon")}<span class="grow"><b>Back up your memories</b><span class="muted">${last ? "Your last backup was " + fmtDate(last.created_at) : "You have not made a backup yet"}</span></span></button>`;
   return h;
 }
 
@@ -489,10 +530,10 @@ function renderAuth(){
   let mode = "login", remembered = store.get("memory.email");
   const draw = (msg = "") => {
     const quick = mode === "login" && remembered;
-    app.innerHTML = `<main class="wrap"><div class="logo" aria-hidden="true">📖</div><h1 class="center">MEMORY</h1><p class="center muted">Your moments, forever.</p>
-    <div class="card" style="margin-top:20px"><form id="authform">
+    app.innerHTML = `<main class="wrap auth-wrap"><div class="logo" aria-hidden="true">${brandMark}</div><h1 class="center wordmark">MEMORY</h1><p class="center muted auth-tagline">Your moments, forever.</p>
+    <div class="card auth-card"><form id="authform">
       ${mode==="signup" ? `<label for="name">Display name</label><input id="name" required maxlength="60" autocomplete="name">` : ""}
-      ${quick ? `<p class="center" style="margin:0 0 8px"><b>Welcome back 💞</b><br><span class="muted">${esc(remembered)}</span></p><input id="email" type="hidden" value="${esc(remembered)}">`
+    ${quick ? `<p class="center welcome-back"><b>Welcome back</b><br><span class="muted">${esc(remembered)}</span></p><input id="email" type="hidden" value="${esc(remembered)}">`
         : `<label for="email">Email</label><input id="email" type="email" required autocomplete="email" inputmode="email" value="${mode === "login" ? esc(remembered || "") : ""}">`}
       <label for="pw">Password</label><input id="pw" type="password" required minlength="8" autocomplete="${mode==="login"?"current-password":"new-password"}">
       ${mode==="signup" ? `<label for="pw2">Confirm password</label><input id="pw2" type="password" required autocomplete="new-password">` : ""}
@@ -581,7 +622,7 @@ function renderAuth(){
           await call("POST", "/auth/v1/signup", {auth:false, body:{email, password:pw, data:{display_name:$("#name").value.trim()}}});
         }
         const j = await call("POST", "/auth/v1/token?grant_type=password", {auth:false, body:{email, password:pw}});
-        setSession(toSession(j)); store.set("memory.email", email); S.tab = "home"; await startApp();
+        setSession(toSession(j)); store.set("memory.email", email); justSignedUp=mode==="signup"; S.tab = "home"; await startApp();
       } catch (e) {
         draw(/not confirmed/i.test(e.message) ? "Email confirmation is on. In Supabase open Authentication > Sign In / Providers > Email and turn 'Confirm email' off. Then try again." : /invalid login/i.test(e.message) ? "Wrong email or password." : nice(e));
       }
@@ -602,17 +643,21 @@ function visible(){
 function card(m, extra = ""){
   const n = noteOf(m), label = m.caption || n?.title || fmtDate(m.taken_at);
   const t = m.kind === "note" ? `<div class="thumb note"><b>${esc(n?.title || "Untitled")}</b><br>${esc((n?.body || "").slice(0, 120))}</div>`
-    : m.kind === "video" ? `<div class="thumb shim" data-vpath="${esc(m.storage_path)}"><span class="play" aria-hidden="true">▶ Video</span></div>`
+    : m.kind === "video" ? `<div class="thumb shim" data-vpath="${esc(m.storage_path)}"><span class="play" aria-label="Video">${icon("play")}<span>Video</span></span></div>`
     : `<div class="thumb shim" data-path="${esc(m.storage_path)}"></div>`;
-  return `<div><button class="mem" data-id="${m.id}" aria-label="${esc(m.kind + ", " + label)}" style="width:100%">${t}<div class="cap"><b>${esc(label)}</b><span class="muted">${fmtDate(m.taken_at)} ${isFav(m)?'<span class="heart" aria-label="favourite">♥</span>':""} ${(m.shares||[]).length?"💞":""} ${m.pending?"⏳":""}</span></div></button>${extra}</div>`;
+  return `<div class="memory-cell"><button class="mem" data-id="${m.id}" aria-label="${esc(m.kind + ", " + label)}">${t}<div class="cap"><b>${esc(label)}</b><span class="muted">${fmtDate(m.taken_at)} <span class="cap-status">${isFav(m)?icon("heart","heart-fill"):""}<span class="pill ${(m.shares||[]).length?"shared-pill":"private-pill"}">${(m.shares||[]).length?"Shared":"Only you"}</span> ${m.pending?'<span class="pill">Waiting</span>':""}</span></span></div></button>${extra}</div>`;
 }
-const cards = (list, empty = `Nothing here yet.<br>Add a memory with the + button.`) => list.length ? `<div class="grid">${list.map(m => card(m)).join("")}</div>` : `<div class="empty">${empty}</div>`;
+const cards = (list, empty = "") => {
+  if(list.length)return `<div class="grid">${list.map(m=>card(m)).join("")}</div>`;
+  const kind=S.filter==="fav"?"Favorites":S.filter==="note"?"Notes":S.filter==="photo"?"Photos":S.filter==="video"?"Videos":"Memories";
+  return `<div class="empty">${emptyArt(S.filter==="note"?"diary":S.filter==="shared"?"shared":"book")}<h3>${S.search?"No matches yet":`No ${kind.toLowerCase()} yet`}</h3><p>${empty|| (S.search?"Try a different word or clear the search.":"Add a photo, video or note to start your private memory book.")}</p><button class="btn empty-action" data-tab="add">Add a memory</button></div>`;
+};
 const lazy = new IntersectionObserver(es => es.forEach(async e => {
   if (!e.isIntersecting) return; lazy.unobserve(e.target); const t = e.target;
   try {
-    if (t.dataset.path) { const u = await fileUrl(t.dataset.path); t.classList.remove("shim"); t.innerHTML = `<img src="${u}" alt="" loading="lazy">`; }
+    if (t.dataset.path) { const u = await fileUrl(t.dataset.path); t.classList.remove("shim"); t.innerHTML = `<img src="${u}" alt="${esc(t.closest('.mem')?.getAttribute('aria-label') || 'Photo memory')}" loading="lazy">`; }
     else if (t.dataset.vpath) { const u = await signedUrl(t.dataset.vpath); t.classList.remove("shim"); t.insertAdjacentHTML("afterbegin", `<video muted playsinline preload="metadata" src="${u}#t=0.1" aria-hidden="true"></video>`); }
-  } catch { t.classList.remove("shim"); t.insertAdjacentHTML("afterbegin", "☁️"); }
+  } catch { t.classList.remove("shim"); t.insertAdjacentHTML("afterbegin", `<span class="cloud-fallback">${icon("cloud")}</span>`); }
 }), {rootMargin:"250px"});
 function wireCards(root, onOpen = openMemory){
   $$(".mem", root).forEach(c => c.onclick = () => onOpen(c.dataset.id));
@@ -622,12 +667,15 @@ function wireCards(root, onOpen = openMemory){
 function renderHome(v){
   const mine = mems().filter(isMine);
   const hour = new Date().getHours(), greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-  v.innerHTML = `<div class="hdr"><h2>${greet}${S.profile?.display_name ? ", " + esc(S.profile.display_name) : ""}</h2>
-    <div class="row fit"><button class="iconbtn" data-open="calendar" aria-label="Calendar">📅</button><button class="iconbtn" data-open="notifications" aria-label="Notifications${unreadCount() ? ", " + unreadCount() + " new" : ""}">🔔${unreadCount() ? `<span class="badge">${unreadCount()}</span>` : ""}</button></div></div>
-  <div class="card" style="background:var(--light)"><h3>Your Little World</h3><p class="muted" style="margin:2px 0 12px">All your favourite moments in one place.</p>
-  <div class="row center"><div><h2>${mine.length}</h2>Memories</div><div><h2>${mine.filter(m=>m.kind==="photo").length}</h2>Photos</div><div><h2>${mine.filter(m=>m.kind==="video").length}</h2>Videos</div><div><h2>${mine.filter(m=>m.kind==="note").length}</h2>Notes</div></div></div>
+  const now=new Date(), onThisDay=mine.filter(m=>{const d=new Date(m.taken_at);return d.getFullYear()<now.getFullYear()&&d.getMonth()===now.getMonth()&&d.getDate()===now.getDate()}).sort((a,b)=>new Date(b.taken_at)-new Date(a.taken_at))[0];
+  v.innerHTML = `<div class="hdr home-header"><h2>${greet}${S.profile?.display_name ? ", " + esc(S.profile.display_name) : ""}</h2>
+    <div class="header-actions"><button class="iconbtn" data-open="calendar" aria-label="Calendar">${icon("calendar")}</button><button class="iconbtn" data-open="notifications" aria-label="Notifications${unreadCount() ? ", " + unreadCount() + " new" : ""}">${icon("bell")}${unreadCount() ? `<span class="badge">${unreadCount()}</span>` : ""}</button></div></div>
+  <div class="card stats-card"><h3>Your Little World</h3><p class="muted" style="margin:2px 0 12px">All your favourite moments in one place.</p>
+  <div class="stats-grid"><div><strong>${mine.length}</strong><span>Memories</span></div><div><strong>${mine.filter(m=>m.kind==="photo").length}</strong><span>Photos</span></div><div><strong>${mine.filter(m=>m.kind==="video").length}</strong><span>Videos</span></div><div><strong>${mine.filter(m=>m.kind==="note").length}</strong><span>Notes</span></div></div></div>
+  ${onThisDay?`<section class="on-this-day"><div><span class="eyebrow">On this day</span><h3>${now.getFullYear()-new Date(onThisDay.taken_at).getFullYear()} ${now.getFullYear()-new Date(onThisDay.taken_at).getFullYear()===1?"year":"years"} ago today</h3><p>${esc(onThisDay.caption||fmtDate(onThisDay.taken_at))}</p></div>${card(onThisDay)}</section>`:""}
+  ${!S.connId&&!S.invitation&&store.get("memory.inviteLater")!=="1"?`<section class="invite-teaser"><div class="invite-mark">${icon("shared")}</div><div><h3>Invite someone special</h3><p>Share selected memories when you are ready.</p></div><button class="btn sm" data-go-profile>Invite</button><button class="btn ghost sm" data-invite-later aria-label="Later">Later</button></section>`:""}
   ${banner()}
-  <input id="q" type="search" placeholder="Search captions, notes, places, dates" aria-label="Search" value="${esc(S.search)}">
+  <div class="search-wrap">${icon("search")}<input id="q" type="search" placeholder="Search captions, notes, places, dates" aria-label="Search" value="${esc(S.search)}"></div>
   <div class="chips" role="group" aria-label="Filter">${[["all","All"],["photo","Photos"],["video","Videos"],["note","Notes"],["fav","Favourites"]].map(([k,l]) => `<button class="chip ${S.filter===k?"on":""}" data-f="${k}" aria-pressed="${S.filter===k}">${l}</button>`).join("")}</div>
   <div id="list">${cards(visible())}</div>`;
   $$(".chip", v).forEach(c => c.onclick = () => { S.filter = c.dataset.f; render(); });
@@ -635,9 +683,10 @@ function renderHome(v){
   wireCards(v);
 }
 function renderShared(v){
-  if (!S.connId) { v.innerHTML = `<div class="empty"><h2>Just you, for now</h2><p>Connect with one person you trust to share selected memories.</p><button class="btn" id="c" style="max-width:260px;margin:0 auto">Connect</button></div>`; $("#c").onclick = () => { S.tab = "profile"; render(); }; return; }
+  if (!S.connId) { v.innerHTML = `<div class="empty">${emptyArt("shared")}<h2>Just you, for now</h2><p>Connect with one person you trust to share selected memories.</p><button class="btn" id="c">Connect</button></div>`; $("#c").onclick = () => { S.tab = "profile"; render(); }; return; }
   const list = mems().filter(m => !isMine(m) || (m.shares || []).length);
-  v.innerHTML = `<h2>You &amp; ${esc(S.partner)}</h2><p class="muted">To share something you already have, open it and tap Share.</p>${banner()}${cards(list, "Nothing shared yet.")}`;
+  const sharedCards=list.length?`<div class="grid">${list.map(m=>card(m,`<span class="who-added">${icon("user")}<span>Added by ${isMine(m)?"you":esc(S.partner)}</span></span>`)).join("")}</div>`:cards(list,"Nothing shared yet. Share a memory to see it here.");
+  v.innerHTML = `<div class="shared-heading"><div class="avatar-pair"><span>${icon("user")}</span><span>${icon("user")}</span></div><div><h2>You &amp; ${esc(S.partner)}</h2><p class="muted">Shared moments between you two</p></div></div><p class="muted">To share something you already have, open it and tap Share.</p>${banner()}${sharedCards}`;
   wireCards(v);
 }
 
@@ -648,7 +697,7 @@ function queueHtml(){
     const p = Math.round((Q.prog[j.id] || 0) * 100), st = j.status === "uploading" ? `Uploading ${p}%` : j.status === "failed" ? "Failed" : "Waiting";
     return `<div class="item" style="cursor:default"><span class="grow"><b>${esc(j.name)}</b><span class="muted">${fmtBytes(j.size)} · ${st}${j.error ? " · " + esc(j.error) : ""}</span>${j.status === "uploading" ? `<div class="bar"><div style="width:${p}%"></div></div>` : ""}</span>
       ${j.status === "failed" ? `<button class="btn alt sm" data-qa="retry:${j.id}">Retry</button>` : ""}${j.status !== "uploading" ? `<button class="btn danger sm" data-qa="drop:${j.id}" aria-label="Remove ${esc(j.name)}">Remove</button>` : ""}</div>`;
-  }).join("")}${S.pendingNotes.map(n => `<div class="item" style="cursor:default"><span class="grow"><b>📝 ${esc(n.title || "Untitled note")}</b><span class="muted">${n.error ? "Not synced: " + esc(n.error) : "Saved on this phone, waiting to sync"}</span></span></div>`).join("")}</div>`;
+  }).join("")}${S.pendingNotes.map(n => `<div class="item" style="cursor:default">${icon("book","notice-icon")}<span class="grow"><b>${esc(n.title || "Untitled note")}</b><span class="muted">${n.error ? "Not synced yet. Try again when online." : "Saved on this phone, waiting to sync"}</span></span></div>`).join("")}</div>`;
 }
 function updateQueueUI(){
   $$(".qbox").forEach(b => b.innerHTML = queueHtml());
@@ -659,20 +708,32 @@ Q.onChange = updateQueueUI;
 const flushNow = async () => { while (Q.running) await sleep(150); await flush(); };
 
 function renderAdd(v){
-  v.innerHTML = `<h2>Add a memory</h2>
-  <div class="card"><h3>Photos &amp; videos</h3>
-  <label for="files">Choose files</label><input id="files" type="file" accept="image/*,video/*" multiple>
-  <label for="cap">Caption</label><textarea id="cap" rows="2" maxlength="2000"></textarea>
-  <label for="loc">Location (optional)</label><input id="loc" autocomplete="off">
-  <label for="date">Date (leave empty to use each file's own date)</label><input id="date" type="date">
-  ${S.connId ? `<label class="check"><input type="checkbox" id="share"> Share with ${esc(S.partner)} (otherwise private)</label>` : `<p class="muted">Connect with your person in Profile to share.</p>`}
+  v.innerHTML = `<h2 class="screen-title">Add a memory</h2>
+  <div class="card add-card"><label class="drop-zone" for="files"><input id="files" class="drop-input" type="file" accept="image/*,video/*" multiple><span class="drop-icon">${icon("upload")}</span><b>Choose photos or videos</b><span class="muted">Select moments from your device</span></label>
+  <div class="preview-strip" id="previews" aria-live="polite"></div>
+  <label for="cap">Caption</label><textarea id="cap" rows="2" maxlength="2000" placeholder="Add a little note about this moment"></textarea>
+  <label for="loc">Location (optional)</label><div class="field-icon">${icon("pin")}<input id="loc" autocomplete="off" placeholder="Where was this?" /></div>
+  <label for="date">Date <span class="muted">(optional)</span></label><input id="date" type="date">
+  ${S.connId ? `<label class="check share-toggle"><input type="checkbox" id="share"><span class="toggle-ui"></span><span>Share with ${esc(S.partner)}</span></label><p class="privacy-hint">Private until you choose to share.</p>` : `<p class="privacy-hint">Private to you. Connect with your person in Profile to share.</p>`}
   <label class="check"><input type="checkbox" id="small"> Save space: make very large photos smaller</label>
   <p class="muted" style="margin:0 0 8px">Off by default: photos are kept exactly as they are. Videos are never changed. Each file can be up to 50 MB.</p>
-  <button class="btn" id="up">Save</button><div class="qbox" style="margin-top:12px" aria-live="polite"></div></div>
-  <div class="card"><h3>Write a note</h3><p class="muted">A diary page. It saves on this phone as you type, then syncs.</p><button class="btn alt" id="nn">Open diary</button></div>`;
+  <button class="btn" id="up">Save memories</button><div class="qbox" style="margin-top:12px" aria-live="polite"></div></div>
+  <button class="card note-invite" id="nn"><span class="note-invite-icon">${icon("book")}</span><span><b>Write a note</b><small>A diary page, saved as you write.</small></span><span class="chevron">›</span></button>`;
   $("#nn").onclick = () => openNote(null);
+  const fileInput = $("#files"), previewBox = $("#previews"), saveButton = $("#up"), dropZone=$(".drop-zone",v);let previewUrls=[];
+  const drawPreviews = () => {
+    previewUrls.forEach(URL.revokeObjectURL);previewUrls=[];
+    previewBox.innerHTML = [...fileInput.files].map((f,i) => {const u=f.type.startsWith("image/")?URL.createObjectURL(f):null;if(u)previewUrls.push(u);return `<div class="preview-tile"><span class="preview-thumb">${u ? `<img src="${u}" alt="Selected photo ${i+1}">` : icon("play")}</span><button class="preview-remove" type="button" data-remove-file="${i}" aria-label="Remove ${esc(f.name)}">×</button><span class="preview-name">${esc(f.name)}</span></div>`}).join("");
+    previewBox.classList.toggle("visible",fileInput.files.length>0);
+    saveButton.textContent = fileInput.files.length ? `Save ${fileInput.files.length} ${fileInput.files.length===1?"memory":"memories"}` : "Save memories";
+    $$("[data-remove-file]",previewBox).forEach(b=>b.onclick=()=>{const dt=new DataTransfer();[...fileInput.files].forEach((f,i)=>{if(i!==Number(b.dataset.removeFile))dt.items.add(f)});fileInput.files=dt.files;drawPreviews()});
+  };
+  fileInput.onchange = drawPreviews;
+  ["dragenter","dragover"].forEach(type=>dropZone.addEventListener(type,e=>{e.preventDefault();dropZone.classList.add("dragging")}));
+  ["dragleave","drop"].forEach(type=>dropZone.addEventListener(type,e=>{e.preventDefault();dropZone.classList.remove("dragging")}));
+  dropZone.addEventListener("drop",e=>{const dt=new DataTransfer();[...e.dataTransfer.files].filter(f=>f.type.startsWith("image/")||f.type.startsWith("video/")).forEach(f=>dt.items.add(f));fileInput.files=dt.files;drawPreviews()});
   $("#up").onclick = async () => {
-    const files = [...$("#files").files]; if (!files.length) return toast("Choose photos or videos first");
+    const files = [...$("#files").files]; if (!files.length) return toast("Choose photos or videos first");const hadMemories=mems().some(isMine);
     const btn = $("#up"); btn.disabled = true; let ok = 0; const bad = [];
     const date = $("#date").value, small = $("#small").checked;
     for (const orig of files) {
@@ -683,9 +744,9 @@ function renderAdd(v){
         ok++;
       } catch (e) { bad.push(`${orig.name}: ${nice(e)}`); }
     }
-    $("#files").value = ""; btn.disabled = false;
+    $("#files").value = ""; drawPreviews(); btn.disabled = false;
     if (bad.length) { const box = document.createElement("div"); box.className = "err"; box.textContent = `${bad.length} not added:\n` + bad.join("\n"); $("#up").after(box); }
-    if (ok) { toast(`${ok} added. Uploading…`); await flushNow(); await load(true); if (!bad.length && !S.jobs.length) { toast("All saved ✓"); S.tab = "home"; render(); } }
+    if (ok) { toast(`${ok} added. Uploading…`); await flushNow(); await load(true); if (!bad.length && !S.jobs.length) { if(!hadMemories)firstMemoryMoment();else toast("All saved"); S.tab = "home"; render(); } }
   };
 }
 
@@ -696,28 +757,32 @@ const pickable = () => S.albums;
 async function openMemory(id, ctx = {}){
   const m = memById(id); if (!m) return;
   const mine = isMine(m), n = noteOf(m), fav = isFav(m), shared = (m.shares || []).length > 0, local = !!m.local;
-  const mo = modal(`<p><button class="btn alt sm" id="x">← Back</button></p>
-    ${m.kind === "note" ? `<div class="card"><h2>${esc(n?.title || "Untitled")}</h2><p class="muted">${fmtDate(m.taken_at)}</p><div style="white-space:pre-wrap;line-height:1.7">${esc(n?.body)}</div></div>` : `<div id="media" class="shim" style="height:50vh;border-radius:18px"></div>`}
-    <h3 style="margin-top:16px">${esc(m.kind !== "note" ? m.caption : "")}</h3>
-    ${(m.memory_captions || []).map(c => `<p>“${esc(c.body)}” — ${c.user_id === uid() ? "you" : esc(S.partner)}</p>`).join("")}
-    <p class="muted">📅 ${fmtDate(m.taken_at)}${m.location ? " · 📍 " + esc(m.location) : ""}${local ? "" : `<br>☁️ Uploaded ${fmtDate(m.created_at)}`}<br>${local ? "⏳ Saved on this phone. It will sync when you are online." : (mine ? "Owned by you" : "Shared by " + esc(S.partner)) + " · " + (shared ? "Shared between you two" : "Private to you")}${m.size_bytes ? " · " + fmtBytes(m.size_bytes) : ""}</p>
-    ${local ? "" : `<div class="row wraprow" style="margin-top:12px">
-      <button class="btn alt sm" id="fav" aria-pressed="${fav}">${fav ? "♥ Favourited" : "♡ Favourite"}</button>
-      <button class="btn alt sm" id="cap">${mine ? "Edit caption" : "My caption"}</button>
-      ${mine && S.connId ? `<button class="btn alt sm" id="sh">${shared ? "Stop sharing" : "Share with " + esc(S.partner)}</button>` : ""}
-      ${!mine ? `<button class="btn sm" id="save">Save a copy</button>` : ""}
-      <button class="btn alt sm" id="alb">Add to album</button>
-      ${ctx.albumId ? `<button class="btn alt sm" id="rm">Remove from album</button>` : ""}
-      ${m.storage_path ? `<button class="btn alt sm" id="dl">${isPhone ? "Save / Share" : "Download"}</button>` : ""}
-      ${mine && m.kind === "note" ? `<button class="btn alt sm" id="ed">Edit note</button>` : ""}
-      ${mine ? `<button class="btn danger sm" id="del">Delete</button>` : ""}</div>`}
-    ${local ? `<div class="row wraprow" style="margin-top:12px"><button class="btn alt sm" id="ed">Edit note</button><button class="btn danger sm" id="del">Delete</button></div>` : ""}`);
+  const privacy = shared ? `<span class="pill shared-pill">Shared with ${esc(S.partner || "your person")}</span>` : `<span class="pill privacy-pill">${icon("lock")} Only you</span>`;
+  const mo = modal(`<div class="viewer-sheet"><div class="viewer-head"><button class="iconbtn" id="x" aria-label="Back">‹</button><span class="viewer-kicker">${m.kind === "note" ? "A page from your diary" : "A moment to keep"}</span><button class="iconbtn" id="more" aria-label="More options">···</button></div>
+    ${m.kind === "note" ? `<div class="card note-view"><h2>${esc(n?.title || "Untitled")}</h2><p class="muted">${fmtDate(m.taken_at)}</p><div class="diary-copy">${esc(n?.body)}</div></div>` : `<div id="media" class="media-stage shim"></div>`}
+    <section class="viewer-details"><h3 class="viewer-caption">${esc(m.kind !== "note" ? (m.caption || "A lovely moment") : "")}</h3>
+    ${(m.memory_captions || []).map(c => `<div class="quote-bubble"><span class="quote-avatar">${icon("user")}</span><p>“${esc(c.body)}”</p><small>${c.user_id === uid() ? "You" : esc(S.partner)}</small></div>`).join("")}
+    <p class="viewer-meta">${m.location ? `<span>${icon("pin")}${esc(m.location)}</span>` : ""}<span>${icon("calendar")}${fmtDate(m.taken_at)}</span></p>
+    <div class="privacy-line">${privacy}${local ? `<span class="muted">Saved on this phone. It will sync when online.</span>` : ""}${m.size_bytes ? `<span class="muted">${fmtBytes(m.size_bytes)}</span>` : ""}</div>
+    ${local ? `<div class="action-row"><button class="action-button" id="ed">${icon("book")}<span>Edit note</span></button><button class="action-button action-danger" id="del">${icon("cloud")}<span>Delete</span></button></div>` : `<div class="action-row">
+      <button class="action-button ${fav?"selected":""}" id="fav" aria-pressed="${fav}">${icon("heart")}<span>${fav ? "Favourited" : "Favourite"}</span></button>
+      <button class="action-button" id="cap">${icon("book")}<span>${mine ? "Caption" : "My caption"}</span></button>
+      ${mine && S.connId ? `<button class="action-button" id="sh">${icon("shared")}<span>${shared ? "Unshare" : "Share"}</span></button>` : ""}
+      ${!mine ? `<button class="action-button" id="save">${icon("backup")}<span>Save a copy</span></button>` : ""}
+      <button class="action-button" id="alb">${icon("book")}<span>Album</span></button>
+      ${ctx.albumId ? `<button class="action-button" id="rm">${icon("cloud")}<span>Remove</span></button>` : ""}
+      ${m.storage_path ? `<button class="action-button" id="dl">${icon("backup")}<span>${isPhone ? "Save" : "Download"}</span></button>` : ""}
+      ${mine && m.kind === "note" ? `<button class="action-button" id="ed">${icon("book")}<span>Edit</span></button>` : ""}
+      ${mine ? `<button class="action-button action-danger" id="del">${icon("cloud")}<span>Delete</span></button>` : ""}</div>`}</section></div>`);
   const close = () => mo.close(), act = async (fn, msg) => { try { await fn(); if (msg) toast(msg); close(); await load(true); } catch (e) { toast(nice(e)); } };
   $("#x", mo).onclick = close;
+  $("#more", mo).onclick = () => $(".action-row",mo)?.classList.toggle("actions-open");
+  let lastTap = 0;
   if (m.kind !== "note") {
-    const box = $("#media", mo), show = html => { box.classList.remove("shim"); box.style.height = ""; box.innerHTML = html; };
-    (m.kind === "video" ? signedUrl(m.storage_path).then(u => show(`<video class="big" controls playsinline preload="metadata" src="${u}"></video>`)) : fileUrl(m.storage_path).then(u => show(`<img class="big" src="${u}" alt="${esc(m.caption)}">`)))
-      .catch(e => { box.classList.remove("shim"); box.textContent = "Could not load: " + nice(e); });
+    const box = $("#media", mo), show = html => { box.classList.remove("shim"); box.innerHTML = html; };
+    (m.kind === "video" ? signedUrl(m.storage_path).then(u => show(`<video class="big" controls playsinline preload="metadata" src="${u}" aria-label="${esc(m.caption || 'Video memory')}"></video>`)) : fileUrl(m.storage_path).then(u => show(`<img class="big" src="${u}" alt="${esc(m.caption || 'Photo from ' + fmtDate(m.taken_at))}">`)))
+      .catch(() => { box.classList.remove("shim"); box.innerHTML = `<div class="media-error">${icon("cloud")}<span>Could not load this moment. Check your connection and try again.</span></div>`; });
+    if (m.kind === "photo") box.onclick = e => { const now=Date.now(); if(now-lastTap<320){ const heart=document.createElement("div");heart.className="double-heart";heart.innerHTML=icon("heart");box.append(heart);setTimeout(()=>heart.remove(),550);if(!fav)$("#fav",mo).click();}lastTap=now; };
   }
   const on = (sel, fn) => { const b = $(sel, mo); if (b) b.onclick = fn; };
   on("#fav", () => act(() => fav ? rest("DELETE", "favourites", `?user_id=eq.${uid()}&memory_id=eq.${id}`) : rest("POST", "favourites", "?on_conflict=user_id,memory_id", {user_id:uid(), memory_id:id}, "return=minimal,resolution=ignore-duplicates")));
@@ -760,12 +825,11 @@ async function openNote(existing){
   const id = existing?.id || uuid(), n0 = existing ? noteOf(existing) : null; let rec = await DB.get("notes", id);
   if (!rec || !rec.dirty) rec = {id, title:n0?.title || "", body:n0?.body || "", takenAt:existing?.taken_at || new Date().toISOString(), created:!!existing && !existing.local, baseUpdated:existing?.updated_at || null, baseTitle:n0?.title || "", baseBody:n0?.body || "", share:false, shared:(existing?.shares || []).length > 0, v:0, dirty:false};
   let timer, syncing = Promise.resolve();
-  const mo = modal(`<p><button class="btn alt sm" id="x">Done</button></p><div class="card">
-    <p class="muted">${fmtDate(rec.takenAt)}</p><input class="title" id="t" placeholder="Title" aria-label="Title" maxlength="200" value="${esc(rec.title)}">
+  const mo = modal(`<section class="diary-sheet"><div class="diary-top"><button class="btn alt sm done-pill" id="x">Done</button><span class="diary-save" id="st" role="status">${rec.dirty ? "Not synced yet" : "Saved"}</span></div><div class="diary-paper">
+    <p class="muted diary-date">${fmtDate(rec.takenAt)}</p><input class="title" id="t" placeholder="A title for today" aria-label="Title" maxlength="200" value="${esc(rec.title)}">
     <textarea class="diary" id="b" placeholder="Dear diary…" aria-label="Your note">${esc(rec.body)}</textarea>
-    ${S.connId && !rec.shared ? `<label class="check"><input type="checkbox" id="s" ${rec.share ? "checked" : ""}> Share with ${esc(S.partner)}</label>` : ""}
-    <p class="muted" id="st" role="status">${rec.dirty ? "Not synced yet" : "Saved automatically"}</p></div>`, {onClose:() => { clearTimeout(timer); }});
-  const st = t => { const e = $("#st", mo); if (e) e.textContent = t; };
+    <div class="diary-bottom">${S.connId && !rec.shared ? `<label class="check share-toggle"><input type="checkbox" id="s" ${rec.share ? "checked" : ""}><span class="toggle-ui"></span><span>Share with ${esc(S.partner)}</span></label>` : `<span class="privacy-hint">${icon("lock")} Private to you</span>`}<span class="char-count" id="cc">${rec.body.length} characters</span></div></div></section>`, {onClose:() => { clearTimeout(timer); }});
+  const st = t => { const e = $("#st", mo); if (e) e.textContent = t.replace("Saved ✓","Saved"); };
   const local = async () => {
     if (NoteMoves[rec.id]) { const r2 = await DB.get("notes", NoteMoves[rec.id]); if (r2) { rec = r2; $("#t", mo).value = r2.title; } }
     const title = $("#t", mo).value, body = $("#b", mo).value; if (!title.trim() && !body.trim() && !rec.created) return false;
@@ -777,7 +841,7 @@ async function openNote(existing){
     st("Syncing…"); await flushNow(); const g = await DB.get("notes", NoteMoves[rec.id] || rec.id);
     st(!g || !g.dirty ? "Saved ✓" : g.error ? "Saved on this phone. Not synced: " + g.error : "Saved on this phone. It will sync when you are online.");
   }); return syncing; };
-  const queue = () => { clearTimeout(timer); st("Typing…"); timer = setTimeout(async () => { if (await local()) { st("Saved on this phone"); sync(); } else st("Saved automatically"); }, 700); };
+  const queue = () => { clearTimeout(timer); const cc=$("#cc",mo);if(cc)cc.textContent=`${$("#b",mo).value.length} characters`;st("Saving…"); timer = setTimeout(async () => { if (await local()) { st("Saved on this phone"); sync(); } else st("Saved"); }, 700); };
   ["#t", "#b", "#s"].forEach(s => { const el = $(s, mo); if (el) el.oninput = el.onchange = queue; });
   $("#x", mo).onclick = async () => { clearTimeout(timer); await local(); await sync(); mo.close(); load(true); };
   if (!isPhone) $("#b", mo).focus();
@@ -789,11 +853,12 @@ function albumCover(a){ const c = a.cover_memory_id ? memById(a.cover_memory_id)
 function renderAlbums(v){
   v.innerHTML = `<div class="hdr"><h2>Albums</h2><button class="btn sm" id="na">+ New album</button></div>${banner()}
   ${S.albums.length ? `<div class="list" style="margin-top:12px">${S.albums.map(a => { const cov = albumCover(a);
-    return `<button class="item" data-alb="${a.id}"><span class="cov" ${cov ? `data-path="${esc(cov)}"` : ""} aria-hidden="true">${cov ? "" : "📔"}</span><span class="grow"><b>${esc(a.name)}</b><span class="muted">${(a.album_members || []).length} memories ${a.connection_id ? "· 💞 shared" : "· private"}${a.owner_id !== uid() ? " · by " + esc(S.partner) : ""}</span></span><span aria-hidden="true">›</span></button>`; }).join("")}</div>`
-  : `<div class="empty">No albums yet.<br>Group your favourite moments together.</div>`}`;
+    return `<button class="item album-row" data-alb="${a.id}"><span class="cov" ${cov ? `data-path="${esc(cov)}"` : ""} aria-hidden="true">${cov ? "" : icon("book")}${cov?'<i class="washi-tape"></i>':""}</span><span class="grow"><b>${esc(a.name)}</b><span class="muted">${(a.album_members || []).length} memories</span></span><span class="pill ${a.connection_id?"shared-pill":"private-pill"}">${a.connection_id ? "Shared" : "Private"}</span></button>`; }).join("")}</div>`
+  : `<div class="empty">${emptyArt("album")}<h3>Your albums start here</h3><p>Bring favourite memories together in one place.</p><button class="btn empty-action" id="empty-new-album">Create an album</button></div>`}`;
   $$("[data-alb]", v).forEach(b => b.onclick = () => openAlbum(b.dataset.alb));
   $$(".cov[data-path]", v).forEach(c => lazy.observe(c));
   $("#na", v).onclick = () => editAlbum(null);
+  const emptyNew=$("#empty-new-album",v);if(emptyNew)emptyNew.onclick=()=>editAlbum(null);
 }
 async function editAlbum(a){
   const mo = modal(`<p><button class="btn alt sm" id="x">Cancel</button></p><div class="card"><h2>${a ? "Edit album" : "New album"}</h2>
@@ -813,10 +878,12 @@ async function editAlbum(a){
 async function openAlbum(id){
   const a = S.albums.find(x => x.id === id); if (!a) return;
   const owner = a.owner_id === uid(), items = albumItems(a), shared = !!a.connection_id;
-  const mo = modal(`<p><button class="btn alt sm" id="x">← Back</button></p><h2>${esc(a.name)}</h2><p class="muted">${esc(a.description)}</p>
-    <p class="muted">${items.length} memories · ${shared ? "💞 shared album" : "private album"}${owner ? "" : " · by " + esc(S.partner)}</p>
+  const cov=albumCover(a);
+  const mo = modal(`<div class="album-page"><div class="viewer-head"><button class="iconbtn" id="x" aria-label="Back">‹</button><span></span></div><div class="album-cover ${cov?"has-cover":""}" ${cov?`data-cover-path="${esc(cov)}"`:""}>${cov?'<i class="washi-tape"></i>':icon("book")}</div><h2>${esc(a.name)}</h2><p class="muted">${esc(a.description)}</p>
+    <p class="muted">${items.length} memories · <span class="pill ${shared?"shared-pill":"private-pill"}">${shared ? "Shared album" : "Private album"}</span></p>
     <div class="row wraprow" style="margin:10px 0 14px"><button class="btn sm" id="add">+ Add memories</button>${owner ? `<button class="btn alt sm" id="ed">Edit</button><button class="btn danger sm" id="del">Delete album</button>` : ""}</div>
-    ${items.length ? `<div class="grid">${items.map(m => card(m, `<div class="row" style="margin-top:6px"><button class="btn alt sm" data-rm="${m.id}" style="flex:1">Remove</button>${owner && m.kind === "photo" ? `<button class="btn alt sm" data-cv="${m.id}" style="flex:1" ${a.cover_memory_id === m.id ? "disabled" : ""}>${a.cover_memory_id === m.id ? "Cover ✓" : "Make cover"}</button>` : ""}</div>`)).join("")}</div>` : `<div class="empty">This album is empty.</div>`}`);
+    ${items.length ? `<div class="grid">${items.map(m => card(m, `<div class="row album-tile-actions" style="margin-top:6px"><button class="btn alt sm" data-rm="${m.id}" style="flex:1">Remove</button>${owner && m.kind === "photo" ? `<button class="btn alt sm" data-cv="${m.id}" style="flex:1" ${a.cover_memory_id === m.id ? "disabled" : ""}>${a.cover_memory_id === m.id ? "Cover" : "Make cover"}</button>` : ""}</div>`)).join("")}</div>` : `<div class="empty">${emptyArt("album")}<h3>No memories in this album</h3><p>Add a few favourites to keep them together.</p></div>`}</div>`);
+  const coverEl=$(".album-cover[data-cover-path]",mo);if(coverEl){const u=await fileUrl(cov).catch(()=>null);if(u)coverEl.style.backgroundImage=`url("${u}")`;}
   const refresh = async () => { await load(true); mo.close(); openAlbum(id); };
   $("#x", mo).onclick = () => mo.close();
   wireCards(mo, mid => openMemory(mid, {albumId:id}));
@@ -838,7 +905,7 @@ function pickMemories(pool, hint){
     let chosen = null;
     const mo = modal(`<p class="row"><button class="btn alt sm fit" id="x">Cancel</button><button class="btn sm fit" id="ok">Add selected</button></p><h2>Choose memories</h2><p class="muted">${esc(hint)}</p>
       ${pool.length ? `<div class="grid">${pool.map(m => { const n = noteOf(m), label = m.caption || n?.title || fmtDate(m.taken_at);
-        const t = m.kind === "note" ? `<div class="thumb note"><b>${esc(n?.title || "Untitled")}</b></div>` : m.kind === "video" ? `<div class="thumb shim" data-vpath="${esc(m.storage_path)}"><span class="play">▶ Video</span></div>` : `<div class="thumb shim" data-path="${esc(m.storage_path)}"></div>`;
+        const t = m.kind === "note" ? `<div class="thumb note"><b>${esc(n?.title || "Untitled")}</b></div>` : m.kind === "video" ? `<div class="thumb shim" data-vpath="${esc(m.storage_path)}"><span class="play">${icon("play")}<span>Video</span></span></div>` : `<div class="thumb shim" data-path="${esc(m.storage_path)}"></div>`;
         return `<label class="mem" style="position:relative"><input type="checkbox" class="sr" value="${m.id}">${t}<div class="cap"><b>${esc(label)}</b><span class="muted">${fmtDate(m.taken_at)}</span></div><span class="tick" aria-hidden="true">✓</span></label>`; }).join("")}</div>` : `<div class="empty">Nothing to add right now.</div>`}`, {onClose:() => resolve(chosen)});
     $$(".thumb[data-path],.thumb[data-vpath]", mo).forEach(t => lazy.observe(t));
     $("#x", mo).onclick = () => mo.close();
@@ -849,7 +916,7 @@ function pickAlbum(){
   return new Promise(resolve => {
     let chosen = null;
     const mo = modal(`<p><button class="btn alt sm" id="x">Cancel</button></p><h2>Add to album</h2>
-      ${S.albums.length ? `<div class="list">${S.albums.map(a => `<button class="item" data-a="${a.id}"><span class="grow"><b>${esc(a.name)}</b><span class="muted">${a.connection_id ? "💞 shared" : "private"}</span></span></button>`).join("")}</div>` : `<div class="empty">You have no albums yet. Create one in the Albums tab.</div>`}`, {onClose:() => resolve(chosen)});
+      ${S.albums.length ? `<div class="list">${S.albums.map(a => `<button class="item" data-a="${a.id}"><span class="grow"><b>${esc(a.name)}</b><span class="muted">${a.connection_id ? "Shared" : "Private"}</span></span></button>`).join("")}</div>` : `<div class="empty">${emptyArt("album")}<h3>No albums yet</h3><p>Create an album to keep favorite moments together.</p></div>`}`, {onClose:() => resolve(chosen)});
     $("#x", mo).onclick = () => mo.close();
     $$("[data-a]", mo).forEach(b => b.onclick = () => { chosen = S.albums.find(a => a.id === b.dataset.a); mo.close(); });
   });
@@ -884,7 +951,7 @@ async function openNotifications(){
   const text = n => {
     const m = n.entity_id ? memById(n.entity_id) : null;
     return n.type === "shared_memory" ? `${esc(S.partner || "Your person")} shared ${m ? "“" + esc(m.caption || noteOf(m)?.title || fmtDate(m.taken_at)) + "”" : "a memory"} with you`
-      : n.type === "invitation_accepted" ? `You are now connected with ${esc(S.partner || "your person")} 💞` : "An album you share was updated";
+      : n.type === "invitation_accepted" ? `You are now connected with ${esc(S.partner || "your person")}` : "An album you share was updated";
   };
   const mo = modal(`<p class="row"><button class="btn alt sm fit" id="x">← Back</button><button class="btn alt sm fit" id="all">Mark all read</button></p><h2>Notifications</h2>
     <p class="muted">Alerts show here while MEMORY is open. A web app cannot send alerts to a locked phone.</p>
@@ -1012,13 +1079,13 @@ function pinPad({title, sub = "", cancel = false, extra = null, check}){
       if (busy) return; if (pin.length < 4) { msg = "Use 4 to 6 digits"; draw(); return; }
       busy = true; const r = await check(pin); busy = false;
       if (r.ok) return done(pin);
-      pin = ""; msg = r.message || "Try again"; draw();
+      pin = ""; msg = r.message || "Try again"; el.classList.remove("pin-shake"); void el.offsetWidth; el.classList.add("pin-shake"); draw();
     };
     const press = k => { if (busy) return; if (k === "back") pin = pin.slice(0, -1); else if (k === "ok") return submit(); else if (pin.length < 6) pin += k; draw(); };
     const key = e => { if (/^\d$/.test(e.key)) press(e.key); else if (e.key === "Backspace") press("back"); else if (e.key === "Enter") submit(); else if (e.key === "Escape" && cancel) done(null); };
     const draw = () => {
-      el.innerHTML = `<div class="logo" style="margin:0 auto 8px" aria-hidden="true">🔒</div><h2>${esc(title)}</h2><p class="muted" role="status" style="min-height:20px;text-align:center">${esc(msg)}</p>
-        <div class="dots" aria-label="${pin.length} digits entered">${Array.from({length:Math.max(4, pin.length)}, (_, i) => `<i class="${i < pin.length ? "f" : ""}"></i>`).join("")}</div>
+      el.innerHTML = `<div class="logo" style="margin:0 auto 8px" aria-hidden="true">${brandMark}</div><h2>${esc(title)}</h2><p class="muted" role="status" style="min-height:20px;text-align:center">${esc(msg)}</p>
+        <div class="dots" aria-label="${pin.length} digits entered">${Array.from({length:6}, (_, i) => `<i class="${i < pin.length ? "f" : ""}"></i>`).join("")}</div>
         <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n => `<button data-k="${n}" aria-label="${n}">${n}</button>`).join("")}<button data-k="back" aria-label="Delete">⌫</button><button data-k="0" aria-label="0">0</button><button class="go" data-k="ok" aria-label="Confirm">OK</button></div>
         ${extra ? `<button class="btn ghost" id="ex">${esc(extra.label)}</button>` : ""}${cancel ? `<button class="btn ghost" id="cx">Cancel</button>` : ""}`;
       $$("[data-k]", el).forEach(b => b.onclick = () => press(b.dataset.k));
@@ -1061,25 +1128,38 @@ async function openSecurity(){
 
 /* ============ profile ============ */
 function renderProfile(v){
-  v.innerHTML = `<div class="center"><div class="logo" style="margin:8px auto" aria-hidden="true">👤</div><h2>${esc(S.profile?.display_name)}</h2><p>${esc(session.user.email)}</p><p class="muted">Member since ${fmtDate(session.user.created_at)}</p></div>${banner()}
-  <div class="card"><h3>Connection</h3>${S.connId ? `<p>💞 Connected with <b>${esc(S.partner)}</b>. Only the two of you can be in this connection.</p><button class="btn danger" id="dis">Disconnect</button>` : `
-    <p class="muted">The code works once and expires after 24 hours. Send it only to them.</p><button class="btn" id="mk">Create invitation code</button><div id="code"></div>
-    <hr style="border:0;border-top:1px solid var(--border);margin:16px 0"><label for="ic">Have a code?</label><input id="ic" autocapitalize="characters" autocomplete="off" placeholder="Invitation code"><button class="btn alt" id="jn">Continue</button>`}</div>
-  <div class="card"><h3>Notifications</h3><label class="check"><input type="checkbox" id="n1" ${S.profile?.notify_shared !== false ? "checked" : ""}> When ${esc(S.partner || "my person")} shares a memory</label><label class="check"><input type="checkbox" id="n2" ${S.profile?.notify_albums !== false ? "checked" : ""}> When a shared album changes</label><p class="muted">They appear under the 🔔 on Home.</p></div>
+  clearInterval(S.inviteTimer);S.inviteCode=null;try{S.inviteCode=sessionStorage.getItem("memory.inviteCode")}catch{}
+  const invite=S.invitation, displayedCode=S.inviteCode?S.inviteCode.match(/.{1,4}/g).join("-"):null;
+  v.innerHTML = `<div class="profile-hero center"><div class="avatar-tile" aria-hidden="true">${icon("user")}</div><h2>${esc(S.profile?.display_name)}</h2><p class="muted">${esc(session.user.email)}</p><p class="muted">Member since ${fmtDate(session.user.created_at)}</p></div>${banner()}
+  <div class="card"><h3>Connection</h3>${S.connId ? `<p class="connection-copy">${icon("shared")} Connected with <b>${esc(S.partner)}</b>. Only the two of you can be in this connection.</p><button class="btn danger" id="dis">Disconnect</button>` : `
+    <p class="muted">Invite one person you trust. Nothing is shared until you choose a memory.</p>
+    ${invite?`<div class="invite-code-card"><span class="eyebrow">Your invitation code</span><div class="code">${displayedCode||"Available on the device where it was created"}</div><p class="muted" id="invite-expiry" data-expiry="${esc(invite.expires_at)}">Expires in …</p><div class="invite-actions">${displayedCode?`<button class="btn sm" id="share-invite">Share link</button><button class="btn alt sm" id="copy-link">Copy link</button><button class="btn alt sm" id="copy-code">Copy code</button>`:""}<button class="btn danger sm" id="cancel-invite">Cancel invitation</button></div></div>`:`<button class="btn" id="mk">Invite your person</button>`}
+    <div class="manual-invite"><label for="ic">Have a code?</label><input id="ic" autocapitalize="characters" autocomplete="off" placeholder="XXXX-XXXX-XXXX"><button class="btn alt" id="jn">Continue</button></div>`}</div>
+  <div class="card"><h3>Notifications</h3><label class="check share-toggle"><input type="checkbox" id="n1" ${S.profile?.notify_shared !== false ? "checked" : ""}><span class="toggle-ui"></span><span>When ${esc(S.partner || "my person")} shares a memory</span></label><label class="check share-toggle"><input type="checkbox" id="n2" ${S.profile?.notify_albums !== false ? "checked" : ""}><span class="toggle-ui"></span><span>When a shared album changes</span></label><p class="muted">Updates appear in Notifications on Home.</p></div>
   <div class="card"><h3>Your data</h3><div class="list">
-    <button class="item" data-open="security"><span class="grow"><b>🔒 PIN lock</b><span class="muted">${Pin.has ? "On" : "Off"}</span></span>›</button>
-    <button class="item" data-open="storage"><span class="grow"><b>💾 Storage</b><span class="muted">How much space you use</span></span>›</button>
-    <button class="item" data-open="backup"><span class="grow"><b>🛟 Backup &amp; restore</b><span class="muted">${S.backups[0] ? "Last backup " + fmtDate(S.backups[0].created_at) : "No backup yet"}</span></span>›</button>
-    <button class="item" data-open="queue"><span class="grow"><b>⏳ Waiting to upload</b><span class="muted">${S.jobs.length + S.pendingNotes.length} items</span></span>›</button></div></div>
+    <button class="item data-row" data-open="security">${icon("lock","data-icon")}<span class="grow"><b>PIN lock</b><span class="muted">${Pin.has ? "On" : "Off"}</span></span><span class="chevron">›</span></button>
+    <button class="item data-row" data-open="storage">${icon("storage","data-icon")}<span class="grow"><b>Storage</b><span class="muted">How much space you use</span></span><span class="chevron">›</span></button>
+    <button class="item data-row" data-open="backup">${icon("backup","data-icon")}<span class="grow"><b>Backup &amp; restore</b><span class="muted">${S.backups[0] ? "Last backup " + fmtDate(S.backups[0].created_at) : "No backup yet"}</span></span><span class="chevron">›</span></button>
+    <button class="item data-row" data-open="queue">${icon("cloud","data-icon")}<span class="grow"><b>Waiting to upload</b><span class="muted">${S.jobs.length + S.pendingNotes.length} items</span></span><span class="chevron">›</span></button></div></div>
   <div class="card"><h3>Account</h3><button class="btn alt" id="nm">Change display name</button><button class="btn alt" id="pw">Change password</button><button class="btn" id="out">Log out</button><button class="btn danger" id="delacc" style="margin-top:16px">Delete my account</button></div>
   <p class="muted center">Photos are private to you until you share them. They are stored privately but not end-to-end encrypted.</p>`;
   const run = async fn => { try { await fn(); } catch (e) { toast(nice(e)); } };
-  const mk = $("#mk", v); if (mk) mk.onclick = () => run(async () => { const c = await rpc("create_invitation"); $("#code", v).innerHTML = `<div class="code">${esc(c)}</div><button class="btn alt sm" id="cp">Copy code</button>`; $("#cp").onclick = () => navigator.clipboard?.writeText(c).then(() => toast("Copied")); });
+  const fmtRemaining=()=>{const el=$("#invite-expiry",v);if(!el)return;const ms=Math.max(0,new Date(el.dataset.expiry).getTime()-Date.now());el.textContent=ms?`Expires in ${Math.floor(ms/36e5)}h ${Math.floor(ms%36e5/6e4)}m`:`This invitation has expired. Create a new one.`};
+  if(invite){fmtRemaining();S.inviteTimer=setInterval(fmtRemaining,30000)}
+  const mk = $("#mk", v); if (mk) mk.onclick = () => run(async () => { const c = await rpc("create_invitation"); try{sessionStorage.setItem("memory.inviteCode",c)}catch{};await load(true); });
+  const inviteUrl=()=>`${location.origin}${location.pathname}#join=${encodeURIComponent(S.inviteCode||"")}`;
+  const shareInvite=$("#share-invite",v);if(shareInvite)shareInvite.onclick=async()=>{try{if(navigator.share)await navigator.share({title:"Join me on MEMORY",text:`${S.profile?.display_name||"Your person"} invited you to MEMORY.`,url:inviteUrl()});else{await navigator.clipboard.writeText(inviteUrl());toast("Invite link copied")}}catch(e){if(e.name!=="AbortError")toast("Could not share the link. Try copying it instead.")}};
+  const copyLink=$("#copy-link",v);if(copyLink)copyLink.onclick=async()=>{try{await navigator.clipboard.writeText(inviteUrl());toast("Invite link copied")}catch{toast("Could not copy the invite link on this device")}};
+  const copyCode=$("#copy-code",v);if(copyCode)copyCode.onclick=async()=>{try{await navigator.clipboard.writeText(S.inviteCode);toast("Code copied")}catch{toast("Could not copy the code on this device")}};
+  const cancelInvite=$("#cancel-invite",v);if(cancelInvite)cancelInvite.onclick=()=>run(async()=>{if(!await confirmBox("Cancel this invitation? The link will stop working.","Cancel invitation",true))return;await rpc("cancel_invitation");try{sessionStorage.removeItem("memory.inviteCode")}catch{};await load(true)});
+  const inviteInput=$("#ic",v);if(inviteInput){try{inviteInput.value=(sessionStorage.getItem(INVITE_PENDING_KEY)||"").match(/.{1,4}/g)?.join("-")||""}catch{};inviteInput.oninput=()=>{const code=inviteInput.value.replace(/[^A-Za-z0-9]/g,"").toUpperCase().slice(0,12);inviteInput.value=code.match(/.{1,4}/g)?.join("-")||""}}
   const jn = $("#jn", v); if (jn) jn.onclick = () => run(async () => {
-    const code = $("#ic", v).value.trim(); if (!code) return;
+    const code = $("#ic", v).value.replace(/[^A-Za-z0-9]/g,"").toUpperCase(); if (!code) return;
     const name = await rpc("preview_invitation", {p_code:code});
-    if (await ask({title:`Invitation from ${name}`, message:"Connecting does not share anything by itself. You choose each memory you share.", ok:"Accept", cancel:"Not now"})) { await rpc("accept_invitation", {p_code:code}); toast("Connected 💞"); await load(true); }
-    else if (await ask({message:"Reject this invitation?", ok:"Reject", danger:true})) { await rpc("reject_invitation", {p_code:code}); toast("Rejected"); }
+    if(name==="__TOO_MANY_TRIES__")throw new Error("Too many tries. Wait 15 minutes before trying another code.");
+    if(name==="__INVALID_CODE__")throw new Error("That code does not match or has expired. Check it with the sender.");
+    if (await ask({title:`${name} wants to connect with you`, message:"Connecting does not share anything by itself. You choose each memory you share.", ok:"Accept", cancel:"Not now"})) { await rpc("accept_invitation", {p_code:code}); try{sessionStorage.removeItem(INVITE_PENDING_KEY);sessionStorage.removeItem(INVITE_SEEN_KEY)}catch{};toast("Connected"); await load(true); }
+    else {try{sessionStorage.setItem(INVITE_PENDING_KEY,code);sessionStorage.setItem(INVITE_SEEN_KEY,"1")}catch{};}
   });
   const dis = $("#dis", v); if (dis) dis.onclick = () => run(async () => { if (await confirmBox("Disconnect? Sharing stops for both of you. Each keeps their own memories and saved copies.", "Disconnect", true)) { await rpc("disconnect"); await load(true); } });
   const prefs = () => run(async () => { await rest("PATCH", "profiles", `?id=eq.${uid()}`, {notify_shared:$("#n1", v).checked, notify_albums:$("#n2", v).checked}); S.profile.notify_shared = $("#n1", v).checked; S.profile.notify_albums = $("#n2", v).checked; });
@@ -1095,7 +1175,8 @@ function renderProfile(v){
 async function doLogout(skipServer){
   if (!skipServer) { try { await call("POST", "/auth/v1/logout?scope=local"); } catch {} }
   setSession(null); store.set("memory.pin", null); store.set("memory.pinFail", null); store.set("memory.pinUntil", null);
-  await DB.clear(); Object.assign(S, {memories:[], albums:[], notifs:[], backups:[], profile:null, partner:null, connId:null, jobs:[], pendingNotes:[], tab:"home"});
+  try{sessionStorage.removeItem("memory.inviteCode")}catch{}
+  await DB.clear(); Object.assign(S, {memories:[], albums:[], notifs:[], backups:[], profile:null, partner:null, connId:null, invitation:null, inviteCode:null, jobs:[], pendingNotes:[], tab:"home"});
   urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); signed.clear(); Lock.locked = false; modals.slice().forEach(m => m.close(true)); $$(".lock,.dlg").forEach(e => e.remove()); render();
 }
 async function deleteAccount(){
@@ -1109,7 +1190,7 @@ async function deleteAccount(){
 
 /* ============ start ============ */
 async function startApp(){
-  render(); load(); try { navigator.storage?.persist?.(); } catch {}
+  render(); await load(); if(justSignedUp){await showIntro();justSignedUp=false;} await resumeInviteLink(); try { navigator.storage?.persist?.(); } catch {}
   flush();
 }
 async function completeGoogleCallback(){
@@ -1138,9 +1219,11 @@ async function completeGoogleCallback(){
   }
 }
 async function boot(){
+  if("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(()=>{});
+  captureInviteLink();
   await completeGoogleCallback();
   await refreshLocal().catch(() => {});
-  if (session) { if (Pin.has && crypto.subtle) { Lock.locked = false; lockNow(); } render(); load(); flush(); try { navigator.storage?.persist?.(); } catch {} }
+  if (session) { if (Pin.has && crypto.subtle) { Lock.locked = false; lockNow(); } render(); await load(); await resumeInviteLink(); flush(); try { navigator.storage?.persist?.(); } catch {} }
   else render();
 }
 window.addEventListener("online", () => { S.offline = false; flush(); load(true); });
