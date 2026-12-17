@@ -19,6 +19,8 @@ const pad2 = n => String(n).padStart(2, "0");
 const localDay = d => { const x = new Date(d); return `${x.getFullYear()}-${pad2(x.getMonth() + 1)}-${pad2(x.getDate())}`; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const store = { get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k, v){ try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
+function applyTheme(){const value=store.get("memory.theme")||"auto";if(value==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=value;}
+applyTheme();
 const b64 = u8 => btoa(String.fromCharCode(...u8)), unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const b64url = u8 => b64(u8).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 async function pkceChallenge(verifier){ return b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)))); }
@@ -152,7 +154,7 @@ const isNetwork = e => e instanceof ApiError && e.status === 0;
 const isRetryable = e => e instanceof ApiError && (e.status === 0 || e.status >= 500 || e.status === 408 || e.status === 429);
 
 /* ============ app state ============ */
-const S = {tab:"home", filter:"all", memories:[], albums:[], notifs:[], backups:[], profile:null, partner:null, connId:null, invitation:null, inviteCode:null, loading:false, error:null, offline:false, search:"", jobs:[], pendingNotes:[]};
+const S = {tab:"home", filter:"all", memories:[], albums:[], notifs:[], backups:[], profile:null, partner:null, partnerProfile:null, connId:null, invitation:null, inviteCode:null, loading:false, error:null, offline:false, search:"", jobs:[], pendingNotes:[]};
 const urls = new Map();   // storage path -> blob url (photos)
 const signed = new Map(); // storage path -> {url, exp} (videos stream through signed links)
 const uid = () => session.user.id;
@@ -208,7 +210,7 @@ async function load(quiet = false){
   try {
     const [profile, members, memories, albums, notifs, backups, invites] = await Promise.all([
       rest("GET", "profiles", `?id=eq.${uid()}`),
-      rest("GET", "connection_members", "?select=connection_id,user_id,profiles(display_name)"),
+      rest("GET", "connection_members", "?select=connection_id,user_id,profiles(display_name,birth_day,anniversary_date)"),
       fetchAll("memories", "?select=*,notes(title,body),shares(connection_id),favourites(user_id),memory_captions(user_id,body)&order=taken_at.desc,id.asc"),
       rest("GET", "albums", "?select=*,album_members(memory_id)&order=created_at.desc"),
       rest("GET", "notifications", "?order=created_at.desc&limit=50"),
@@ -219,9 +221,9 @@ async function load(quiet = false){
     S.profile = profile[0] || {display_name:"", notify_shared:true, notify_albums:true};
     S.invitation=invites[0]||null;
     const other = members.find(m => m.user_id !== uid());
-    S.partner = other ? other.profiles?.display_name || "Partner" : null; S.connId = other ? other.connection_id : null;
+    S.partner = other ? other.profiles?.display_name || "Partner" : null; S.partnerProfile = other?.profiles || null; S.connId = other ? other.connection_id : null;
     Object.assign(S, {memories, albums, notifs, backups, error:null, offline:false});
-    DB.put("kv", {id:"snapshot", user:uid(), saved:Date.now(), data:{profile:S.profile, partner:S.partner, connId:S.connId, memories, albums, notifs, backups}}).catch(() => {});
+    DB.put("kv", {id:"snapshot", user:uid(), saved:Date.now(), data:{profile:S.profile, partner:S.partner, partnerProfile:S.partnerProfile, connId:S.connId, memories, albums, notifs, backups}}).catch(() => {});
   } catch (e) {
     if (e.status === 401) { setSession(null); S.memories = []; }
     else if (isNetwork(e) || e.status === 0) {
@@ -488,7 +490,8 @@ async function showIntro(){
   const finish=add=>{store.set(key,"1");mo.close();if(add){S.tab="add";render()}};
   $("#intro-skip",mo).onclick=()=>finish(false);$("#intro-next",mo).onclick=()=>{if(index<slides.length-1){index++;draw()}else finish(true)};draw();
 }
-function firstMemoryMoment(){const key=`memory.firstMoment.${uid()}`;if(store.get(key)==="1")return;store.set(key,"1");toast("Your first memory is safe");if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;const layer=document.createElement("div");layer.className="petal-burst";layer.setAttribute("aria-hidden","true");const colors=["#F6B8C8","#FFD9C2","#D9CCF0"];for(let i=0;i<12;i++){const p=document.createElement("i");p.style.setProperty("--x",`${Math.round(Math.random()*100)}vw`);p.style.setProperty("--d",`${Math.random()*.5}s`);p.style.setProperty("--c",colors[i%3]);layer.append(p)}document.body.append(layer);setTimeout(()=>layer.remove(),2200)}
+function petalMoment(){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;const layer=document.createElement("div");layer.className="petal-burst";layer.setAttribute("aria-hidden","true");const colors=["#F6B8C8","#FFD9C2","#D9CCF0"];for(let i=0;i<12;i++){const p=document.createElement("i");p.style.setProperty("--x",`${Math.round(Math.random()*100)}vw`);p.style.setProperty("--d",`${Math.random()*.5}s`);p.style.setProperty("--c",colors[i%3]);layer.append(p)}document.body.append(layer);setTimeout(()=>layer.remove(),2200)}
+function firstMemoryMoment(){const key=`memory.firstMoment.${uid()}`;if(store.get(key)==="1")return;store.set(key,"1");toast("Your first memory is safe");petalMoment()}
 const OPENERS = {queue:() => openQueue(), backup:() => openBackup(), storage:() => openStorage(), notifications:() => openNotifications(), calendar:() => openCalendar(), security:() => openSecurity()};
 document.addEventListener("click", e => {
   const emptyAdd=e.target.closest(".empty-action[data-tab='add']");if(emptyAdd){S.tab="add";render();window.scrollTo(0,0);return;}
@@ -668,9 +671,18 @@ function renderHome(v){
   const mine = mems().filter(isMine);
   const hour = new Date().getHours(), greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   const now=new Date(), onThisDay=mine.filter(m=>{const d=new Date(m.taken_at);return d.getFullYear()<now.getFullYear()&&d.getMonth()===now.getMonth()&&d.getDate()===now.getDate()}).sort((a,b)=>new Date(b.taken_at)-new Date(a.taken_at))[0];
+  const todayKey=`${pad2(now.getMonth()+1)}-${pad2(now.getDate())}`;
+  const birthdayOwner=S.profile?.birth_day===todayKey?S.profile.display_name:null;
+  const birthdayPartner=S.partnerProfile?.birth_day===todayKey?S.partner:null;
+  const anniversary=S.connId&&S.profile?.anniversary_date&&S.partnerProfile?.anniversary_date&&S.profile.anniversary_date===S.partnerProfile.anniversary_date?S.profile.anniversary_date:null;
+  const anniversaryToday=anniversary?.slice(5)===todayKey;
+  const togetherDay=anniversary?Math.max(1,Math.floor((new Date(`${localDay(now)}T12:00:00`)-new Date(`${anniversary}T12:00:00`))/864e5)):0;
   v.innerHTML = `<div class="hdr home-header"><h2>${greet}${S.profile?.display_name ? ", " + esc(S.profile.display_name) : ""}</h2>
     <div class="header-actions"><button class="iconbtn" data-open="calendar" aria-label="Calendar">${icon("calendar")}</button><button class="iconbtn" data-open="notifications" aria-label="Notifications${unreadCount() ? ", " + unreadCount() + " new" : ""}">${icon("bell")}${unreadCount() ? `<span class="badge">${unreadCount()}</span>` : ""}</button></div></div>
-  <div class="card stats-card"><h3>Your Little World</h3><p class="muted" style="margin:2px 0 12px">All your favourite moments in one place.</p>
+  ${birthdayOwner||birthdayPartner?`<div class="birthday-line"><span aria-hidden="true">★</span> Happy birthday ${esc([birthdayOwner,birthdayPartner].filter(Boolean).join(" & "))}</div>`:""}
+  ${anniversaryToday?`<section class="anniversary-card"><span class="eyebrow">A day to keep close</span><h3>${togetherDay===1?"Day 1":"Day "+togetherDay} together</h3><p>${new Date(`${anniversary}T12:00:00`).toLocaleDateString(undefined,{day:"numeric",month:"long"})} · a little more us, every year</p></section>`:""}
+  ${hour>=22&&(store.get("memory.theme")||"auto")!=="dark"&&!((store.get("memory.theme")||"auto")==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches)?`<button class="late-night-offer" id="late-theme"><span>${icon("moon")}</span><span><b>A softer look for late nights?</b><small>Try Midnight Rose. You can switch back anytime.</small></span><span aria-hidden="true">›</span></button>`:""}
+  <div class="card stats-card${anniversaryToday?" anniversary-stats":""}"><h3>Your Little World</h3><p class="muted" style="margin:2px 0 12px">All your favourite moments in one place.</p>
   <div class="stats-grid"><div><strong>${mine.length}</strong><span>Memories</span></div><div><strong>${mine.filter(m=>m.kind==="photo").length}</strong><span>Photos</span></div><div><strong>${mine.filter(m=>m.kind==="video").length}</strong><span>Videos</span></div><div><strong>${mine.filter(m=>m.kind==="note").length}</strong><span>Notes</span></div></div></div>
   ${onThisDay?`<section class="on-this-day"><div><span class="eyebrow">On this day</span><h3>${now.getFullYear()-new Date(onThisDay.taken_at).getFullYear()} ${now.getFullYear()-new Date(onThisDay.taken_at).getFullYear()===1?"year":"years"} ago today</h3><p>${esc(onThisDay.caption||fmtDate(onThisDay.taken_at))}</p></div>${card(onThisDay)}</section>`:""}
   ${!S.connId&&!S.invitation&&store.get("memory.inviteLater")!=="1"?`<section class="invite-teaser"><div class="invite-mark">${icon("shared")}</div><div><h3>Invite someone special</h3><p>Share selected memories when you are ready.</p></div><button class="btn sm" data-go-profile>Invite</button><button class="btn ghost sm" data-invite-later aria-label="Later">Later</button></section>`:""}
@@ -681,6 +693,8 @@ function renderHome(v){
   $$(".chip", v).forEach(c => c.onclick = () => { S.filter = c.dataset.f; render(); });
   $("#q", v).oninput = e => { S.search = e.target.value; $("#list").innerHTML = cards(visible()); wireCards($("#list")); };
   wireCards(v);
+  const lateTheme=$("#late-theme",v);if(lateTheme)lateTheme.onclick=()=>{store.set("memory.theme","dark");applyTheme();render()};
+  if(anniversaryToday){const key=`memory.anniversary.${S.connId}.${anniversary}.${now.getFullYear()}`;if(store.get(key)!=="1"){store.set(key,"1");petalMoment()}}
 }
 function renderShared(v){
   if (!S.connId) { v.innerHTML = `<div class="empty">${emptyArt("shared")}<h2>Just you, for now</h2><p>Connect with one person you trust to share selected memories.</p><button class="btn" id="c">Connect</button></div>`; $("#c").onclick = () => { S.tab = "profile"; render(); }; return; }
@@ -1133,8 +1147,10 @@ function renderProfile(v){
   v.innerHTML = `<div class="profile-hero center"><div class="avatar-tile" aria-hidden="true">${icon("user")}</div><h2>${esc(S.profile?.display_name)}</h2><p class="muted">${esc(session.user.email)}</p><p class="muted">Member since ${fmtDate(session.user.created_at)}</p></div>${banner()}
   <div class="card"><h3>Connection</h3>${S.connId ? `<p class="connection-copy">${icon("shared")} Connected with <b>${esc(S.partner)}</b>. Only the two of you can be in this connection.</p><button class="btn danger" id="dis">Disconnect</button>` : `
     <p class="muted">Invite one person you trust. Nothing is shared until you choose a memory.</p>
-    ${invite?`<div class="invite-code-card"><span class="eyebrow">Your invitation code</span><div class="code">${displayedCode||"Available on the device where it was created"}</div><p class="muted" id="invite-expiry" data-expiry="${esc(invite.expires_at)}">Expires in …</p><div class="invite-actions">${displayedCode?`<button class="btn sm" id="share-invite">Share link</button><button class="btn alt sm" id="copy-link">Copy link</button><button class="btn alt sm" id="copy-code">Copy code</button>`:""}<button class="btn danger sm" id="cancel-invite">Cancel invitation</button></div></div>`:`<button class="btn" id="mk">Invite your person</button>`}
+    ${invite?`<div class="invite-code-card"><span class="eyebrow">Your invitation code</span><div class="code">${displayedCode||"Available on the device where it was created"}</div><p class="muted" id="invite-expiry" data-expiry="${esc(invite.expires_at)}">Expires in …</p><div class="invite-actions">${displayedCode?`<button class="btn sm" id="share-invite">Share link</button><button class="btn alt sm" id="copy-link">Copy link</button><button class="btn alt sm" id="copy-code">Copy code</button><button class="btn alt sm" id="show-qr">Show QR</button>`:""}<button class="btn danger sm" id="cancel-invite">Cancel invitation</button></div></div>`:`<button class="btn" id="mk">Invite your person</button>`}
     <div class="manual-invite"><label for="ic">Have a code?</label><input id="ic" autocapitalize="characters" autocomplete="off" placeholder="XXXX-XXXX-XXXX"><button class="btn alt" id="jn">Continue</button></div>`}</div>
+  <div class="card"><h3>Appearance</h3><label for="theme-choice">Colour theme</label><select id="theme-choice"><option value="auto" ${(store.get("memory.theme")||"auto")==="auto"?"selected":""}>Use device setting</option><option value="light" ${store.get("memory.theme")==="light"?"selected":""}>Soft cream</option><option value="dark" ${store.get("memory.theme")==="dark"?"selected":""}>Midnight Rose</option></select><p class="muted">After 10 pm, Home can gently offer Midnight Rose.</p></div>
+  <div class="card"><h3>Special dates</h3><p class="muted">Dates stay on your profile. To celebrate your anniversary together, set the same date on both profiles.</p><label for="birth-date">Birthday (month and day only)</label><input type="date" id="birth-date" value="${S.profile?.birth_day?`2000-${esc(S.profile.birth_day)}`:""}" max="2000-12-31"><label for="anniversary-date">Our anniversary</label><input type="date" id="anniversary-date" value="${esc(S.profile?.anniversary_date||"")}" ${S.connId?"":"disabled"}><p class="muted">A birthday greeting appears only on the day. Your birth year is not collected. Anniversary confetti plays once each year.</p></div>
   <div class="card"><h3>Notifications</h3><label class="check share-toggle"><input type="checkbox" id="n1" ${S.profile?.notify_shared !== false ? "checked" : ""}><span class="toggle-ui"></span><span>When ${esc(S.partner || "my person")} shares a memory</span></label><label class="check share-toggle"><input type="checkbox" id="n2" ${S.profile?.notify_albums !== false ? "checked" : ""}><span class="toggle-ui"></span><span>When a shared album changes</span></label><p class="muted">Updates appear in Notifications on Home.</p></div>
   <div class="card"><h3>Your data</h3><div class="list">
     <button class="item data-row" data-open="security">${icon("lock","data-icon")}<span class="grow"><b>PIN lock</b><span class="muted">${Pin.has ? "On" : "Off"}</span></span><span class="chevron">›</span></button>
@@ -1151,6 +1167,7 @@ function renderProfile(v){
   const shareInvite=$("#share-invite",v);if(shareInvite)shareInvite.onclick=async()=>{try{if(navigator.share)await navigator.share({title:"Join me on MEMORY",text:`${S.profile?.display_name||"Your person"} invited you to MEMORY.`,url:inviteUrl()});else{await navigator.clipboard.writeText(inviteUrl());toast("Invite link copied")}}catch(e){if(e.name!=="AbortError")toast("Could not share the link. Try copying it instead.")}};
   const copyLink=$("#copy-link",v);if(copyLink)copyLink.onclick=async()=>{try{await navigator.clipboard.writeText(inviteUrl());toast("Invite link copied")}catch{toast("Could not copy the invite link on this device")}};
   const copyCode=$("#copy-code",v);if(copyCode)copyCode.onclick=async()=>{try{await navigator.clipboard.writeText(S.inviteCode);toast("Code copied")}catch{toast("Could not copy the code on this device")}};
+  const showQr=$("#show-qr",v);if(showQr)showQr.onclick=()=>{try{const qr=qrcode(0,"M");qr.addData(inviteUrl());qr.make();const svg=qr.createSvgTag({cellSize:6,margin:4,scalable:true});const box=modal(`<section class="qr-sheet"><h2>Scan to join MEMORY</h2><p class="muted">This QR opens your private invitation link.</p><div class="qr-code">${svg}</div><div class="code">${displayedCode}</div><button class="btn alt" id="qr-close">Done</button></section>`);$("#qr-close",box).onclick=()=>box.close()}catch{toast("Could not make the QR code. Copy the invite link instead.")}};
   const cancelInvite=$("#cancel-invite",v);if(cancelInvite)cancelInvite.onclick=()=>run(async()=>{if(!await confirmBox("Cancel this invitation? The link will stop working.","Cancel invitation",true))return;await rpc("cancel_invitation");try{sessionStorage.removeItem("memory.inviteCode")}catch{};await load(true)});
   const inviteInput=$("#ic",v);if(inviteInput){try{inviteInput.value=(sessionStorage.getItem(INVITE_PENDING_KEY)||"").match(/.{1,4}/g)?.join("-")||""}catch{};inviteInput.oninput=()=>{const code=inviteInput.value.replace(/[^A-Za-z0-9]/g,"").toUpperCase().slice(0,12);inviteInput.value=code.match(/.{1,4}/g)?.join("-")||""}}
   const jn = $("#jn", v); if (jn) jn.onclick = () => run(async () => {
@@ -1164,6 +1181,9 @@ function renderProfile(v){
   const dis = $("#dis", v); if (dis) dis.onclick = () => run(async () => { if (await confirmBox("Disconnect? Sharing stops for both of you. Each keeps their own memories and saved copies.", "Disconnect", true)) { await rpc("disconnect"); await load(true); } });
   const prefs = () => run(async () => { await rest("PATCH", "profiles", `?id=eq.${uid()}`, {notify_shared:$("#n1", v).checked, notify_albums:$("#n2", v).checked}); S.profile.notify_shared = $("#n1", v).checked; S.profile.notify_albums = $("#n2", v).checked; });
   $("#n1", v).onchange = $("#n2", v).onchange = prefs;
+  const saveDate=field=>$(field,v).onchange=()=>run(async()=>{const selected=$(field,v).value||null,key=field==="#birth-date"?"birth_day":"anniversary_date",value=selected?(field==="#birth-date"?selected.slice(5):selected):null;await rest("PATCH","profiles",`?id=eq.${uid()}`,{[key]:value});S.profile[key]=value;render()});
+  saveDate("#birth-date");saveDate("#anniversary-date");
+  $("#theme-choice",v).onchange=()=>{store.set("memory.theme",$("#theme-choice",v).value);applyTheme();render()};
   $("#nm", v).onclick = () => run(async () => { const t = await ask({title:"Display name", input:"Your name", value:S.profile?.display_name || "", ok:"Save"}); if (t?.trim()) { await rest("PATCH", "profiles", `?id=eq.${uid()}`, {display_name:t.trim().slice(0, 60)}); await load(true); } });
   $("#pw", v).onclick = () => run(async () => { const t = await ask({title:"New password", message:"At least 8 characters, with a letter and a number.", input:"New password", type:"password", ok:"Change"}); if (!t) return; if (t.length < 8 || !/[A-Za-z]/.test(t) || !/[0-9]/.test(t)) throw new Error("Use at least 8 characters with a letter and a number"); await call("PUT", "/auth/v1/user", {body:{password:t}}); toast("Password changed"); });
   $("#out", v).onclick = () => run(async () => {
@@ -1176,7 +1196,7 @@ async function doLogout(skipServer){
   if (!skipServer) { try { await call("POST", "/auth/v1/logout?scope=local"); } catch {} }
   setSession(null); store.set("memory.pin", null); store.set("memory.pinFail", null); store.set("memory.pinUntil", null);
   try{sessionStorage.removeItem("memory.inviteCode")}catch{}
-  await DB.clear(); Object.assign(S, {memories:[], albums:[], notifs:[], backups:[], profile:null, partner:null, connId:null, invitation:null, inviteCode:null, jobs:[], pendingNotes:[], tab:"home"});
+  await DB.clear(); Object.assign(S, {memories:[], albums:[], notifs:[], backups:[], profile:null, partner:null, partnerProfile:null, connId:null, invitation:null, inviteCode:null, jobs:[], pendingNotes:[], tab:"home"});
   urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); signed.clear(); Lock.locked = false; modals.slice().forEach(m => m.close(true)); $$(".lock,.dlg").forEach(e => e.remove()); render();
 }
 async function deleteAccount(){
