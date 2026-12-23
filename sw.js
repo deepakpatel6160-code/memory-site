@@ -1,4 +1,4 @@
-const CACHE = "memory-shell-v4";
+const CACHE = "memory-shell-v5";
 const FILES = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest", "./js/qrcode.js", "./icons/memory.svg", "./icons/memory-180.png", "./icons/memory-1024.png"];
 self.addEventListener("install", event => { event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", event => { event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith("memory-shell-") && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim())); });
