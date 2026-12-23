@@ -19,8 +19,10 @@ const pad2 = n => String(n).padStart(2, "0");
 const localDay = d => { const x = new Date(d); return `${x.getFullYear()}-${pad2(x.getMonth() + 1)}-${pad2(x.getDate())}`; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const store = { get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k, v){ try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
-function applyTheme(){const value=store.get("memory.theme")||"auto";if(value==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=value;}
+function applyTheme(){const value=store.get("memory.theme")||"rose";const active=value==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"rose"):value;document.documentElement.dataset.theme=active;const size=store.get("memory.textSize")||"16";document.documentElement.style.setProperty("--reader-size",`${size}px`);}
 applyTheme();
+const localeWords={gu:{"Home":"હોમ","Friends":"મિત્રો","Add":"ઉમેરો","Albums":"આલ્બમ","Profile":"પ્રોફાઇલ","Notifications":"સૂચનાઓ","All":"બધું","Photos":"ફોટા","Videos":"વિડિયો","Notes":"નોંધો","Favourites":"મનપસંદ","Timeline":"સમયરેખા","Places":"સ્થળો","Select":"પસંદ કરો","Done selecting":"પસંદગી પૂરી","Share with…":"આની સાથે શેર કરો…","Download":"ડાઉનલોડ","Clear selection":"પસંદગી સાફ કરો","Search captions, notes, places, dates":"કેપ્શન, નોંધ, સ્થળ, તારીખ શોધો","Add a memory":"યાદ ઉમેરો","Choose photos or videos":"ફોટા અથવા વિડિયો પસંદ કરો","Save memories":"યાદો સાચવો","Write a note":"નોંધ લખો","Today's question":"આજનો પ્રશ્ન","Share something with":"આની સાથે કંઈક શેર કરો","Chat":"ચેટ","Shared":"શેર કરેલી","Open shared memory":"શેર કરેલી યાદ ખોલો","Send":"મોકલો","Cancel":"રદ કરો","Close":"બંધ કરો","Previous":"પહેલાં","Next":"આગળ","Storage":"સ્ટોરેજ","Backup & restore":"બેકઅપ અને પુનઃસ્થાપિત","Waiting to upload":"અપલોડ માટે રાહમાં","Remove friend":"મિત્ર દૂર કરો","Nickname":"હુલામણું નામ","Add a friend":"મિત્ર ઉમેરો","Ask me first before connecting":"જોડાય તે પહેલાં મને પૂછો","Appearance":"દેખાવ","Colour theme":"રંગ થીમ","Text size":"લખાણનું કદ","Normal · 16 px":"સામાન્ય · 16 px","Large · 18 px":"મોટું · 18 px","Extra large · 20 px":"વધુ મોટું · 20 px","Huge · 24 px":"ખૂબ મોટું · 24 px","Save":"સાચવો","Reply":"જવાબ","Replying to":"જવાબ આપો","Send a small photo":"નાનો ફોટો મોકલો","Choose a photo":"ફોટો પસંદ કરો","Share selected memories":"પસંદ કરેલી યાદો શેર કરો","Delete":"કાઢી નાખો","Approve":"મંજૂર કરો","Decline":"નકારો","No memories yet":"હજુ યાદો નથી","Private one-to-one chats":"ખાનગી એક-થી-એક ચેટ"},hi:{"Home":"होम","Friends":"दोस्त","Add":"जोड़ें","Albums":"एल्बम","Profile":"प्रोफ़ाइल","Notifications":"सूचनाएँ","All":"सभी","Photos":"फ़ोटो","Videos":"वीडियो","Notes":"नोट्स","Favourites":"पसंदीदा","Timeline":"समयरेखा","Places":"जगहें","Select":"चुनें","Done selecting":"चयन पूरा","Share with…":"इनके साथ साझा करें…","Download":"डाउनलोड","Clear selection":"चयन हटाएँ","Search captions, notes, places, dates":"कैप्शन, नोट, जगह, तारीख खोजें","Add a memory":"याद जोड़ें","Choose photos or videos":"फ़ोटो या वीडियो चुनें","Save memories":"यादें सेव करें","Write a note":"नोट लिखें","Today's question":"आज का सवाल","Chat":"चैट","Shared":"साझा","Open shared memory":"साझा याद खोलें","Send":"भेजें","Cancel":"रद्द करें","Close":"बंद करें","Previous":"पिछला","Next":"अगला","Storage":"स्टोरेज","Backup & restore":"बैकअप और रीस्टोर","Waiting to upload":"अपलोड की प्रतीक्षा","Remove friend":"दोस्त हटाएँ","Nickname":"उपनाम","Add a friend":"दोस्त जोड़ें","Ask me first before connecting":"जुड़ने से पहले मुझसे पूछें","Appearance":"दिखावट","Colour theme":"रंग थीम","Text size":"अक्षर का आकार","Normal · 16 px":"सामान्य · 16 px","Large · 18 px":"बड़ा · 18 px","Extra large · 20 px":"और बड़ा · 20 px","Huge · 24 px":"बहुत बड़ा · 24 px","Save":"सेव करें","Reply":"जवाब","Send a small photo":"छोटी फ़ोटो भेजें","Share selected memories":"चुनी यादें साझा करें","Delete":"हटाएँ","Approve":"मंज़ूर करें","Decline":"अस्वीकार करें","Private one-to-one chats":"निजी आमने-सामने चैट"}};
+function applyLocale(root=document){const lang=store.get("memory.language")||"en",dict=localeWords[lang];document.documentElement.lang=lang==="gu"?"gu":lang==="hi"?"hi":"en";if(!dict)return;const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while((n=walker.nextNode())){const raw=n.nodeValue,trim=raw.trim();if(dict[trim])n.nodeValue=raw.replace(trim,dict[trim])}root.querySelectorAll?.("[placeholder],[aria-label],[title]").forEach(el=>["placeholder","aria-label","title"].forEach(k=>{if(dict[el.getAttribute(k)])el.setAttribute(k,dict[el.getAttribute(k)])}))}
 const b64 = u8 => btoa(String.fromCharCode(...u8)), unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const b64url = u8 => b64(u8).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 async function pkceChallenge(verifier){ return b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)))); }
@@ -35,12 +37,14 @@ function googleAuthorizeUrl(redirectTo, challenge){
 const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
 async function sha256(buf){ try { return hex(await crypto.subtle.digest("SHA-256", buf)); } catch { return null; } }
 function toast(msg){ const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), 3800); }
+function undoable(message,commit,onUndo){const t=document.createElement("div");t.className="toast undo-toast";t.setAttribute("role","status");t.innerHTML=`<span>${esc(message)}</span><button type="button" class="btn alt sm">Undo</button>`;document.body.append(t);let undone=false;const timer=setTimeout(async()=>{t.remove();if(!undone)try{await commit()}catch(e){toast(nice(e))}},6000);$("button",t).onclick=()=>{undone=true;clearTimeout(timer);t.remove();onUndo?.()};}
 const isPhone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 const nice = e => {
   const m = String(e?.message || e);
   if (/invalid_code/.test(m)) return "That code is not valid. It may have expired or been used.";
   if (/already_connected/.test(m)) return "One of you is already connected to someone.";
   if (/own_code/.test(m)) return "That is your own code. Send it to the other person.";
+  if (/too_many_tries/.test(m)) return "Too many tries. Wait 15 minutes before trying another code.";
   if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return "No response from the MEMORY service. Check the project URL and browser or network restrictions, then try again.";
   return m;
 };
@@ -68,7 +72,7 @@ const sentinelOn = () => { clearTimeout(backTimer); if (!(history.state && histo
 const sentinelOff = () => { clearTimeout(backTimer); backTimer = setTimeout(() => { if (!modals.length && history.state && history.state.modal) { ignorePops++; try { history.back(); } catch { ignorePops--; } } }, 80); };
 function modal(html, {onClose} = {}){
   const m = document.createElement("div"); m.className = "modal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
-  m.innerHTML = `<div class="in">${html}</div>`; document.body.append(m);
+  m.innerHTML = `<div class="in">${html}</div>`; document.body.append(m);applyLocale(m);
   const entry = {el:m, onClose, closed:false};
   entry.close = fromPop => { if (entry.closed) return; entry.closed = true; modals.splice(modals.indexOf(entry), 1); m.remove(); try { onClose && onClose(); } catch {} if (modals.length) { if (fromPop) sentinelOn(); } else if (!fromPop) sentinelOff(); };
   modals.push(entry); sentinelOn();
@@ -81,11 +85,11 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && !$(".dlg")
 
 /* ============ local database (IndexedDB) with an in-memory fallback ============ */
 const DB = (() => {
-  let db = null, mem = {jobs:new Map(), notes:new Map(), kv:new Map(), files:new Map()}, ready = null, persistent = false;
+  let db = null, mem = {jobs:new Map(), notes:new Map(), kv:new Map(), files:new Map(), messages:new Map()}, ready = null, persistent = false;
   const open = () => ready ||= new Promise(res => {
     try {
-      const r = indexedDB.open("memory-local", 1);
-      r.onupgradeneeded = () => { for (const n of ["jobs", "notes", "kv", "files"]) r.result.createObjectStore(n, {keyPath:"id"}); };
+      const r = indexedDB.open("memory-local", 2);
+      r.onupgradeneeded = () => { for (const n of ["jobs", "notes", "kv", "files", "messages"]) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n, {keyPath:"id"}); };
       r.onsuccess = () => { db = r.result; persistent = true; res(); };
       r.onerror = r.onblocked = () => res();
     } catch { res(); }
@@ -97,9 +101,22 @@ const DB = (() => {
     async get(s, id){ await open(); return db ? await tx(s, "readonly", o => o.get(id)) : mem[s].get(id); },
     async put(s, v){ await open(); if (db) await tx(s, "readwrite", o => o.put(v)); else mem[s].set(v.id, v); },
     async del(s, id){ await open(); if (db) await tx(s, "readwrite", o => o.delete(id)); else mem[s].delete(id); },
-    async clear(s2){ await open(); for (const s of s2 ? [s2] : ["jobs", "notes", "kv", "files"]) { if (db) await tx(s, "readwrite", o => o.clear()); else mem[s].clear(); } },
+    async clear(s2){ await open(); for (const s of s2 ? [s2] : ["jobs", "notes", "kv", "files", "messages"]) { if (db) await tx(s, "readwrite", o => o.clear()); else mem[s].clear(); } },
   };
 })();
+
+// Chat retry queue uses a stable client_id so a timeout after server acceptance cannot duplicate a message.
+async function queueChatMessage(connectionId, body){
+  const item={id:uuid(),kind:"message",client_id:uuid(),connection_id:connectionId,body,queued_at:new Date().toISOString()};
+  await DB.put("messages",item);return item;
+}
+async function flushChatQueue(){
+  if(!navigator.onLine||!session)return;
+  const queued=(await DB.all("messages")).sort((a,b)=>a.queued_at.localeCompare(b.queued_at));
+  for(const item of queued){try{if(item.kind==="reply")await rest("POST","replies","",{id:item.id,memory_id:item.memory_id,thread_user_id:item.thread_user_id,author_id:uid(),body:item.body},"return=minimal,resolution=ignore-duplicates");else await rest("POST","messages","",{client_id:item.client_id,connection_id:item.connection_id,sender_id:uid(),body:item.body},"return=minimal,resolution=ignore-duplicates");await DB.del("messages",item.id)}catch{break}}
+  if(queued.length)load(true).catch(()=>{});
+}
+window.addEventListener("online",flushChatQueue);
 
 /* ============ Supabase client ============ */
 let session = null; try { session = JSON.parse(store.get("memory.session") || "null"); } catch {}
@@ -154,12 +171,14 @@ const isNetwork = e => e instanceof ApiError && e.status === 0;
 const isRetryable = e => e instanceof ApiError && (e.status === 0 || e.status >= 500 || e.status === 408 || e.status === 429);
 
 /* ============ app state ============ */
-const S = {tab:"home", filter:"all", memories:[], albums:[], notifs:[], backups:[], profile:null, partner:null, partnerProfile:null, connId:null, invitation:null, inviteCode:null, loading:false, error:null, offline:false, search:"", jobs:[], pendingNotes:[]};
+const S = {tab:"home", filter:"all", moodFilter:"", memories:[], albums:[], notifs:[], backups:[], profile:null, partner:null, partnerProfile:null, connId:null, friends:[], activeConnection:null, friendTab:"chat", friendFilter:"all", messages:[], pendingMessages:[], invitations:[], invitation:null, inviteCode:null, shareTargets:[], selecting:false,selectedIds:[],loading:false, error:null, offline:false, search:"", jobs:[], pendingNotes:[]};
 const urls = new Map();   // storage path -> blob url (photos)
 const signed = new Map(); // storage path -> {url, exp} (videos stream through signed links)
 const uid = () => session.user.id;
 const isMine = m => m.owner_id === uid();
 const isFav = m => (m.favourites || []).some(f => f.user_id === uid());
+const pinnedIds=()=>{try{return JSON.parse(store.get("memory.pins")||"[]")}catch{return[]}};
+const setPinnedIds=ids=>store.set("memory.pins",JSON.stringify([...new Set(ids)].slice(0,6)));
 const noteOf = m => Array.isArray(m.notes) ? m.notes[0] : m.notes;
 
 /* memories as shown: the server's list + notes that are only on this phone so far */
@@ -205,24 +224,29 @@ async function fetchAll(table, q){
 let loadSeq = 0;
 async function load(quiet = false){
   if (!session) return;
+  if(navigator.onLine)flushChatQueue();
   const my = ++loadSeq;
   if (!quiet) { S.loading = true; S.error = null; if (!isTyping()) render(); }
   try {
-    const [profile, members, memories, albums, notifs, backups, invites] = await Promise.all([
+    const [profile, members, memories, albums, notifs, backups, invites, messages] = await Promise.all([
       rest("GET", "profiles", `?id=eq.${uid()}`),
       rest("GET", "connection_members", "?select=connection_id,user_id,profiles(display_name,birth_day,anniversary_date)"),
-      fetchAll("memories", "?select=*,notes(title,body),shares(connection_id),favourites(user_id),memory_captions(user_id,body)&order=taken_at.desc,id.asc"),
+      fetchAll("memories", "?select=*,notes(title,body,mood),shares(connection_id),favourites(user_id),memory_captions(user_id,body)&order=taken_at.desc,id.asc"),
       rest("GET", "albums", "?select=*,album_members(memory_id)&order=created_at.desc"),
       rest("GET", "notifications", "?order=created_at.desc&limit=50"),
       rest("GET", "backup_records", "?order=created_at.desc&limit=5"),
-      rest("GET", "invitations", "?select=id,expires_at,status&status=eq.pending&order=created_at.desc&limit=1"),
+      rest("GET", "invitations", "?select=id,expires_at,status,created_at,ask_first,approval_status&status=eq.pending&order=created_at.desc&limit=5"),
+      rest("GET", "messages", "?select=id,connection_id,sender_id,body,memory_id,created_at,read_at,quoted_message_id,quoted_message:messages!quoted_message_id(id,body,sender_id)&order=created_at.desc&limit=500"),
     ]);
     if (my !== loadSeq) return;
+    S.pendingMessages = await DB.all("messages");
     S.profile = profile[0] || {display_name:"", notify_shared:true, notify_albums:true};
-    S.invitation=invites[0]||null;
-    const other = members.find(m => m.user_id !== uid());
-    S.partner = other ? other.profiles?.display_name || "Partner" : null; S.partnerProfile = other?.profiles || null; S.connId = other ? other.connection_id : null;
-    Object.assign(S, {memories, albums, notifs, backups, error:null, offline:false});
+    S.invitations=invites; S.invitation=invites[0]||null; S.inviteRequests=await rpc("list_invitation_requests").catch(()=>[]);
+    const otherMembers = members.filter(m => m.user_id !== uid());
+    S.friends = otherMembers.map(m => ({connection_id:m.connection_id,user_id:m.user_id,profile:m.profiles||{}}));
+    const other = S.friends[0];
+    S.partner = other ? other.profile.display_name || "Friend" : null; S.partnerProfile = other?.profile || null; S.connId = other?.connection_id || null;
+    Object.assign(S, {memories, albums, notifs, backups, messages, error:null, offline:false});
     DB.put("kv", {id:"snapshot", user:uid(), saved:Date.now(), data:{profile:S.profile, partner:S.partner, partnerProfile:S.partnerProfile, connId:S.connId, memories, albums, notifs, backups}}).catch(() => {});
   } catch (e) {
     if (e.status === 401) { setSession(null); S.memories = []; }
@@ -268,7 +292,7 @@ async function enqueue(file, o){
   const buf = await file.arrayBuffer(), hash = await sha256(buf);
   if (hash && (S.memories.some(m => isMine(m) && m.sha256 === hash) || S.jobs.some(j => j.sha === hash))) throw new Error("You already saved this file");
   const id = o.id || uuid(), e = ext(file.name);
-  const job = {id, name:file.name, ext:e, blob:new Blob([buf], {type:MIME[e]}), size:file.size, sha:hash, caption:o.caption || "", location:o.location || null, takenAt:o.takenAt || new Date().toISOString(), share:!!o.share, status:"waiting", error:null, added:Date.now()};
+  const job = {id, name:file.name, ext:e, blob:new Blob([buf], {type:MIME[e]}), size:file.size, sha:hash, caption:o.caption || "", location:o.location || null, takenAt:o.takenAt || new Date().toISOString(), shareConnections:o.shareConnections|| (o.share&&S.connId?[S.connId]:[]), chatConnectionId:o.chatConnectionId||null, chatOnly:!!o.chatOnly, status:"waiting", error:null, added:Date.now()};
   await DB.put("jobs", job); S.jobs.push(job); Q.onChange();
   return job;
 }
@@ -276,9 +300,10 @@ async function uploadJob(job){
   const path = `${uid()}/${job.id}.${job.ext}`, mime = MIME[job.ext];
   await call("POST", `/storage/v1/object/${BUCKET}/${path}`, {body:job.blob, headers:{"content-type":mime, "x-upsert":"true"}, onProgress:p => { Q.prog[job.id] = p; Q.onChange(); }});
   try {
-    await rest("POST", "memories", "?on_conflict=id", {id:job.id, owner_id:uid(), kind:mime.startsWith("video") ? "video" : "photo", caption:job.caption, storage_path:path, mime_type:mime, size_bytes:job.size, sha256:job.sha, location:job.location, taken_at:job.takenAt}, "return=minimal,resolution=ignore-duplicates");
+    await rest("POST", "memories", "?on_conflict=id", {id:job.id, owner_id:uid(), kind:mime.startsWith("video") ? "video" : "photo", caption:job.caption, storage_path:path, mime_type:mime, size_bytes:job.size, sha256:job.sha, location:job.location, taken_at:job.takenAt,chat_only:!!job.chatOnly}, "return=minimal,resolution=ignore-duplicates");
   } catch (err) { if (!isRetryable(err)) await removeFiles([path]).catch(() => {}); throw err; }
-  if (job.share && S.connId) await shareMemory(job.id);
+  for(const cid of (job.shareConnections|| (job.share&&S.connId?[S.connId]:[]))) await shareMemory(job.id,cid);
+  if(job.chatConnectionId) await rest("POST","messages","",{client_id:job.id,connection_id:job.chatConnectionId,sender_id:uid(),body:"Shared a memory",memory_id:job.id},"return=minimal,resolution=ignore-duplicates");
 }
 async function flush(){
   if (Q.running || !session) return; Q.running = true; let did = false;
@@ -302,15 +327,15 @@ const retryJob = async id => { const j = await DB.get("jobs", id); if (j) { j.st
 const dropJob = async id => { await DB.del("jobs", id); delete Q.prog[id]; await refreshLocal(); Q.onChange(); };
 
 /* ============ diary notes (written on this phone first, then synced) ============ */
-async function createNoteRemote(id, title, body, takenAt){
+async function createNoteRemote(id, title, body, takenAt, mood=null){
   await rest("POST", "memories", "?on_conflict=id", {id, owner_id:uid(), kind:"note", caption:title, taken_at:takenAt}, "return=minimal,resolution=ignore-duplicates");
-  await rest("POST", "notes", "?on_conflict=memory_id", {memory_id:id, title, body}, "return=minimal,resolution=merge-duplicates");
+  await rest("POST", "notes", "?on_conflict=memory_id", {memory_id:id, title, body, mood}, "return=minimal,resolution=merge-duplicates");
 }
 const NoteMoves = {};
 async function pushNote(n){
   const version = n.v; let bases = null, notice = null;
   if (!n.created) {
-    await createNoteRemote(n.id, n.title, n.body, n.takenAt);
+    await createNoteRemote(n.id, n.title, n.body, n.takenAt,n.mood||null);
     const cur = await rest("GET", "memories", `?id=eq.${n.id}&select=updated_at`);
     bases = {baseUpdated:cur[0]?.updated_at || null, baseTitle:n.title, baseBody:n.body};
   } else {
@@ -321,20 +346,21 @@ async function pushNote(n){
     if (!sameAsMine && !sameAsBase && c.updated_at !== n.baseUpdated) {
       // changed on another device meanwhile: keep both, never overwrite. The editor carries on in the copy.
       const id2 = uuid(), f0 = await DB.get("notes", n.id), typedMore = !!f0 && f0.v !== version, title2 = (n.title || "Untitled") + " (conflicted copy)";
-      await createNoteRemote(id2, title2, n.body, n.takenAt);
+      await createNoteRemote(id2, title2, n.body, n.takenAt,n.mood||null);
       const c2 = await rest("GET", "memories", `?id=eq.${id2}&select=updated_at`);
       await DB.del("notes", n.id);
-      await DB.put("notes", {...(typedMore ? f0 : n), id:id2, created:true, shared:false, share:false, dirty:typedMore, error:null, baseUpdated:c2[0]?.updated_at || null, baseTitle:title2, baseBody:n.body, title:typedMore ? f0.title : title2, v:typedMore ? f0.v : version});
+      await DB.put("notes", {...(typedMore ? f0 : n), id:id2, created:true, shared:false, share:false,shareConnections:[], dirty:typedMore, error:null, baseUpdated:c2[0]?.updated_at || null, baseTitle:title2, baseBody:n.body, title:typedMore ? f0.title : title2, v:typedMore ? f0.v : version});
       NoteMoves[n.id] = id2; toast("A note changed on another device, so your version was saved as a separate copy.");
       return;
     } else if (sameAsMine) bases = {baseUpdated:c.updated_at, baseTitle:n.title, baseBody:n.body};
     else {
       const r = await rest("PATCH", "memories", `?id=eq.${n.id}`, {caption:n.title, updated_at:new Date().toISOString()}, "return=representation");
-      await rest("POST", "notes", "?on_conflict=memory_id", {memory_id:n.id, title:n.title, body:n.body}, "return=minimal,resolution=merge-duplicates");
+      await rest("POST", "notes", "?on_conflict=memory_id", {memory_id:n.id, title:n.title, body:n.body,mood:n.mood||null}, "return=minimal,resolution=merge-duplicates");
       bases = {baseUpdated:r[0]?.updated_at || null, baseTitle:n.title, baseBody:n.body};
     }
   }
-  if (n.share && !n.shared && S.connId) { await shareMemory(n.id); n.shared = true; }
+  if (n.shareConnections?.length) { for(const cid of n.shareConnections) await shareMemory(n.id,cid); n.shared=true; }
+  else if (n.share && !n.shared && S.connId) { await shareMemory(n.id,S.connId); n.shared = true; }
   const fresh = await DB.get("notes", n.id);
   if (fresh) { Object.assign(fresh, bases, {created:true, shared:n.shared || fresh.shared, error:null}); if (fresh.v === version) fresh.dirty = false; await DB.put("notes", fresh); }
   if (notice) toast(notice);
@@ -457,7 +483,7 @@ function planImport(items, json){
 const app = $("#app");
 const INVITE_PENDING_KEY="memory.pendingInvite", INVITE_SEEN_KEY="memory.pendingInviteSeen";
 function captureInviteLink(){try{const m=/^#join=([A-Za-z0-9-]+)$/i.exec(location.hash);if(m){sessionStorage.setItem(INVITE_PENDING_KEY,m[1].replace(/[^A-Za-z0-9]/g,"").toUpperCase());sessionStorage.removeItem(INVITE_SEEN_KEY);history.replaceState(null,"",location.pathname+location.search)}}catch{}}
-async function resumeInviteLink(){let code=null;try{code=sessionStorage.getItem(INVITE_PENDING_KEY)}catch{}if(!session||!code)return;try{if(sessionStorage.getItem(INVITE_SEEN_KEY)==="1")return;sessionStorage.setItem(INVITE_SEEN_KEY,"1");const inviter=await rpc("preview_invitation",{p_code:code});if(inviter==="__TOO_MANY_TRIES__")throw new Error("Too many tries. Wait 15 minutes before trying another code.");if(inviter==="__INVALID_CODE__")throw new Error("This invitation has ended or does not match. Ask them to send a new one.");if(await ask({title:`${inviter} wants to connect with you`,message:"Connecting does not share anything by itself. You choose each memory you share.",ok:"Accept",cancel:"Not now"})){await rpc("accept_invitation",{p_code:code});sessionStorage.removeItem(INVITE_PENDING_KEY);sessionStorage.removeItem(INVITE_SEEN_KEY);toast("Connected");await load(true)}}catch(e){toast(nice(e));try{sessionStorage.removeItem(INVITE_PENDING_KEY);sessionStorage.removeItem(INVITE_SEEN_KEY)}catch{}}}
+async function resumeInviteLink(){let code=null;try{code=sessionStorage.getItem(INVITE_PENDING_KEY)}catch{}if(!session||!code)return;try{if(sessionStorage.getItem(INVITE_SEEN_KEY)==="1")return;sessionStorage.setItem(INVITE_SEEN_KEY,"1");const inviter=await rpc("preview_invitation",{p_code:code});if(inviter==="__TOO_MANY_TRIES__")throw new Error("Too many tries. Wait 15 minutes before trying another code.");if(inviter==="__INVALID_CODE__")throw new Error("This invitation has ended or does not match. Ask them to send a new one.");if(await ask({title:`${inviter} wants to connect with you`,message:"Connecting does not share anything by itself. You choose each memory you share.",ok:"Accept",cancel:"Not now"})){const accepted=await rpc("accept_invitation",{p_code:code});sessionStorage.removeItem(INVITE_PENDING_KEY);sessionStorage.removeItem(INVITE_SEEN_KEY);toast(accepted?"Connected":"Request sent. You will connect after they approve.");await load(true)}}catch(e){toast(nice(e));try{sessionStorage.removeItem(INVITE_PENDING_KEY);sessionStorage.removeItem(INVITE_SEEN_KEY)}catch{}}}
 const svgPaths = {
   home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   shared:'<path d="M12 20s-8-4.5-8-10a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 5.5-8 10-8 10Z"/><path d="M5 12h3l2-3 3 6 2-3h4"/>',
@@ -506,13 +532,14 @@ const unreadCount = () => S.notifs.filter(n => !n.read_at).length;
 function render(){
   if (!session) { if (!$("#authform")) renderAuth(); return; }
   const y = window.scrollY;
+  clearInterval(S.messageTimer); S.messageTimer=null;
   app.innerHTML = `<main class="wrap" id="view"></main><nav aria-label="Main">
-    ${[["home","home","Home"],["shared","shared","Shared"],["add","add","Add"],["albums","book","Albums"],["profile","user","Profile"]].map(([k,i,l]) =>
+    ${[["home","home","Home"],["shared","shared","Friends"],["add","add","Add"],["albums","book","Albums"],["profile","user","Profile"]].map(([k,i,l]) =>
       k === "add" ? `<button class="plus" data-tab="add" aria-label="Add a memory">+</button>`
       : `<button class="${S.tab===k?"on":""}" data-tab="${k}" ${S.tab===k?'aria-current="page"':""}>${icon(i,"ic")}<span>${l}</span></button>`).join("")}${`<button class="rail-bell" data-open="notifications">${icon("bell","ic")}<span>Notifications</span>${unreadCount()?`<i>${unreadCount()}</i>`:""}</button>`}</nav>`;
-  $$("nav button").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; render(); window.scrollTo(0, 0); });
+  $$("nav button").forEach(b => b.onclick = () => { if(b.dataset.tab!=="shared"){S.activeConnection=null;clearInterval(S.messageTimer)} S.tab = b.dataset.tab; render(); window.scrollTo(0, 0); });
   ({home:renderHome, shared:renderShared, add:renderAdd, albums:renderAlbums, profile:renderProfile})[S.tab]($("#view"));
-  updateQueueUI(); window.scrollTo(0, y);
+  applyLocale(app);updateQueueUI(); window.scrollTo(0, y);
 }
 
 function banner(){
@@ -523,6 +550,9 @@ function banner(){
   if (S.error) h += `<div class="err" role="status">Something went wrong. Try again. <button class="btn alt sm" data-act="retry">Retry</button></div>`;
   else if (S.loading && !S.memories.length) h += `<div class="grid skeleton-grid" aria-label="Loading memories">${Array.from({length:4},()=>'<div class="skeleton-card"><div class="shim"></div><div class="shim line"></div></div>').join("")}</div>`;
   const last = S.backups[0];
+  const usedBytes=S.memories.filter(m=>isMine(m)&&!m.local).reduce((n,m)=>n+(+m.size_bytes||0),0),quota=(Number(store.get("memory.storageQuotaGB"))||1)*1024**3,storagePct=usedBytes/quota;
+  if(storagePct>=.9)h+=`<button class="item notice-row" data-open="storage"><span class="badge">!</span><span class="grow"><b>Storage is almost full (${Math.floor(storagePct*100)}%)</b><span class="muted">Download a backup and review your biggest files.</span></span></button>`;
+  else if(storagePct>=.7)h+=`<button class="item notice-row" data-open="storage"><span class="grow"><b>Storage is ${Math.floor(storagePct*100)}% full</b><span class="muted">Review large videos and make a backup before adding more.</span></span></button>`;
   if (S.memories.some(isMine) && (!last || Date.now() - new Date(last.created_at) > 30 * 864e5))
     h += `<button class="item notice-row" data-open="backup">${icon("backup","notice-icon")}<span class="grow"><b>Back up your memories</b><span class="muted">${last ? "Your last backup was " + fmtDate(last.created_at) : "You have not made a backup yet"}</span></span></button>`;
   return h;
@@ -639,22 +669,27 @@ function visible(){
   const q = S.search.trim().toLowerCase();
   return mems().filter(m => {
     const n = noteOf(m);
-    return (S.filter === "all" || (S.filter === "fav" ? isFav(m) : m.kind === S.filter)) &&
-      (!q || [m.caption, n?.title, n?.body, m.location, localDay(m.taken_at)].join(" ").toLowerCase().includes(q));
+    return !m.chat_only && (S.filter === "all" || (S.filter === "fav" ? isFav(m) : m.kind === S.filter)) && (!S.moodFilter||n?.mood===S.moodFilter) &&
+      (!q || [m.caption, n?.title, n?.body, m.location, localDay(m.taken_at),...(m.memory_captions||[]).map(c=>c.body),...S.friends.map(f=>f.profile?.display_name)].join(" ").toLowerCase().includes(q));
   });
 }
 function card(m, extra = ""){
   const n = noteOf(m), label = m.caption || n?.title || fmtDate(m.taken_at);
-  const t = m.kind === "note" ? `<div class="thumb note"><b>${esc(n?.title || "Untitled")}</b><br>${esc((n?.body || "").slice(0, 120))}</div>`
+  const t = m.kind === "note" ? `<div class="thumb note"><b>${esc(n?.title || "Untitled")}</b>${n?.mood?` <span class="mood-tag">${esc(n.mood)}</span>`:""}<br>${esc((n?.body || "").slice(0, 120))}</div>`
     : m.kind === "video" ? `<div class="thumb shim" data-vpath="${esc(m.storage_path)}"><span class="play" aria-label="Video">${icon("play")}<span>Video</span></span></div>`
     : `<div class="thumb shim" data-path="${esc(m.storage_path)}"></div>`;
-  return `<div class="memory-cell"><button class="mem" data-id="${m.id}" aria-label="${esc(m.kind + ", " + label)}">${t}<div class="cap"><b>${esc(label)}</b><span class="muted">${fmtDate(m.taken_at)} <span class="cap-status">${isFav(m)?icon("heart","heart-fill"):""}<span class="pill ${(m.shares||[]).length?"shared-pill":"private-pill"}">${(m.shares||[]).length?"Shared":"Only you"}</span> ${m.pending?'<span class="pill">Waiting</span>':""}</span></span></div></button>${extra}</div>`;
+  return `<div class="memory-cell">${S.selecting?`<label class="bulk-check"><input type="checkbox" data-bulk-memory="${m.id}" ${S.selectedIds.includes(m.id)?"checked":""}><span>Select memory</span></label>`:""}<button class="mem" data-id="${m.id}" aria-label="${esc(m.kind + ", " + label)}">${pinnedIds().includes(m.id)?'<span class="pin-mark" aria-label="Pinned">Pinned</span>':""}${t}<div class="cap"><b>${esc(label)}</b><span class="muted">${fmtDate(m.taken_at)} <span class="cap-status">${isFav(m)?icon("heart","heart-fill"):""}<span class="pill ${(m.shares||[]).length?"shared-pill":"private-pill"}">${(m.shares||[]).length?"Shared":"Only you"}</span> ${m.pending?'<span class="pill">Waiting</span>':""}</span></span></div></button>${extra}</div>`;
 }
 const cards = (list, empty = "") => {
   if(list.length)return `<div class="grid">${list.map(m=>card(m)).join("")}</div>`;
   const kind=S.filter==="fav"?"Favorites":S.filter==="note"?"Notes":S.filter==="photo"?"Photos":S.filter==="video"?"Videos":"Memories";
   return `<div class="empty">${emptyArt(S.filter==="note"?"diary":S.filter==="shared"?"shared":"book")}<h3>${S.search?"No matches yet":`No ${kind.toLowerCase()} yet`}</h3><p>${empty|| (S.search?"Try a different word or clear the search.":"Add a photo, video or note to start your private memory book.")}</p><button class="btn empty-action" data-tab="add">Add a memory</button></div>`;
 };
+function homeMemoryList(list,mode){
+  if(mode==="all")return cards(list);
+  const groups=new Map();for(const m of list){const label=mode==="places"?(m.location?.trim()||"No place added"):new Date(m.taken_at).toLocaleDateString(undefined,{month:"long",year:"numeric"});if(!groups.has(label))groups.set(label,[]);groups.get(label).push(m)}
+  return groups.size?[...groups].map(([label,items])=>`<section class="memory-group"><h3>${esc(label)}</h3><div class="grid">${items.map(m=>card(m)).join("")}</div></section>`).join(""):cards(list);
+}
 const lazy = new IntersectionObserver(es => es.forEach(async e => {
   if (!e.isIntersecting) return; lazy.unobserve(e.target); const t = e.target;
   try {
@@ -684,24 +719,61 @@ function renderHome(v){
   ${hour>=22&&(store.get("memory.theme")||"auto")!=="dark"&&!((store.get("memory.theme")||"auto")==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches)?`<button class="late-night-offer" id="late-theme"><span>${icon("moon")}</span><span><b>A softer look for late nights?</b><small>Try Midnight Rose. You can switch back anytime.</small></span><span aria-hidden="true">›</span></button>`:""}
   <div class="card stats-card${anniversaryToday?" anniversary-stats":""}"><h3>Your Little World</h3><p class="muted" style="margin:2px 0 12px">All your favourite moments in one place.</p>
   <div class="stats-grid"><div><strong>${mine.length}</strong><span>Memories</span></div><div><strong>${mine.filter(m=>m.kind==="photo").length}</strong><span>Photos</span></div><div><strong>${mine.filter(m=>m.kind==="video").length}</strong><span>Videos</span></div><div><strong>${mine.filter(m=>m.kind==="note").length}</strong><span>Notes</span></div></div></div>
+  ${S.friends.length?`<section class="home-friends"><div class="row"><h3>Your friends</h3><button class="btn ghost sm" data-open-friends>See all</button></div><div class="home-friend-strip">${S.friends.slice(0,8).map(f=>`<button class="home-friend" data-home-friend="${f.connection_id}">${friendAvatar(f)}<span>${esc(f.profile?.display_name||"Friend")}</span>${S.notifs.some(n=>!n.read_at&&n.actor_id===f.user_id)?'<i class="unread-dot" aria-label="New activity"></i>':""}</button>`).join("")}</div></section>`:""}
+  ${pinnedIds().length?`<section class="pinned-section"><h3>Pinned memories</h3><div class="grid">${pinnedIds().map(id=>memById(id)).filter(Boolean).map(m=>card(m)).join("")}</div></section>`:""}
   ${onThisDay?`<section class="on-this-day"><div><span class="eyebrow">On this day</span><h3>${now.getFullYear()-new Date(onThisDay.taken_at).getFullYear()} ${now.getFullYear()-new Date(onThisDay.taken_at).getFullYear()===1?"year":"years"} ago today</h3><p>${esc(onThisDay.caption||fmtDate(onThisDay.taken_at))}</p></div>${card(onThisDay)}</section>`:""}
-  ${!S.connId&&!S.invitation&&store.get("memory.inviteLater")!=="1"?`<section class="invite-teaser"><div class="invite-mark">${icon("shared")}</div><div><h3>Invite someone special</h3><p>Share selected memories when you are ready.</p></div><button class="btn sm" data-go-profile>Invite</button><button class="btn ghost sm" data-invite-later aria-label="Later">Later</button></section>`:""}
+  ${S.friends.length<50&&!S.invitation&&store.get("memory.inviteLater")!=="1"?`<section class="invite-teaser"><div class="invite-mark">${icon("shared")}</div><div><h3>Invite a friend</h3><p>Every friend gets a private one-to-one connection.</p></div><button class="btn sm" data-go-profile>Invite</button><button class="btn ghost sm" data-invite-later aria-label="Later">Later</button></section>`:""}
   ${banner()}
   <div class="search-wrap">${icon("search")}<input id="q" type="search" placeholder="Search captions, notes, places, dates" aria-label="Search" value="${esc(S.search)}"></div>
-  <div class="chips" role="group" aria-label="Filter">${[["all","All"],["photo","Photos"],["video","Videos"],["note","Notes"],["fav","Favourites"]].map(([k,l]) => `<button class="chip ${S.filter===k?"on":""}" data-f="${k}" aria-pressed="${S.filter===k}">${l}</button>`).join("")}</div>
-  <div id="list">${cards(visible())}</div>`;
+  <div class="chips" role="group" aria-label="Filter">${[["all","All"],["photo","Photos"],["video","Videos"],["note","Notes"],["fav","Favourites"]].map(([k,l]) => `<button class="chip ${S.filter===k?"on":""}" data-f="${k}" aria-pressed="${S.filter===k}">${l}</button>`).join("")}<select id="mood-filter" aria-label="Filter by mood"><option value="">Any mood</option>${["happy","calm","grateful","excited","tired","sad","thoughtful"].map(x=>`<option value="${x}" ${S.moodFilter===x?"selected":""}>${x[0].toUpperCase()+x.slice(1)}</option>`).join("")}</select></div>
+  <div class="row home-view-switch"><div class="chips" aria-label="Memory view">${[["all","All memories"],["timeline","Timeline"],["places","Places"]].map(([key,label])=>`<button class="chip ${(store.get("memory.homeView")||"all")===key?"on":""}" data-home-view="${key}">${label}</button>`).join("")}</div><button class="btn alt sm" id="toggle-select">${S.selecting?"Done selecting":"Select"}</button></div>${S.selecting?`<div class="bulk-actions"><b id="bulk-count">${S.selectedIds.length} selected</b><button class="btn sm" id="bulk-share" ${S.selectedIds.length?"":"disabled"}>Share with…</button><button class="btn alt sm" id="bulk-album" ${S.selectedIds.length?"":"disabled"}>Add to album</button><button class="btn alt sm" id="bulk-download" ${S.selectedIds.length?"":"disabled"}>Download</button><button class="btn ghost sm" id="bulk-clear">Clear selection</button></div>`:""}<div id="list">${homeMemoryList(visible(),store.get("memory.homeView")||"all")}</div>`;
   $$(".chip", v).forEach(c => c.onclick = () => { S.filter = c.dataset.f; render(); });
-  $("#q", v).oninput = e => { S.search = e.target.value; $("#list").innerHTML = cards(visible()); wireCards($("#list")); };
+  $("#mood-filter",v).onchange=e=>{S.moodFilter=e.target.value;render()};
+  $$('[data-home-view]',v).forEach(b=>b.onclick=()=>{store.set("memory.homeView",b.dataset.homeView);render()});
+  $("#toggle-select",v).onclick=()=>{S.selecting=!S.selecting;if(!S.selecting)S.selectedIds=[];render()};
+  $$('[data-bulk-memory]',v).forEach(c=>c.onchange=()=>{if(c.checked&&!S.selectedIds.includes(c.dataset.bulkMemory))S.selectedIds.push(c.dataset.bulkMemory);if(!c.checked)S.selectedIds=S.selectedIds.filter(id=>id!==c.dataset.bulkMemory);const n=$("#bulk-count",v);if(n)n.textContent=`${S.selectedIds.length} selected`;for(const id of ["bulk-share","bulk-album","bulk-download"])if($("#"+id,v))$("#"+id,v).disabled=!S.selectedIds.length});
+  $("#bulk-clear",v)?.addEventListener("click",()=>{S.selectedIds=[];render()});
+  $("#bulk-share",v)?.addEventListener("click",async()=>{if(!S.friends.length)return toast("Add a friend first.");const box=modal(`<h2>Share selected memories</h2>${sharePickerMarkup([])}<div class="row"><button class="btn alt sm" id="bulk-cancel">Cancel</button><button class="btn sm" id="bulk-confirm">Share</button></div>`);wireSharePicker(box,[]);$("#bulk-cancel",box).onclick=()=>box.close();$("#bulk-confirm",box).onclick=async()=>{const targets=[...S.shareTargets];if(!targets.length)return toast("Choose at least one friend.");try{for(const mid of S.selectedIds)for(const cid of targets)await shareMemory(mid,cid);box.close();S.selecting=false;S.selectedIds=[];await load(true);render();toast("Selected memories shared")}catch(e){toast(nice(e))}}});
+  $("#bulk-album",v)?.addEventListener("click",async()=>{const album=await pickAlbum();if(!album)return;let ok=0,bad=0;for(const memory_id of S.selectedIds){try{await rest("POST","album_members","?on_conflict=album_id,memory_id",{album_id:album.id,memory_id},"return=minimal,resolution=ignore-duplicates");ok++}catch{bad++}}toast(`${ok} added to ${album.name}${bad?` · ${bad} not allowed`:""}`);S.selecting=false;S.selectedIds=[];await load(true);render()});
+  $("#bulk-download",v)?.addEventListener("click",async()=>{try{const zip=new ZipWriter();for(const id of S.selectedIds){const m=memById(id),n=noteOf(m);if(!m)continue;if(m.kind==="note"){zip.add(`${m.id}.txt`,new TextEncoder().encode(`${n?.title||"Untitled"}\n\n${n?.body||""}`));continue}if(!m.storage_path)continue;const u=await fileUrl(m.storage_path),r=await fetch(u);if(!r.ok)throw new Error("A selected file could not be downloaded");zip.add(`${m.id}.${ext(m.storage_path)}`,new Uint8Array(await r.arrayBuffer()))}download(zip.finish(),`memory-selection-${localDay(new Date())}.zip`)}catch(e){toast(nice(e))}});
+  $("[data-open-friends]",v)?.addEventListener("click",()=>{S.tab="shared";S.activeConnection=null;render()});$$('[data-home-friend]',v).forEach(b=>b.onclick=()=>{S.tab="shared";S.activeConnection=b.dataset.homeFriend;S.friendTab="chat";render()});
+  $("#q", v).oninput = e => { S.search = e.target.value; $("#list").innerHTML = homeMemoryList(visible(),store.get("memory.homeView")||"all"); wireCards($("#list")); };
   wireCards(v);
   const lateTheme=$("#late-theme",v);if(lateTheme)lateTheme.onclick=()=>{store.set("memory.theme","dark");applyTheme();render()};
   if(anniversaryToday){const key=`memory.anniversary.${S.connId}.${anniversary}.${now.getFullYear()}`;if(store.get(key)!=="1"){store.set(key,"1");petalMoment()}}
 }
+const friendFor = cid => S.friends.find(f=>f.connection_id===cid);
+const friendName = cid => {let names={};try{names=JSON.parse(store.get("memory.friend-nicknames")||"{}")}catch{}return names[cid]||friendFor(cid)?.profile?.display_name||"Friend"};
+async function downloadChat(connectionId,name){const rows=await fetchAll("messages",`?select=sender_id,body,created_at,quoted_message_id&connection_id=eq.${connectionId}&order=created_at.asc`);const text=rows.map(m=>`${new Date(m.created_at).toLocaleString()} · ${m.sender_id===uid()?"You":name}\n${m.body||"[Shared a memory]"}${m.quoted_message_id?"\n[Reply to an earlier message]":""}`).join("\n\n");download(new Blob([text||"No messages yet."],{type:"text/plain;charset=utf-8"}),`memory-chat-${String(name).replace(/[^a-z0-9-]/gi,"-").toLowerCase()}.txt`)}
+const friendAvatar = f => `<span class="friend-avatar" style="--friend-tone:${["#f6b8c8","#a9d3f0","#b9ddb5","#ffc9a3","#d4c5f2","#f1d7a9","#b9d6d0","#e6bdd8"][([...String(f.user_id)].reduce((a,c)=>a+c.charCodeAt(0),0))%8]}">${esc((f.profile?.display_name||"F").trim().slice(0,1).toUpperCase())}</span>`;
+function openSlideshow(items,title){
+  if(!items.length)return;let index=0,paused=false,timer;const mo=modal(`<section class="slideshow"><button class="btn alt sm" id="slide-close">Close</button><div class="slide-stage" id="slide-stage" role="button" tabindex="0" aria-label="Pause or resume slideshow"></div><div class="row"><button class="btn alt sm" id="slide-prev">Previous</button><span id="slide-count"></span><button class="btn alt sm" id="slide-next">Next</button></div><h2 id="slide-title"></h2><p class="muted">${esc(title)} · tap the picture to pause or resume</p></section>`,{onClose:()=>clearInterval(timer)});const stage=$("#slide-stage",mo);const show=async()=>{const m=items[index],n=noteOf(m);$("#slide-title",mo).textContent=m.caption||n?.title||fmtDate(m.taken_at);$("#slide-count",mo).textContent=`${index+1} of ${items.length}`;if(m.kind==="photo"&&m.storage_path){try{const src=await fileUrl(m.storage_path);stage.innerHTML=`<img src="${src}" alt="${esc(m.caption||n?.title||"Shared memory")}">`}catch{stage.textContent="This photo could not be opened."}}else if(m.kind==="video"&&m.storage_path){try{const src=await signedUrl(m.storage_path);stage.innerHTML=`<video src="${src}" controls playsinline></video>`}catch{stage.textContent="This video could not be opened."}}else stage.innerHTML=`<blockquote>${esc(n?.body||m.caption||"A memory to keep")}</blockquote>`};const step=d=>{index=(index+d+items.length)%items.length;show()};$("#slide-close",mo).onclick=()=>mo.close();$("#slide-prev",mo).onclick=()=>step(-1);$("#slide-next",mo).onclick=()=>step(1);stage.onclick=()=>{paused=!paused;stage.classList.toggle("paused",paused)};show();timer=setInterval(()=>{if(!paused)step(1)},4000);
+}
 function renderShared(v){
-  if (!S.connId) { v.innerHTML = `<div class="empty">${emptyArt("shared")}<h2>Just you, for now</h2><p>Connect with one person you trust to share selected memories.</p><button class="btn" id="c">Connect</button></div>`; $("#c").onclick = () => { S.tab = "profile"; render(); }; return; }
-  const list = mems().filter(m => !isMine(m) || (m.shares || []).length);
-  const sharedCards=list.length?`<div class="grid">${list.map(m=>card(m,`<span class="who-added">${icon("user")}<span>Added by ${isMine(m)?"you":esc(S.partner)}</span></span>`)).join("")}</div>`:cards(list,"Nothing shared yet. Share a memory to see it here.");
-  v.innerHTML = `<div class="shared-heading"><div class="avatar-pair"><span>${icon("user")}</span><span>${icon("user")}</span></div><div><h2>You &amp; ${esc(S.partner)}</h2><p class="muted">Shared moments between you two</p></div></div><p class="muted">To share something you already have, open it and tap Share.</p>${banner()}${sharedCards}`;
-  wireCards(v);
+  const f=friendFor(S.activeConnection);
+  if(!f){
+    const rows=S.friends.map(x=>{const unread=S.notifs.filter(n=>!n.read_at&&n.actor_id===x.user_id).length;const last=S.messages.find(m=>m.connection_id===x.connection_id);return `<button class="friend-row item" data-friend="${x.connection_id}">${friendAvatar(x)}<span class="grow"><b>${esc(x.profile?.display_name||"Friend")}</b><span class="muted">${last?esc(last.body):"Your private chat and shared memories"}</span></span>${unread?`<span class="badge">${unread}</span>`:""}<span aria-hidden="true">›</span></button>`}).join("");
+    v.innerHTML=`<div class="hdr"><div><h2>Friends</h2><p class="muted">Private, one-to-one chats</p></div><button class="btn sm" id="add-friend">Add a friend</button></div>${banner()}${rows?`<div class="list friend-list">${rows}</div>`:`<div class="empty">${emptyArt("shared")}<h3>Add your first friend</h3><p>Only you and each friend can see what you share with them.</p><button class="btn" id="add-friend-empty">Add a friend</button></div>`}${S.invitations.length?`<section class="card"><h3>Waiting for answers</h3><p class="muted">${S.invitations.length} open invitation${S.invitations.length===1?"":"s"}</p></section>`:""}`;
+    const add=()=>{S.tab="profile";render();};$("#add-friend",v)?.addEventListener("click",add);$("#add-friend-empty",v)?.addEventListener("click",add);
+    $$('[data-friend]',v).forEach(b=>b.onclick=()=>{S.activeConnection=b.dataset.friend;S.friendTab="chat";S.messages=[];render();});return;
+  }
+  const label=esc(f.profile?.display_name||"Friend");
+  if(S.friendTab==="chat"){
+    const chatItems=[...S.messages.filter(m=>m.connection_id===f.connection_id),...S.pendingMessages.filter(m=>m.connection_id===f.connection_id).map(m=>({...m,sender_id:uid(),created_at:m.queued_at,queued:true}))].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+    v.innerHTML=`<div class="friend-chat-head"><button class="btn alt sm" id="friends-back">‹ Friends</button><div>${friendAvatar(f)}<h2>${label}</h2></div><button class="btn alt sm" id="open-shared">Shared</button><button class="btn ghost sm" id="download-chat">Download chat</button></div><div class="chat-thread" id="chat-thread" aria-live="polite">${chatItems.map(m=>`<article class="chat-bubble ${m.sender_id===uid()?"mine":"theirs"}" data-msg="${m.id}"><p>${esc(m.body)}</p>${m.memory_id?`<button class="chat-memory-link" data-chat-memory="${m.memory_id}">Open shared memory</button>`:""}<small>${m.queued?"Waiting for connection · queued":`${fmtDateTime(m.created_at)} ${m.sender_id===uid()?(m.read_at?"· Seen":"· Sent"):""}`}</small><button class="msg-quote" data-quote-message="${m.id}">Reply</button>${m.sender_id===uid()?`<button class="msg-delete" data-delete-message="${m.id}" aria-label="Delete your message">···</button>`:""}</article>`).join("")||`<div class="empty chat-empty"><h3>Say hello to ${label}</h3><p>Only the two of you can see this chat.</p></div>`}</div><form id="chat-form" class="chat-compose"><button type="button" class="btn alt sm" id="chat-memory" aria-label="Send a memory">＋</button><textarea id="chat-text" maxlength="2000" rows="1" placeholder="Message ${label}" aria-label="Message ${label}"></textarea><button class="btn sm" id="chat-send" disabled>Send</button></form><p class="muted chat-privacy">Private to you and ${label}. This chat is stored on MEMORY's server and is not end-to-end encrypted.</p>`;
+    const thread=$("#chat-thread",v);thread.scrollTop=thread.scrollHeight;
+    $("#friends-back",v).onclick=()=>{S.activeConnection=null;render()};$("#open-shared",v).onclick=()=>{S.friendTab="shared";render()};
+    $("#download-chat",v).onclick=()=>downloadChat(f.connection_id,friendName(f.connection_id)).catch(e=>toast(nice(e)));
+    const form=$("#chat-form",v),input=$("#chat-text",v),send=$("#chat-send",v);let quotedId=null;const wireQuotes=root=>$$("[data-quote-message]",root).forEach(b=>b.onclick=()=>{quotedId=b.dataset.quoteMessage;const m=S.messages.find(x=>x.id===quotedId);input.placeholder=`Replying to: ${(m?.body||"").slice(0,90)}`;input.focus()});wireQuotes(thread);$("[data-chat-memory]",thread).forEach(b=>b.onclick=()=>openMemory(b.dataset.chatMemory));input.oninput=()=>send.disabled=!input.value.trim();form.onsubmit=async e=>{e.preventDefault();const body=input.value.trim();if(!body)return;send.disabled=true;try{if(!navigator.onLine)throw new ApiError(0,"offline");await rest("POST","messages","",{connection_id:f.connection_id,sender_id:uid(),body,quoted_message_id:quotedId},"return=representation");input.value="";quotedId=null;input.placeholder=`Message ${label}`;await load(true);S.activeConnection=f.connection_id;S.friendTab="chat";render()}catch(err){if(!navigator.onLine||err.status===0){try{await queueChatMessage(f.connection_id,body);S.pendingMessages=await DB.all("messages");input.value="";toast("Message queued. It will send when you are back online.");await flushChatQueue();render()}catch{toast("Could not save this message on this device.");send.disabled=false}}else{toast(nice(err));send.disabled=false}}};
+    $$('[data-delete-message]',v).forEach(b=>b.onclick=async()=>{const id=b.dataset.deleteMessage;if(!await confirmBox("Delete this message for both of you?","Delete message",true))return;try{await rest("DELETE","messages",`?id=eq.${id}&sender_id=eq.${uid()}`);await load(true);S.activeConnection=f.connection_id;S.friendTab="chat";render()}catch(err){toast(nice(err))}});
+    $("#chat-memory",v).onclick=()=>{S.tab="add";S.activeConnection=f.connection_id;S.chatAttachConnection=f.connection_id;S.shareTargets=[f.connection_id];render()};
+    const refresh=async()=>{try{const rows=await rest("GET","messages",`?select=id,connection_id,sender_id,body,created_at,read_at,quoted_message_id,quoted_message:messages!quoted_message_id(id,body,sender_id)&connection_id=eq.${f.connection_id}&order=created_at.asc&limit=250`);if(JSON.stringify(rows)!==JSON.stringify(S.messages.filter(m=>m.connection_id===f.connection_id))){const old=S.messages.filter(m=>m.connection_id!==f.connection_id);S.messages=[...old,...rows];const pos=thread.scrollTop,nearBottom=thread.scrollHeight-thread.clientHeight-pos<100;thread.innerHTML=rows.map(m=>`<article class="chat-bubble ${m.sender_id===uid()?"mine":"theirs"}" data-msg="${m.id}"><p>${esc(m.body)}</p><small>${fmtDateTime(m.created_at)} ${m.sender_id===uid()?(m.read_at?"· Seen":"· Sent"):""}</small><button class="msg-quote" data-quote-message="${m.id}">Reply</button>${m.sender_id===uid()?`<button class="msg-delete" data-delete-message="${m.id}" aria-label="Delete your message">···</button>`:""}</article>`).join("")||`<div class="empty chat-empty"><h3>Say hello to ${label}</h3><p>Only the two of you can see this chat.</p></div>`;wireQuotes(thread);$("[data-chat-memory]",thread).forEach(b=>b.onclick=()=>openMemory(b.dataset.chatMemory));if(nearBottom)thread.scrollTop=thread.scrollHeight;const incoming=rows.some(m=>m.sender_id!==uid()&&!m.read_at);if(incoming)rpc("mark_messages_read",{p_connection:f.connection_id}).then(()=>load(true)).catch(()=>{});}}catch{}};
+    refresh();S.messageTimer=setInterval(refresh,5000);return;
+  }
+  const shared=mems().filter(m=>!m.chat_only&&(m.shares||[]).some(s=>s.connection_id===f.connection_id));
+  const visible=shared.filter(m=>S.friendFilter==="all"||(S.friendFilter==="from"&&!isMine(m))||(S.friendFilter==="mine"&&isMine(m)));
+  v.innerHTML=`<div class="friend-chat-head"><button class="btn alt sm" id="friends-back">‹ Friends</button><div>${friendAvatar(f)}<h2>You &amp; ${label}</h2></div><button class="btn alt sm" id="open-chat">Chat</button></div><div class="chips"><button class="chip ${S.friendFilter==="all"?"on":""}" data-ff="all">All</button><button class="chip ${S.friendFilter==="from"?"on":""}" data-ff="from">From ${label}</button><button class="chip ${S.friendFilter==="mine"?"on":""}" data-ff="mine">From me</button></div><button class="btn sm" id="share-something">Share something with ${label}</button>${visible.length?`<button class="btn alt sm" id="play-slideshow">▶ Play slideshow</button><div class="grid">${visible.map(m=>card(m,`<span class="who-added">${isMine(m)?"You":"From "+label}</span>`)).join("")}</div>`:`<div class="empty"><h3>Nothing shared yet</h3><p>Share a memory just with ${label}, or say hello in chat.</p></div>`}`;
+  $("#friends-back",v).onclick=()=>{S.activeConnection=null;render()};$("#open-chat",v).onclick=()=>{S.friendTab="chat";render()};$("#share-something",v).onclick=()=>{S.tab="add";S.shareTargets=[f.connection_id];render()};$("#play-slideshow",v)?.addEventListener("click",()=>openSlideshow(visible,friendName(f.connection_id)));$$('[data-ff]',v).forEach(b=>b.onclick=()=>{S.friendFilter=b.dataset.ff;render()});wireCards(v);
 }
 
 /* ============ add ============ */
@@ -721,19 +793,34 @@ function updateQueueUI(){
 Q.onChange = updateQueueUI;
 const flushNow = async () => { while (Q.running) await sleep(150); await flush(); };
 
+function sharePickerMarkup(selected=[]){
+  const picked=new Set(selected||[]);
+  return `<details class="share-picker"><summary>Who can see this? <span class="muted" data-share-summary>${picked.size?`Shared with ${picked.size}`:"Only you"}</span></summary>${S.friends.length?`<div class="share-picker-tools"><button type="button" class="btn alt sm" data-select-all> Select all</button><button type="button" class="btn ghost sm" data-select-none>Clear</button></div><div class="share-picker-list">${S.friends.map(f=>`<label class="check share-target-row">${friendAvatar(f)}<input type="checkbox" data-share-target="${f.connection_id}" ${picked.has(f.connection_id)?"checked":""}><span>${esc(f.profile?.display_name||"Friend")}</span></label>`).join("")}</div>`:`<p class="muted">Add your first friend to share a memory.</p>`}<p class="privacy-hint">Nothing is shared unless you select a person.</p></details>`;
+}
+function wireSharePicker(root, initial=[]){
+  const update=()=>{S.shareTargets=$$('[data-share-target]:checked',root).map(e=>e.dataset.shareTarget);const el=$('[data-share-summary]',root);if(el)el.textContent=S.shareTargets.length?`Shared with ${S.shareTargets.length}`:"Only you";};
+  $$('[data-share-target]',root).forEach(e=>e.onchange=update);
+  root.querySelector('[data-select-all]')?.addEventListener('click',()=>{$$('[data-share-target]',root).forEach(e=>e.checked=true);update()});
+  root.querySelector('[data-select-none]')?.addEventListener('click',()=>{$$('[data-share-target]',root).forEach(e=>e.checked=false);update()});
+  S.shareTargets=[...(initial||[])];update();
+}
 function renderAdd(v){
-  v.innerHTML = `<h2 class="screen-title">Add a memory</h2>
-  <div class="card add-card"><label class="drop-zone" for="files"><input id="files" class="drop-input" type="file" accept="image/*,video/*" multiple><span class="drop-icon">${icon("upload")}</span><b>Choose photos or videos</b><span class="muted">Select moments from your device</span></label>
+  const dailyQuestions=["What made you smile today?","Who made today easier for you?","What is one tiny moment you want to remember?","What are you looking forward to?","What did you learn about yourself today?"],dailyQuestion=dailyQuestions[Math.floor(Date.now()/864e5)%dailyQuestions.length];
+  v.innerHTML = `<h2 class="screen-title">${S.chatAttachConnection?"Send a small photo":"Add a memory"}</h2>${S.chatAttachConnection?`<p class="muted">This photo will be shared with ${esc(friendName(S.chatAttachConnection))} and kept out of your Home memories.</p>`:""}
+  <div class="card add-card"><label class="drop-zone" for="files"><input id="files" class="drop-input" type="file" accept="image/*,video/*" ${S.chatAttachConnection?"":"multiple"}><span class="drop-icon">${icon("upload")}</span><b>Choose ${S.chatAttachConnection?"a photo":"photos or videos"}</b><span class="muted">Select moments from your device</span></label>
   <div class="preview-strip" id="previews" aria-live="polite"></div>
   <label for="cap">Caption</label><textarea id="cap" rows="2" maxlength="2000" placeholder="Add a little note about this moment"></textarea>
   <label for="loc">Location (optional)</label><div class="field-icon">${icon("pin")}<input id="loc" autocomplete="off" placeholder="Where was this?" /></div>
   <label for="date">Date <span class="muted">(optional)</span></label><input id="date" type="date">
-  ${S.connId ? `<label class="check share-toggle"><input type="checkbox" id="share"><span class="toggle-ui"></span><span>Share with ${esc(S.partner)}</span></label><p class="privacy-hint">Private until you choose to share.</p>` : `<p class="privacy-hint">Private to you. Connect with your person in Profile to share.</p>`}
-  <label class="check"><input type="checkbox" id="small"> Save space: make very large photos smaller</label>
+  ${sharePickerMarkup(S.shareTargets)}
+  <label class="check"><input type="checkbox" id="small" ${S.chatAttachConnection?"checked":""}> ${S.chatAttachConnection?"Send small · resize photo for chat":"Save space: make very large photos smaller"}</label>
   <p class="muted" style="margin:0 0 8px">Off by default: photos are kept exactly as they are. Videos are never changed. Each file can be up to 50 MB.</p>
   <button class="btn" id="up">Save memories</button><div class="qbox" style="margin-top:12px" aria-live="polite"></div></div>
+  ${store.get("memory.dailyQuestion")!=="off"?`<button class="card note-invite daily-question" id="daily-question"><span class="note-invite-icon">✦</span><span><b>Today's question</b><small>${esc(dailyQuestion)}</small></span><span class="chevron">›</span></button>`:""}
   <button class="card note-invite" id="nn"><span class="note-invite-icon">${icon("book")}</span><span><b>Write a note</b><small>A diary page, saved as you write.</small></span><span class="chevron">›</span></button>`;
   $("#nn").onclick = () => openNote(null);
+  $("#daily-question")?.addEventListener("click",()=>openNote({kind:"note",local:true,notes:{title:dailyQuestion,body:""}}));
+  wireSharePicker(v,S.shareTargets);
   const fileInput = $("#files"), previewBox = $("#previews"), saveButton = $("#up"), dropZone=$(".drop-zone",v);let previewUrls=[];
   const drawPreviews = () => {
     previewUrls.forEach(URL.revokeObjectURL);previewUrls=[];
@@ -747,31 +834,41 @@ function renderAdd(v){
   ["dragleave","drop"].forEach(type=>dropZone.addEventListener(type,e=>{e.preventDefault();dropZone.classList.remove("dragging")}));
   dropZone.addEventListener("drop",e=>{const dt=new DataTransfer();[...e.dataTransfer.files].filter(f=>f.type.startsWith("image/")||f.type.startsWith("video/")).forEach(f=>dt.items.add(f));fileInput.files=dt.files;drawPreviews()});
   $("#up").onclick = async () => {
-    const files = [...$("#files").files]; if (!files.length) return toast("Choose photos or videos first");const hadMemories=mems().some(isMine);
+    const files = [...$("#files").files]; if (!files.length) return toast("Choose photos or videos first");const hadMemories=mems().some(isMine),attachmentIds=[];
     const btn = $("#up"); btn.disabled = true; let ok = 0; const bad = [];
-    const date = $("#date").value, small = $("#small").checked;
+    const date = $("#date").value, small = $("#small").checked, targets=[...(S.shareTargets||[])];
     for (const orig of files) {
       try {
         const f = small ? await shrink(orig) : orig;
-        await enqueue(f, {caption:$("#cap").value.trim(), location:$("#loc").value.trim() || null, share:$("#share")?.checked,
+        const job=await enqueue(f, {caption:$("#cap").value.trim(), location:S.chatAttachConnection?null:$("#loc").value.trim() || null, shareConnections:targets,chatConnectionId:S.chatAttachConnection||null,chatOnly:!!S.chatAttachConnection,
           takenAt:date ? new Date(date + "T12:00:00").toISOString() : new Date(orig.lastModified || Date.now()).toISOString()});
-        ok++;
+        if(S.chatAttachConnection)attachmentIds.push(job.id);ok++;
       } catch (e) { bad.push(`${orig.name}: ${nice(e)}`); }
     }
-    $("#files").value = ""; drawPreviews(); btn.disabled = false;
+    $("#files").value = ""; drawPreviews(); btn.disabled = false;S.shareTargets=[];
     if (bad.length) { const box = document.createElement("div"); box.className = "err"; box.textContent = `${bad.length} not added:\n` + bad.join("\n"); $("#up").after(box); }
-    if (ok) { toast(`${ok} added. Uploading…`); await flushNow(); await load(true); if (!bad.length && !S.jobs.length) { if(!hadMemories)firstMemoryMoment();else toast("All saved"); S.tab = "home"; render(); } }
+    if (ok) { toast(`${ok} added. Uploading…`); await flushNow(); await load(true); S.chatAttachConnection=null; if (!bad.length && !S.jobs.length) { if(!hadMemories)firstMemoryMoment();else toast("All saved"); S.tab = "home"; render(); } }
   };
 }
 
 /* ============ one memory ============ */
-async function shareMemory(id){ if (!S.connId) throw new Error("Connect with your person first"); await rest("POST", "shares", "?on_conflict=memory_id,connection_id", {memory_id:id, connection_id:S.connId}, "return=minimal,resolution=ignore-duplicates"); }
+async function shareMemory(id,connectionId=S.connId){ if (!connectionId) throw new Error("Choose a friend first"); await rest("POST", "shares", "?on_conflict=memory_id,connection_id", {memory_id:id, connection_id:connectionId}, "return=minimal,resolution=ignore-duplicates"); }
+async function editMemorySharing(m){
+  const before=(m.shares||[]).map(s=>s.connection_id), mo=modal(`<div class="card"><p><button class="btn alt sm" id="x">Cancel</button></p><h2>Who can see this?</h2>${sharePickerMarkup(before)}<button class="btn" id="save-sharing">Save sharing</button></div>`);
+  wireSharePicker(mo,before);$("#x",mo).onclick=()=>mo.close();
+  $("#save-sharing",mo).onclick=async()=>{const after=[...(S.shareTargets||[])],removed=before.filter(c=>!after.includes(c)),added=after.filter(c=>!before.includes(c));if(removed.length&&!await confirmBox(`${removed.map(friendName).join(", ")} will no longer see this memory or the replies about it. Any copies already saved stay with them.`,"Stop sharing",true))return;try{for(const cid of removed)undoable(`Unsharing with ${friendName(cid)}`,()=>rest("DELETE","shares",`?memory_id=eq.${m.id}&connection_id=eq.${cid}`).then(()=>load(true)),()=>toast("Sharing kept"));for(const cid of added)await shareMemory(m.id,cid);mo.close();S.shareTargets=[];await load(true);toast("Sharing updated. You can Undo for 6 seconds.")}catch(e){toast(nice(e))}};
+}
 const pickable = () => S.albums;
 
 async function openMemory(id, ctx = {}){
   const m = memById(id); if (!m) return;
   const mine = isMine(m), n = noteOf(m), fav = isFav(m), shared = (m.shares || []).length > 0, local = !!m.local;
-  const privacy = shared ? `<span class="pill shared-pill">Shared with ${esc(S.partner || "your person")}</span>` : `<span class="pill privacy-pill">${icon("lock")} Only you</span>`;
+  const pinned=pinnedIds().includes(m.id);
+  const replyFriends=mine?(m.shares||[]).map(s=>friendFor(s.connection_id)).filter(Boolean):[];
+  let replyTarget=mine?(replyFriends.find(f=>f.user_id===S.replyFriendId)?.user_id||replyFriends.find(f=>f.connection_id===S.activeConnection)?.user_id||replyFriends[0]?.user_id||null):uid();S.replyFriendId=null;
+  const replyThread=()=>mine&&replyFriends.length>1?`<div class="reply-tabs">${replyFriends.map(f=>`<button class="chip ${replyTarget===f.user_id?"on":""}" data-reply-friend="${f.user_id}">${esc(f.profile?.display_name||"Friend")}</button>`).join("")}</div>`:"";
+  const replySection=shared?`<section class="reply-section"><h3>${mine?"Replies":"Replies with "+esc(S.partner||"your friend")}</h3>${replyThread()}<div class="reply-list" id="reply-list"><p class="muted">Loading replies…</p></div><div class="quick-replies">${[["❤️","Heart"],["😂","Laugh"],["🫂","Hug"],["Miss you","Miss you"],["Send more","Send more"]].map(([body,label])=>`<button class="chip" type="button" data-quick-reply="${esc(body)}">${esc(label)}</button>`).join("")}</div><form class="reply-compose" id="reply-form"><textarea id="reply-body" maxlength="1000" rows="2" placeholder="Reply to ${mine?esc(replyTarget?friendName(replyFriends.find(f=>f.user_id===replyTarget)?.connection_id):"your friend"):esc(S.partner||"your friend")}" aria-label="Write a reply"></textarea><div class="row"><small id="reply-count">0 / 1000</small><button class="btn sm" id="reply-send" disabled>Send reply</button></div></form></section>`:"";
+  const privacy = shared ? `<span class="pill shared-pill">Shared with ${mine?(m.shares||[]).map(s=>esc(friendName(s.connection_id))).join(", "):esc(S.partner||"Friend")}</span>` : `<span class="pill privacy-pill">${icon("lock")} Only you</span>`;
   const mo = modal(`<div class="viewer-sheet"><div class="viewer-head"><button class="iconbtn" id="x" aria-label="Back">‹</button><span class="viewer-kicker">${m.kind === "note" ? "A page from your diary" : "A moment to keep"}</span><button class="iconbtn" id="more" aria-label="More options">···</button></div>
     ${m.kind === "note" ? `<div class="card note-view"><h2>${esc(n?.title || "Untitled")}</h2><p class="muted">${fmtDate(m.taken_at)}</p><div class="diary-copy">${esc(n?.body)}</div></div>` : `<div id="media" class="media-stage shim"></div>`}
     <section class="viewer-details"><h3 class="viewer-caption">${esc(m.kind !== "note" ? (m.caption || "A lovely moment") : "")}</h3>
@@ -780,17 +877,26 @@ async function openMemory(id, ctx = {}){
     <div class="privacy-line">${privacy}${local ? `<span class="muted">Saved on this phone. It will sync when online.</span>` : ""}${m.size_bytes ? `<span class="muted">${fmtBytes(m.size_bytes)}</span>` : ""}</div>
     ${local ? `<div class="action-row"><button class="action-button" id="ed">${icon("book")}<span>Edit note</span></button><button class="action-button action-danger" id="del">${icon("cloud")}<span>Delete</span></button></div>` : `<div class="action-row">
       <button class="action-button ${fav?"selected":""}" id="fav" aria-pressed="${fav}">${icon("heart")}<span>${fav ? "Favourited" : "Favourite"}</span></button>
+      <button class="action-button ${pinned?"selected":""}" id="pin" aria-pressed="${pinned}"><span aria-hidden="true">⌖</span><span>${pinned?"Unpin":"Pin to Home"}</span></button>
       <button class="action-button" id="cap">${icon("book")}<span>${mine ? "Caption" : "My caption"}</span></button>
-      ${mine && S.connId ? `<button class="action-button" id="sh">${icon("shared")}<span>${shared ? "Unshare" : "Share"}</span></button>` : ""}
+      ${mine && S.friends.length ? `<button class="action-button" id="sh">${icon("shared")}<span>Who can see this?</span></button>` : ""}
       ${!mine ? `<button class="action-button" id="save">${icon("backup")}<span>Save a copy</span></button>` : ""}
       <button class="action-button" id="alb">${icon("book")}<span>Album</span></button>
       ${ctx.albumId ? `<button class="action-button" id="rm">${icon("cloud")}<span>Remove</span></button>` : ""}
       ${m.storage_path ? `<button class="action-button" id="dl">${icon("backup")}<span>${isPhone ? "Save" : "Download"}</span></button>` : ""}
       ${mine && m.kind === "note" ? `<button class="action-button" id="ed">${icon("book")}<span>Edit</span></button>` : ""}
-      ${mine ? `<button class="action-button action-danger" id="del">${icon("cloud")}<span>Delete</span></button>` : ""}</div>`}</section></div>`);
+      ${mine ? `<button class="action-button action-danger" id="del">${icon("cloud")}<span>Delete</span></button>` : ""}</div>`}${replySection}</section></div>`);
   const close = () => mo.close(), act = async (fn, msg) => { try { await fn(); if (msg) toast(msg); close(); await load(true); } catch (e) { toast(nice(e)); } };
   $("#x", mo).onclick = close;
   $("#more", mo).onclick = () => $(".action-row",mo)?.classList.toggle("actions-open");
+  if(shared){
+    const list=$("#reply-list",mo),input=$("#reply-body",mo),send=$("#reply-send",mo),count=$("#reply-count",mo);
+    const drawReplies=async()=>{if(!replyTarget||!list)return;try{const rows=await rest("GET","replies",`?memory_id=eq.${id}&thread_user_id=eq.${replyTarget}&order=created_at.asc&limit=300`);list.innerHTML=rows.length?rows.map(r=>`<article class="reply-bubble ${r.author_id===uid()?"mine":"theirs"}"><p>${esc(r.body)}</p><small>${fmtDateTime(r.created_at)}</small>${r.author_id===uid()?`<button class="reply-delete" data-delete-reply="${r.id}" aria-label="Delete your reply">×</button>`:""}</article>`).join(""):`<p class="muted">No replies yet. Say something kind.</p>`;list.scrollTop=list.scrollHeight;$$("[data-delete-reply]",list).forEach(b=>b.onclick=async()=>{if(!await confirmBox("Delete this reply?","Delete reply",true))return;const row=b.closest(".reply-bubble");row?.remove();undoable("Reply removed",async()=>{await rest("DELETE","replies",`?id=eq.${b.dataset.deleteReply}&author_id=eq.${uid()}`);drawReplies()},drawReplies)})}catch(e){list.innerHTML=`<p class="muted">Could not load replies. Try again.</p>`}};
+    drawReplies();
+    $$('[data-reply-friend]',mo).forEach(b=>b.onclick=()=>{replyTarget=b.dataset.replyFriend;$$('[data-reply-friend]',mo).forEach(x=>x.classList.toggle("on",x===b));input.placeholder=`Replying to ${friendName(replyFriends.find(f=>f.user_id===replyTarget)?.connection_id)}`;drawReplies()});
+    const sendReply=async body=>{if(!body.trim()||!replyTarget)return;try{if(!navigator.onLine)throw new ApiError(0,"offline");await rest("POST","replies","",{memory_id:id,thread_user_id:replyTarget,author_id:uid(),body:body.trim()},"return=representation");if(input)input.value="";if(count)count.textContent="0 / 1000";if(send)send.disabled=true;await drawReplies();await load(true)}catch(e){if(!navigator.onLine||e.status===0){const item={id:uuid(),kind:"reply",memory_id:id,thread_user_id:replyTarget,body:body.trim(),queued_at:new Date().toISOString()};await DB.put("messages",item);if(input)input.value="";toast("Reply queued. It will send when you are back online.");drawReplies()}else toast(nice(e))}};
+    if(input){input.oninput=()=>{if(count)count.textContent=`${input.value.length} / 1000`;if(send)send.disabled=!input.value.trim()};$("#reply-form",mo).onsubmit=e=>{e.preventDefault();sendReply(input.value)};$$('[data-quick-reply]',mo).forEach(b=>b.onclick=()=>sendReply(b.dataset.quickReply));}
+  }
   let lastTap = 0;
   if (m.kind !== "note") {
     const box = $("#media", mo), show = html => { box.classList.remove("shim"); box.innerHTML = html; };
@@ -800,12 +906,13 @@ async function openMemory(id, ctx = {}){
   }
   const on = (sel, fn) => { const b = $(sel, mo); if (b) b.onclick = fn; };
   on("#fav", () => act(() => fav ? rest("DELETE", "favourites", `?user_id=eq.${uid()}&memory_id=eq.${id}`) : rest("POST", "favourites", "?on_conflict=user_id,memory_id", {user_id:uid(), memory_id:id}, "return=minimal,resolution=ignore-duplicates")));
+  on("#pin",()=>{let ids=pinnedIds();if(ids.includes(id))ids=ids.filter(x=>x!==id);else if(ids.length>=6){toast("You can pin up to 6 memories. Unpin one first.");return}else ids.unshift(id);setPinnedIds(ids);close();render()});
   on("#cap", async () => {
     const current = mine ? m.caption : ((m.memory_captions || []).find(c => c.user_id === uid())?.body || "");
     const t = await ask({title:mine ? "Edit caption" : "Your caption", input:"Caption", value:current, multiline:true, ok:"Save"}); if (t == null) return;
     act(() => mine ? rest("PATCH", "memories", `?id=eq.${id}`, {caption:t.trim()}) : !t.trim() ? rest("DELETE", "memory_captions", `?memory_id=eq.${id}&user_id=eq.${uid()}`) : rest("POST", "memory_captions", "?on_conflict=memory_id,user_id", {memory_id:id, user_id:uid(), body:t.trim()}, "return=minimal,resolution=merge-duplicates"));
   });
-  on("#sh", async () => { if (await confirmBox(shared ? `${S.partner} will no longer see it. Copies they already saved stay with them.` : `${S.partner} will be able to see it and save a copy.`, shared ? "Stop sharing" : "Share")) act(() => shared ? rest("DELETE", "shares", `?memory_id=eq.${id}`) : shareMemory(id), shared ? "Sharing stopped" : "Shared"); });
+  on("#sh", () => editMemorySharing(m));
   on("#save", () => act(() => saveCopy(m), "Saved to your memories"));
   on("#alb", async () => { const a = await pickAlbum(); if (a) { try { await rest("POST", "album_members", "?on_conflict=album_id,memory_id", {album_id:a.id, memory_id:id}, "return=minimal,resolution=ignore-duplicates"); toast(`Added to ${a.name}`); load(true); } catch (e) { toast(/policy|violates/i.test(e.message) ? "Only memories you have shared can go in a shared album." : nice(e)); } } });
   on("#rm", () => act(() => rest("DELETE", "album_members", `?album_id=eq.${ctx.albumId}&memory_id=eq.${id}`), "Removed from album"));
@@ -830,24 +937,25 @@ async function saveCopy(m){
   if (path) await call("POST", "/storage/v1/object/copy", {body:{bucketId:BUCKET, sourceKey:m.storage_path, destinationKey:path}});
   try { await rest("POST", "memories", "", {id, owner_id:uid(), kind:m.kind, caption:m.caption, storage_path:path, mime_type:m.mime_type, size_bytes:m.size_bytes, sha256:m.sha256, location:m.location, taken_at:m.taken_at}, "return=minimal"); }
   catch (e) { if (path) await removeFiles([path]).catch(() => {}); if (e.code === "23505") throw new Error("You already have this one"); throw e; }
-  if (m.kind === "note") await rest("POST", "notes", "", {memory_id:id, title:n?.title || "", body:n?.body || ""}, "return=minimal");
+  if (m.kind === "note") await rest("POST", "notes", "", {memory_id:id, title:n?.title || "", body:n?.body || "",mood:n?.mood||null}, "return=minimal");
   await rest("POST", "saved_memories", "", {memory_id:id, user_id:uid(), source_memory_id:m.id}, "return=minimal");
 }
 
 /* ============ diary ============ */
 async function openNote(existing){
   const id = existing?.id || uuid(), n0 = existing ? noteOf(existing) : null; let rec = await DB.get("notes", id);
-  if (!rec || !rec.dirty) rec = {id, title:n0?.title || "", body:n0?.body || "", takenAt:existing?.taken_at || new Date().toISOString(), created:!!existing && !existing.local, baseUpdated:existing?.updated_at || null, baseTitle:n0?.title || "", baseBody:n0?.body || "", share:false, shared:(existing?.shares || []).length > 0, v:0, dirty:false};
+  if (!rec || !rec.dirty) rec = {id, title:n0?.title || "", body:n0?.body || "",mood:n0?.mood||null, takenAt:existing?.taken_at || new Date().toISOString(), created:!!existing && !existing.local, baseUpdated:existing?.updated_at || null, baseTitle:n0?.title || "", baseBody:n0?.body || "", share:false,shareConnections:(existing?.shares||[]).map(s=>s.connection_id), shared:(existing?.shares || []).length > 0, v:0, dirty:false};
   let timer, syncing = Promise.resolve();
   const mo = modal(`<section class="diary-sheet"><div class="diary-top"><button class="btn alt sm done-pill" id="x">Done</button><span class="diary-save" id="st" role="status">${rec.dirty ? "Not synced yet" : "Saved"}</span></div><div class="diary-paper">
-    <p class="muted diary-date">${fmtDate(rec.takenAt)}</p><input class="title" id="t" placeholder="A title for today" aria-label="Title" maxlength="200" value="${esc(rec.title)}">
+    <p class="muted diary-date">${fmtDate(rec.takenAt)}</p><input class="title" id="t" placeholder="A title for today" aria-label="Title" maxlength="200" value="${esc(rec.title)}"><label class="mood-control" for="mood">How are you feeling?</label><select id="mood"><option value="">Choose a mood</option>${["happy","calm","grateful","excited","tired","sad","thoughtful"].map(x=>`<option value="${x}" ${rec.mood===x?"selected":""}>${x[0].toUpperCase()+x.slice(1)}</option>`).join("")}</select>
     <textarea class="diary" id="b" placeholder="Dear diary…" aria-label="Your note">${esc(rec.body)}</textarea>
-    <div class="diary-bottom">${S.connId && !rec.shared ? `<label class="check share-toggle"><input type="checkbox" id="s" ${rec.share ? "checked" : ""}><span class="toggle-ui"></span><span>Share with ${esc(S.partner)}</span></label>` : `<span class="privacy-hint">${icon("lock")} Private to you</span>`}<span class="char-count" id="cc">${rec.body.length} characters</span></div></div></section>`, {onClose:() => { clearTimeout(timer); }});
+    <div class="diary-bottom">${sharePickerMarkup(rec.shareConnections||[])}<span class="char-count" id="cc">${rec.body.length} characters</span></div></div></section>`, {onClose:() => { clearTimeout(timer); }});
+  wireSharePicker(mo,rec.shareConnections||[]);
   const st = t => { const e = $("#st", mo); if (e) e.textContent = t.replace("Saved ✓","Saved"); };
   const local = async () => {
     if (NoteMoves[rec.id]) { const r2 = await DB.get("notes", NoteMoves[rec.id]); if (r2) { rec = r2; $("#t", mo).value = r2.title; } }
     const title = $("#t", mo).value, body = $("#b", mo).value; if (!title.trim() && !body.trim() && !rec.created) return false;
-    rec.title = title; rec.body = body; rec.share = !!$("#s", mo)?.checked; await saveNoteLocal(rec); return true;
+    rec.title = title; rec.body = body;rec.mood=$("#mood",mo).value||null; rec.shareConnections=[...(S.shareTargets||[])];rec.share=rec.shareConnections.length>0; await saveNoteLocal(rec); return true;
   };
   const sync = () => { syncing = syncing.then(async () => {
     const f = await DB.get("notes", rec.id); if (!f || !f.dirty) { st("Saved ✓"); return; }
@@ -856,7 +964,7 @@ async function openNote(existing){
     st(!g || !g.dirty ? "Saved ✓" : g.error ? "Saved on this phone. Not synced: " + g.error : "Saved on this phone. It will sync when you are online.");
   }); return syncing; };
   const queue = () => { clearTimeout(timer); const cc=$("#cc",mo);if(cc)cc.textContent=`${$("#b",mo).value.length} characters`;st("Saving…"); timer = setTimeout(async () => { if (await local()) { st("Saved on this phone"); sync(); } else st("Saved"); }, 700); };
-  ["#t", "#b", "#s"].forEach(s => { const el = $(s, mo); if (el) el.oninput = el.onchange = queue; });
+  ["#t", "#b","#mood"].forEach(s => { const el = $(s, mo); if (el) el.oninput = el.onchange = queue; });
   $("#x", mo).onclick = async () => { clearTimeout(timer); await local(); await sync(); mo.close(); load(true); };
   if (!isPhone) $("#b", mo).focus();
 }
@@ -901,7 +1009,7 @@ async function openAlbum(id){
   const refresh = async () => { await load(true); mo.close(); openAlbum(id); };
   $("#x", mo).onclick = () => mo.close();
   wireCards(mo, mid => openMemory(mid, {albumId:id}));
-  $$("[data-rm]", mo).forEach(b => b.onclick = async () => { try { await rest("DELETE", "album_members", `?album_id=eq.${id}&memory_id=eq.${b.dataset.rm}`); toast("Removed. The memory itself is not deleted."); refresh(); } catch (e) { toast(nice(e)); } });
+  $$("[data-rm]", mo).forEach(b => b.onclick = async () => { const row=b.closest(".item");row?.remove();undoable("Removed from album",async()=>{await rest("DELETE","album_members",`?album_id=eq.${id}&memory_id=eq.${b.dataset.rm}`);refresh()},refresh); });
   $$("[data-cv]", mo).forEach(b => b.onclick = async () => { try { await rest("PATCH", "albums", `?id=eq.${id}`, {cover_memory_id:b.dataset.cv}); refresh(); } catch (e) { toast(nice(e)); } });
   $("#add", mo).onclick = async () => {
     const have = new Set(items.map(m => m.id));
@@ -964,15 +1072,19 @@ function openCalendar(){
 async function openNotifications(){
   const text = n => {
     const m = n.entity_id ? memById(n.entity_id) : null;
-    return n.type === "shared_memory" ? `${esc(S.partner || "Your person")} shared ${m ? "“" + esc(m.caption || noteOf(m)?.title || fmtDate(m.taken_at)) + "”" : "a memory"} with you`
-      : n.type === "invitation_accepted" ? `You are now connected with ${esc(S.partner || "your person")}` : "An album you share was updated";
+    const from=friendName(n.connection_id)||"Your friend";
+    return n.type === "shared_memory" ? `${esc(from)} shared ${m ? "“" + esc(m.caption || noteOf(m)?.title || fmtDate(m.taken_at)) + "”" : "a memory"} with you`
+      : n.type === "reply" ? `${esc(from)} replied to a memory`
+      : n.type === "message" ? `New message from ${esc(from)}`
+      : n.type === "invitation_accepted" ? `You are now connected with ${esc(S.friends.find(f=>f.user_id===n.actor_id)?.profile?.display_name||"a friend")}` : "An album you share was updated";
   };
   const mo = modal(`<p class="row"><button class="btn alt sm fit" id="x">← Back</button><button class="btn alt sm fit" id="all">Mark all read</button></p><h2>Notifications</h2>
     <p class="muted">Alerts show here while MEMORY is open. A web app cannot send alerts to a locked phone.</p>
     <div class="list" style="margin-top:12px" id="nl"></div>`);
   const draw = () => { $("#nl", mo).innerHTML = S.notifs.length ? S.notifs.map(n => `<button class="item ${n.read_at ? "" : "unread"}" data-n="${n.id}"><span class="grow"><b style="white-space:normal">${text(n)}</b><span class="muted">${fmtDateTime(n.created_at)}</span></span>${n.read_at ? "" : '<span class="pill">new</span>'}</button>`).join("") : `<div class="empty">Nothing yet.</div>`;
     $$("[data-n]", mo).forEach(b => b.onclick = async () => { const n = S.notifs.find(x => x.id === b.dataset.n); if (!n.read_at) { n.read_at = new Date().toISOString(); rest("PATCH", "notifications", `?id=eq.${n.id}`, {read_at:n.read_at}).catch(() => {}); }
-      if (n.type === "shared_memory" && memById(n.entity_id)) openMemory(n.entity_id); else draw(); }); };
+      if(n.type==="message"&&n.connection_id){mo.close();S.tab="shared";S.activeConnection=n.connection_id;S.friendTab="chat";render()}
+      else if((n.type==="shared_memory"||n.type==="reply")&&memById(n.entity_id)){mo.close();S.activeConnection=n.connection_id||S.activeConnection;S.replyFriendId=n.actor_id;openMemory(n.entity_id)}else draw(); }); };
   draw();
   $("#x", mo).onclick = () => { mo.close(); render(); };
   $("#all", mo).onclick = async () => { const t = new Date().toISOString(); S.notifs.forEach(n => n.read_at ||= t); draw(); try { await rest("PATCH", "notifications", `?user_id=eq.${uid()}&read_at=is.null`, {read_at:t}); } catch (e) { toast(nice(e)); } };
@@ -986,19 +1098,21 @@ function openQueue(){
 }
 async function openStorage(){
   const mine = mems().filter(m => isMine(m) && !m.local), bytes = k => mine.filter(m => !k || m.kind === k).reduce((s, m) => s + (+m.size_bytes || 0), 0), total = bytes();
-  const cached = (await DB.all("files").catch(() => [])).reduce((s, f) => s + (f.size || 0), 0), pct = Math.min(100, total / FREE_BYTES * 100);
+  const quotaGB=Number(store.get("memory.storageQuotaGB"))||1,quotaBytes=quotaGB*1024**3,cached = (await DB.all("files").catch(() => [])).reduce((s, f) => s + (f.size || 0), 0), pct = Math.min(100, total / quotaBytes * 100);
   let persisted = null; try { persisted = await navigator.storage?.persisted?.(); } catch {}
   const big = [...mine].filter(m => m.storage_path).sort((a, b) => b.size_bytes - a.size_bytes).slice(0, 5);
   const mo = modal(`<p><button class="btn alt sm" id="x">← Back</button></p><h2>Storage</h2>
-    <div class="card"><h3>Your files in the cloud</h3><p style="font-size:22px;margin:6px 0"><b>${fmtBytes(total)}</b> <span class="muted">of the free 1 GB that you and your partner share</span></p>
+    <div class="card"><h3>Your files in the cloud</h3><p style="font-size:22px;margin:6px 0"><b>${fmtBytes(total)}</b> <span class="muted">of the ${quotaGB} GB quota shown for this project</span></p>
       <div class="bar" role="progressbar" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100"><div style="width:${pct}%"></div></div>
-      <div class="stat"><span>Photos</span><b>${fmtBytes(bytes("photo"))}</b></div><div class="stat"><span>Videos</span><b>${fmtBytes(bytes("video"))}</b></div><p class="muted">Your partner's files count towards the same 1 GB, so the real total is higher.</p></div>
+      <div class="stat"><span>Photos</span><b>${fmtBytes(bytes("photo"))}</b></div><div class="stat"><span>Videos</span><b>${fmtBytes(bytes("video"))}</b></div><p class="muted">This total covers your files only; your friends' files may use the same project quota.</p><label for="quota-choice">Project storage quota</label><select id="quota-choice"><option value="1" ${quotaGB===1?"selected":""}>Free plan · 1 GB</option><option value="100" ${quotaGB===100?"selected":""}>Pro plan · 100 GB</option></select><small class="muted">Choose the plan your project owner actually enabled; this changes the estimate only.</small></div>
+    ${pct>=.7?`<div class="card"><h3>Need more space?</h3><p class="muted">The Supabase Free plan includes 1 GB. Pro includes 100 GB and is listed at US$25/month, with possible usage charges beyond its included quotas. Only the project owner can change billing. Back up first and check the current terms before upgrading.</p><a class="btn alt sm" href="https://supabase.com/pricing" target="_blank" rel="noopener">View Supabase plans</a></div>`:""}
     ${big.length ? `<div class="card"><h3>Biggest files</h3><div class="list" style="margin-top:8px">${big.map(m => `<button class="item" data-b="${m.id}"><span class="grow"><b>${esc(m.caption || fmtDate(m.taken_at))}</b><span class="muted">${m.kind} · ${fmtDate(m.taken_at)}</span></span><b>${fmtBytes(m.size_bytes)}</b></button>`).join("")}</div></div>` : ""}
     <div class="card"><h3>Saved on this phone</h3><p class="muted">Pictures you opened are kept here so they load fast and work offline: <b>${fmtBytes(cached)}</b>. This is only a copy. Clearing it never deletes a memory.</p>
       <button class="btn alt" id="cc">Clear saved pictures</button>
       <p class="muted" style="margin-top:12px">${persisted ? "✓ Your browser promises to keep this app's data." : persisted === false ? "The browser may clear this app's data when the phone is short on space. Your memories stay safe in the cloud." : ""}</p>
       ${persisted === false && navigator.storage?.persist ? `<button class="btn alt" id="ps">Ask the browser to keep it</button>` : ""}</div>`);
   $("#x", mo).onclick = () => mo.close();
+  $("#quota-choice",mo).onchange=e=>{store.set("memory.storageQuotaGB",e.target.value);mo.close();openStorage()};
   $$("[data-b]", mo).forEach(b => b.onclick = () => openMemory(b.dataset.b));
   $("#cc", mo).onclick = async () => { await DB.clear("files"); urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); toast("Cleared"); mo.close(); openStorage(); };
   const ps = $("#ps", mo); if (ps) ps.onclick = async () => { toast(await navigator.storage.persist() ? "Done ✓" : "The browser did not agree. Installing the app to your Home Screen helps."); mo.close(); openStorage(); };
@@ -1142,16 +1256,16 @@ async function openSecurity(){
 
 /* ============ profile ============ */
 function renderProfile(v){
-  clearInterval(S.inviteTimer);S.inviteCode=null;try{S.inviteCode=sessionStorage.getItem("memory.inviteCode")}catch{}
-  const invite=S.invitation, displayedCode=S.inviteCode?S.inviteCode.match(/.{1,4}/g).join("-"):null;
+  clearInterval(S.inviteTimer);S.inviteCode=null;S.inviteCodeId=null;try{S.inviteCode=sessionStorage.getItem("memory.inviteCode");S.inviteCodeId=sessionStorage.getItem("memory.inviteId")}catch{}
+  const invite=S.invitations.find(x=>x.id===S.inviteCodeId)||S.invitation, inviteHasCode=!!S.inviteCode&&S.inviteCodeId===invite?.id, displayedCode=inviteHasCode?S.inviteCode.match(/.{1,4}/g).join("-"):null;
   v.innerHTML = `<div class="profile-hero center"><div class="avatar-tile" aria-hidden="true">${icon("user")}</div><h2>${esc(S.profile?.display_name)}</h2><p class="muted">${esc(session.user.email)}</p><p class="muted">Member since ${fmtDate(session.user.created_at)}</p></div>${banner()}
-  <div class="card"><h3>Connection</h3>${S.connId ? `<p class="connection-copy">${icon("shared")} Connected with <b>${esc(S.partner)}</b>. Only the two of you can be in this connection.</p><button class="btn danger" id="dis">Disconnect</button>` : `
-    <p class="muted">Invite one person you trust. Nothing is shared until you choose a memory.</p>
-    ${invite?`<div class="invite-code-card"><span class="eyebrow">Your invitation code</span><div class="code">${displayedCode||"Available on the device where it was created"}</div><p class="muted" id="invite-expiry" data-expiry="${esc(invite.expires_at)}">Expires in …</p><div class="invite-actions">${displayedCode?`<button class="btn sm" id="share-invite">Share link</button><button class="btn alt sm" id="copy-link">Copy link</button><button class="btn alt sm" id="copy-code">Copy code</button><button class="btn alt sm" id="show-qr">Show QR</button>`:""}<button class="btn danger sm" id="cancel-invite">Cancel invitation</button></div></div>`:`<button class="btn" id="mk">Invite your person</button>`}
-    <div class="manual-invite"><label for="ic">Have a code?</label><input id="ic" autocapitalize="characters" autocomplete="off" placeholder="XXXX-XXXX-XXXX"><button class="btn alt" id="jn">Continue</button></div>`}</div>
-  <div class="card"><h3>Appearance</h3><label for="theme-choice">Colour theme</label><select id="theme-choice"><option value="auto" ${(store.get("memory.theme")||"auto")==="auto"?"selected":""}>Use device setting</option><option value="light" ${store.get("memory.theme")==="light"?"selected":""}>Soft cream</option><option value="dark" ${store.get("memory.theme")==="dark"?"selected":""}>Midnight Rose</option></select><p class="muted">After 10 pm, Home can gently offer Midnight Rose.</p></div>
+  <div class="card"><div class="hdr"><h3>Friends</h3><span class="pill">${S.friends.length} / 50</span></div><p class="muted">Each friendship stays between those two people. Sharing a memory is always your choice. Nicknames are private on this device.</p>${S.friends.length?`<div class="list">${S.friends.map(f=>`<div class="item friend-row">${friendAvatar(f)}<span class="grow"><b>${esc(friendName(f.connection_id))}</b><span class="muted">Private one-to-one connection</span></span><button class="btn alt sm" data-nickname="${f.connection_id}">Nickname</button><button class="btn danger sm" data-disconnect="${f.connection_id}">Remove friend</button></div>`).join("")}</div>`:""}<label class="check share-toggle invite-approval-toggle"><input type="checkbox" id="ask-first"><span class="toggle-ui"></span><span>Ask me first before connecting</span></label><p class="muted">Invitation codes do not expire. Anyone with a code can request to connect until you cancel it.</p><button class="btn" id="mk" ${S.friends.length>=50?"disabled":""}>Add a friend</button>
+    ${invite?`<div class="invite-code-card"><span class="eyebrow">Latest invitation code</span><div class="code">${displayedCode||"Available on the device where it was created"}</div><p class="muted">Works once, until accepted or cancelled.</p><div class="invite-actions">${displayedCode?`<button class="btn sm" id="share-invite">Share link</button><button class="btn alt sm" id="copy-link">Copy link</button><button class="btn alt sm" id="copy-code">Copy code</button><button class="btn alt sm" id="show-qr">Show QR</button>`:""}</div></div>`:""}
+    ${S.inviteRequests?.length?`<h4>Connection requests</h4><div class="list">${S.inviteRequests.map(r=>`<div class="item"><span class="grow"><b>${esc(r.requester_name)} wants to connect</b><span class="muted">Nothing is shared until you approve.</span></span><button class="btn sm" data-approve-invite="${r.invitation_id}">Approve</button><button class="btn alt sm" data-decline-invite="${r.invitation_id}">Decline</button></div>`).join("")}</div>`:""}${S.invitations.length?`<h4>Waiting for answers</h4><div class="list">${S.invitations.map(i=>`<div class="item"><span class="grow"><b>Invitation sent</b><span class="muted">${fmtDateTime(i.created_at)} · one use</span></span><button class="btn danger sm" data-cancel-invite="${i.id}">Cancel</button></div>`).join("")}</div>`:""}
+    <div class="manual-invite"><label for="ic">Have a code?</label><input id="ic" autocapitalize="characters" autocomplete="off" placeholder="XXXX-XXXX-XXXX"><button class="btn alt" id="jn">Continue</button></div></div>
+  <div class="card"><h3>Appearance</h3><label for="language-choice">Language / ભાષા / भाषा</label><select id="language-choice">${[["en","English"],["gu","ગુજરાતી"],["hi","हिन्दी"]].map(([k,l])=>`<option value="${k}" ${(store.get("memory.language")||"en")===k?"selected":""}>${l}</option>`).join("")}</select><label for="theme-choice">Colour theme</label><select id="theme-choice">${[["auto","Use device setting"],["rose","Rose"],["ocean","Ocean"],["forest","Forest"],["sunset","Sunset"],["lavender","Lavender"],["dark","Midnight"]].map(([k,l])=>`<option value="${k}" ${(store.get("memory.theme")||"rose")==k?"selected":""}>${l}</option>`).join("")}</select><label for="text-size">Text size</label><select id="text-size">${[["16","Normal · 16 px"],["18","Large · 18 px"],["20","Extra large · 20 px"],["24","Huge · 24 px"]].map(([k,l])=>`<option value="${k}" ${(store.get("memory.textSize")||"16")==k?"selected":""}>${l}</option>`).join("")}</select><p class="muted">After 10 pm, Home can gently offer Midnight.</p></div>
   <div class="card"><h3>Special dates</h3><p class="muted">Dates stay on your profile. To celebrate your anniversary together, set the same date on both profiles.</p><label for="birth-date">Birthday (month and day only)</label><input type="date" id="birth-date" value="${S.profile?.birth_day?`2000-${esc(S.profile.birth_day)}`:""}" max="2000-12-31"><label for="anniversary-date">Our anniversary</label><input type="date" id="anniversary-date" value="${esc(S.profile?.anniversary_date||"")}" ${S.connId?"":"disabled"}><p class="muted">A birthday greeting appears only on the day. Your birth year is not collected. Anniversary confetti plays once each year.</p></div>
-  <div class="card"><h3>Notifications</h3><label class="check share-toggle"><input type="checkbox" id="n1" ${S.profile?.notify_shared !== false ? "checked" : ""}><span class="toggle-ui"></span><span>When ${esc(S.partner || "my person")} shares a memory</span></label><label class="check share-toggle"><input type="checkbox" id="n2" ${S.profile?.notify_albums !== false ? "checked" : ""}><span class="toggle-ui"></span><span>When a shared album changes</span></label><p class="muted">Updates appear in Notifications on Home.</p></div>
+  <div class="card"><h3>Notifications &amp; prompts</h3><label class="check share-toggle"><input type="checkbox" id="n1" ${S.profile?.notify_shared !== false ? "checked" : ""}><span class="toggle-ui"></span><span>When ${esc(S.partner || "my person")} shares a memory</span></label><label class="check share-toggle"><input type="checkbox" id="n2" ${S.profile?.notify_albums !== false ? "checked" : ""}><span class="toggle-ui"></span><span>When a shared album changes</span></label><label class="check share-toggle"><input type="checkbox" id="daily-enabled" ${store.get("memory.dailyQuestion")!=="off"?"checked":""}><span class="toggle-ui"></span><span>Show a kind daily question on Add</span></label><p class="muted">Updates appear in Notifications on Home.</p></div>
   <div class="card"><h3>Your data</h3><div class="list">
     <button class="item data-row" data-open="security">${icon("lock","data-icon")}<span class="grow"><b>PIN lock</b><span class="muted">${Pin.has ? "On" : "Off"}</span></span><span class="chevron">›</span></button>
     <button class="item data-row" data-open="storage">${icon("storage","data-icon")}<span class="grow"><b>Storage</b><span class="muted">How much space you use</span></span><span class="chevron">›</span></button>
@@ -1160,30 +1274,33 @@ function renderProfile(v){
   <div class="card"><h3>Account</h3><button class="btn alt" id="nm">Change display name</button><button class="btn alt" id="pw">Change password</button><button class="btn" id="out">Log out</button><button class="btn danger" id="delacc" style="margin-top:16px">Delete my account</button></div>
   <p class="muted center">Photos are private to you until you share them. They are stored privately but not end-to-end encrypted.</p>`;
   const run = async fn => { try { await fn(); } catch (e) { toast(nice(e)); } };
-  const fmtRemaining=()=>{const el=$("#invite-expiry",v);if(!el)return;const ms=Math.max(0,new Date(el.dataset.expiry).getTime()-Date.now());el.textContent=ms?`Expires in ${Math.floor(ms/36e5)}h ${Math.floor(ms%36e5/6e4)}m`:`This invitation has expired. Create a new one.`};
-  if(invite){fmtRemaining();S.inviteTimer=setInterval(fmtRemaining,30000)}
-  const mk = $("#mk", v); if (mk) mk.onclick = () => run(async () => { const c = await rpc("create_invitation"); try{sessionStorage.setItem("memory.inviteCode",c)}catch{};await load(true); });
-  const inviteUrl=()=>`${location.origin}${location.pathname}#join=${encodeURIComponent(S.inviteCode||"")}`;
+  $$('[data-nickname]',v).forEach(b=>b.onclick=async()=>{let names={};try{names=JSON.parse(store.get("memory.friend-nicknames")||"{}")}catch{};const cid=b.dataset.nickname;const name=await ask({title:"Private nickname",message:"Only you see this name on this device.",input:"Nickname (blank to clear)",value:names[cid]||"",ok:"Save"});if(name===null)return;if(name.trim())names[cid]=name.trim().slice(0,40);else delete names[cid];store.set("memory.friend-nicknames",JSON.stringify(names));render()});
+  const mk = $("#mk", v); if (mk) mk.onclick = () => run(async () => { const c = await rpc("create_invitation",{p_ask_first:$("#ask-first",v).checked}); try{sessionStorage.setItem("memory.inviteCode",c)}catch{};await load(true);const newest=S.invitations[0];if(newest){try{sessionStorage.setItem("memory.inviteId",newest.id)}catch{};S.inviteCode=c;S.inviteCodeId=newest.id;render()} });
+  const inviteUrl=()=>`${location.origin}${location.pathname}#join=${encodeURIComponent(inviteHasCode?S.inviteCode:"")}`;
   const shareInvite=$("#share-invite",v);if(shareInvite)shareInvite.onclick=async()=>{try{if(navigator.share)await navigator.share({title:"Join me on MEMORY",text:`${S.profile?.display_name||"Your person"} invited you to MEMORY.`,url:inviteUrl()});else{await navigator.clipboard.writeText(inviteUrl());toast("Invite link copied")}}catch(e){if(e.name!=="AbortError")toast("Could not share the link. Try copying it instead.")}};
   const copyLink=$("#copy-link",v);if(copyLink)copyLink.onclick=async()=>{try{await navigator.clipboard.writeText(inviteUrl());toast("Invite link copied")}catch{toast("Could not copy the invite link on this device")}};
   const copyCode=$("#copy-code",v);if(copyCode)copyCode.onclick=async()=>{try{await navigator.clipboard.writeText(S.inviteCode);toast("Code copied")}catch{toast("Could not copy the code on this device")}};
   const showQr=$("#show-qr",v);if(showQr)showQr.onclick=()=>{try{const qr=qrcode(0,"M");qr.addData(inviteUrl());qr.make();const svg=qr.createSvgTag({cellSize:6,margin:4,scalable:true});const box=modal(`<section class="qr-sheet"><h2>Scan to join MEMORY</h2><p class="muted">This QR opens your private invitation link.</p><div class="qr-code">${svg}</div><div class="code">${displayedCode}</div><button class="btn alt" id="qr-close">Done</button></section>`);$("#qr-close",box).onclick=()=>box.close()}catch{toast("Could not make the QR code. Copy the invite link instead.")}};
-  const cancelInvite=$("#cancel-invite",v);if(cancelInvite)cancelInvite.onclick=()=>run(async()=>{if(!await confirmBox("Cancel this invitation? The link will stop working.","Cancel invitation",true))return;await rpc("cancel_invitation");try{sessionStorage.removeItem("memory.inviteCode")}catch{};await load(true)});
+  $('[data-approve-invite],[data-decline-invite]',v).forEach(b=>b.onclick=async()=>{const approve=!!b.dataset.approveInvite;try{await rpc("decide_invitation",{p_invitation:b.dataset.approveInvite||b.dataset.declineInvite,p_approve:approve});toast(approve?"Friend connected":"Request declined");await load(true);render()}catch(e){toast(nice(e))}});
+  $('[data-cancel-invite]',v).forEach(b=>b.onclick=()=>run(async()=>{if(!await confirmBox("Cancel this invitation? The link will stop working.","Cancel invitation",true))return;await rpc("cancel_invitation",{p_invitation:b.dataset.cancelInvite});if(b.dataset.cancelInvite===S.inviteCodeId){try{sessionStorage.removeItem("memory.inviteCode");sessionStorage.removeItem("memory.inviteId")}catch{}}await load(true)}));
   const inviteInput=$("#ic",v);if(inviteInput){try{inviteInput.value=(sessionStorage.getItem(INVITE_PENDING_KEY)||"").match(/.{1,4}/g)?.join("-")||""}catch{};inviteInput.oninput=()=>{const code=inviteInput.value.replace(/[^A-Za-z0-9]/g,"").toUpperCase().slice(0,12);inviteInput.value=code.match(/.{1,4}/g)?.join("-")||""}}
   const jn = $("#jn", v); if (jn) jn.onclick = () => run(async () => {
     const code = $("#ic", v).value.replace(/[^A-Za-z0-9]/g,"").toUpperCase(); if (!code) return;
     const name = await rpc("preview_invitation", {p_code:code});
     if(name==="__TOO_MANY_TRIES__")throw new Error("Too many tries. Wait 15 minutes before trying another code.");
     if(name==="__INVALID_CODE__")throw new Error("That code does not match or has expired. Check it with the sender.");
-    if (await ask({title:`${name} wants to connect with you`, message:"Connecting does not share anything by itself. You choose each memory you share.", ok:"Accept", cancel:"Not now"})) { await rpc("accept_invitation", {p_code:code}); try{sessionStorage.removeItem(INVITE_PENDING_KEY);sessionStorage.removeItem(INVITE_SEEN_KEY)}catch{};toast("Connected"); await load(true); }
+    if (await ask({title:`${name} wants to connect with you`, message:"Connecting does not share anything by itself. You choose each memory you share.", ok:"Accept", cancel:"Not now"})) { const accepted=await rpc("accept_invitation", {p_code:code}); try{sessionStorage.removeItem(INVITE_PENDING_KEY);sessionStorage.removeItem(INVITE_SEEN_KEY)}catch{};toast(accepted?"Connected":"Request sent. You will connect after they approve."); await load(true); }
     else {try{sessionStorage.setItem(INVITE_PENDING_KEY,code);sessionStorage.setItem(INVITE_SEEN_KEY,"1")}catch{};}
   });
-  const dis = $("#dis", v); if (dis) dis.onclick = () => run(async () => { if (await confirmBox("Disconnect? Sharing stops for both of you. Each keeps their own memories and saved copies.", "Disconnect", true)) { await rpc("disconnect"); await load(true); } });
+  $$('[data-disconnect]',v).forEach(b=>b.onclick=()=>run(async()=>{const f=friendFor(b.dataset.disconnect),name=f?.profile?.display_name||"this friend";if(await confirmBox(`Remove ${name}? You will both lose access to what the other shared. Your own photos and notes are not deleted, but your chat with them is.`,"Remove friend",true)){await rpc("disconnect",{p_connection:b.dataset.disconnect});await load(true)}}));
   const prefs = () => run(async () => { await rest("PATCH", "profiles", `?id=eq.${uid()}`, {notify_shared:$("#n1", v).checked, notify_albums:$("#n2", v).checked}); S.profile.notify_shared = $("#n1", v).checked; S.profile.notify_albums = $("#n2", v).checked; });
   $("#n1", v).onchange = $("#n2", v).onchange = prefs;
   const saveDate=field=>$(field,v).onchange=()=>run(async()=>{const selected=$(field,v).value||null,key=field==="#birth-date"?"birth_day":"anniversary_date",value=selected?(field==="#birth-date"?selected.slice(5):selected):null;await rest("PATCH","profiles",`?id=eq.${uid()}`,{[key]:value});S.profile[key]=value;render()});
   saveDate("#birth-date");saveDate("#anniversary-date");
   $("#theme-choice",v).onchange=()=>{store.set("memory.theme",$("#theme-choice",v).value);applyTheme();render()};
+  $("#language-choice",v).onchange=()=>{store.set("memory.language",$("#language-choice",v).value);render()};
+  $("#daily-enabled",v).onchange=e=>{store.set("memory.dailyQuestion",e.target.checked?"on":"off")};
+  $("#text-size",v).onchange=()=>{store.set("memory.textSize",$("#text-size",v).value);applyTheme();render()};
   $("#nm", v).onclick = () => run(async () => { const t = await ask({title:"Display name", input:"Your name", value:S.profile?.display_name || "", ok:"Save"}); if (t?.trim()) { await rest("PATCH", "profiles", `?id=eq.${uid()}`, {display_name:t.trim().slice(0, 60)}); await load(true); } });
   $("#pw", v).onclick = () => run(async () => { const t = await ask({title:"New password", message:"At least 8 characters, with a letter and a number.", input:"New password", type:"password", ok:"Change"}); if (!t) return; if (t.length < 8 || !/[A-Za-z]/.test(t) || !/[0-9]/.test(t)) throw new Error("Use at least 8 characters with a letter and a number"); await call("PUT", "/auth/v1/user", {body:{password:t}}); toast("Password changed"); });
   $("#out", v).onclick = () => run(async () => {
