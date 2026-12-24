@@ -1362,7 +1362,7 @@ async function completeGoogleCallback(){
   }
 }
 async function boot(){
-  if("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(()=>{});
+  if("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("./sw.js?v=berry20261224",{scope:"./"}).catch(()=>{});
   captureInviteLink();
   await completeGoogleCallback();
   await refreshLocal().catch(() => {});
