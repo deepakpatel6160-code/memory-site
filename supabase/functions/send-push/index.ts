@@ -17,7 +17,7 @@ Deno.serve(async req => {
     const event = await req.json();
     const row = event.record || event;
     if (!row.user_id || !row.id) return new Response('missing notification fields', {status:400});
-    const {data:subscriptions,error} = await db.from('push_subscriptions').select('id,endpoint,p256dh,auth_secret').eq('user_id',row.user_id);
+    const {data:subscriptions,error} = await db.from('push_subscriptions').select('id,endpoint,p256dh,auth').eq('user_id',row.user_id);
     if (error) throw error;
     const title = row.type === 'message' ? 'New message' : row.type === 'reply' ? 'New memory reply' : row.type === 'connection_request' ? 'Friend request' : 'New memory';
     // Keep notification previews private on a locked phone. The app can show details after sign-in.
