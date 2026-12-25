@@ -1,1412 +1,502 @@
+/*
+ MEMORY UI kit  (design is final; the data is fake)
+ ---------------------------------------------------
+ What this file is: MEMORY's English web app. Account and friend data come from Supabase.
+ How it is built (no framework, no build step):
+   S        the app state loaded from Supabase.
+   save()   writes only local display preferences.
+   SC.*     one function per screen. Each returns an HTML string. render() puts it on the page.
+   A.*      one function per button. A button says data-a="name" and A.name(value) runs.
+   t(key)   every visible word is in the W dictionary (English only).
+   PHOTOS   person id -> picture URL. Fill it from Supabase signed URLs. No photo = a drawn face made from the id.
+ Do NOT change the look: colours, spacing, fonts and shapes are decided. Replace only what S / save() / A.* do.
+ CHATGPT_BRIEF.md (in the zip) lists, for every A.* action, which database call replaces it.
+*/
+'use strict';
+/* ---------- words ---------- */
+const W={
+en:{home:'Home',friends:'Friends',albums:'Albums',profile:'Profile',chats:'Chats',hello:'Hello',all:'All',photos:'Photos',notes:'Notes',favs:'Favourites',relive:'Relive',ago:'On this day',agoSub:'A memory from this date',newMem:'New memory',photo:'Photo',note:'Note',choose:'Choose from phone',caption:'Write something to remember…',who:'Who can see this?',selAll:'Select all',only:'Only you can see this',shared:'Shared with {n}',saveMe:'Save for me only',saveShare:'Save and share with {n}',search:'Search',invite:'Add a friend',typing:'typing…',msg:'Message',space:'Our space',saveOur:'Save to our memories',saved:'Saved to memories',reply:'Reply',copy:'Copy',star:'Star',edit:'Edit',delMe:'Delete for me',delBoth:'Delete for both',cancel:'Cancel',undo:'Undo',deleted:'Deleted',seen:'Seen',theme:'Theme',size:'Text size',lang:'Language',pin:'PIN lock',setPin:'Set a 4-digit PIN',lockNow:'Lock now',hide:'Hide message previews',reset:'Reset',intro:'Show intro again',create:'Create your account',next:'Next',h1:'Keep every moment, with the people who were there.',h2:'Chat privately. Turn any photo into a memory.',h3:'You choose who sees each memory. Nobody else.',notif:'Notifications',code:'Your invite code',newCode:'Make a new code',ask:'Ask me first',waiting:'Waiting for answers',sim:'Share this code with a friend',approve:'Approve',decline:'Decline',wants:'wants to connect with you',connected:'You are connected with {n}',you:'You',from:'From {n}',del:'Delete',fav:'Favourite',replies:'Replies',gallery:'Shared memories',starred:'Starred messages',wall:'Chat wallpaper',block:'Block and remove',empty:'Nothing here yet. Make today the first one.',only2:'Each chat is between you and one friend',newMsg:'New message',enterPin:'Enter your PIN',wrong:'That PIN is not right',save:'Save',name:'Your name',pickOne:'Choose a photo first',close:'Close',unshared:'{n} can no longer see this',morn:'Good morning',aft:'Good afternoon',eve:'Good evening',day:'On this day',swipe:'Swipe the photo for more'}};
+Object.assign(W.en,{googleSignIn:'Continue with Google',haveAcc:'I have an account',privLine:'Private by design. Each friend link is only between two people.',wantsN:'{n} wants to connect',usedCode:'Used your code. Nothing is shared yet.',usedCodeN:'{n} used your code {c}.',review:'Review',nFriends:'{n} friends',connectedAgo:'Connected {n}',nShared:'{n} shared',nothingYet:'Nothing yet',nobodySees:'Nobody can see who else you are friends with',noFriends:'No friends yet',noFriendsSub:'Add your first friend with an invite code.',friendsSince:'Friends since {n}',shareSomething:'Share memory',fromThem:'From them',fromMe:'From me',removeFriend:'Remove friend',removeQ:'Remove {n}?',removeTxt:'You will stop seeing each other’s shared memories and messages. Your own memories stay with you.',remove:'Remove',shareBtn:'Share',makeCode:'Make a new code',askSub:'Nobody connects until you approve them.',careful:'Be careful.',warn:'Anyone who has this code can ask to connect until you cancel it. Send it only to the person you mean.',nOpen:'{n} open',madeAgo:'Made {n}',haveCode:'Have a friend’s code?',codePh:'XXXX-XXXX-XXXX',connect:'Connect',badCode:'That code did not work. Check it and try again.',tooMany:'Too many tries. Please wait an hour and try again.',joinWants:'{n} wants to connect with you',joinSub:'Connecting shares nothing by itself. You choose what to share, one memory at a time.',reqSent:'Request sent',reqSentSub:'{n} needs to approve it. Nothing is shared until then.',oldestCancelled:'Your oldest code was cancelled. Up to 5 codes can be open.',codeCopied:'Code copied',linkCopied:'Link copied',codeCancelled:'Code cancelled',qrHint:'Your friend scans this with the phone camera.',shareText:'Join me on memory. This link is only for you.',notNow:'Not now',blockB:'Block',blockedN:'{n} was blocked',approveNote:'Connecting shares nothing by itself. You choose what to share, one memory at a time. {n} never sees your other friends.',yourPhoto:'Your profile photo',cropHint:'Drag to move. Slide to zoom. Saved as a small square picture.',zoom:'Zoom',takePhoto:'Take photo',choosePhoto:'Choose photo',savePhoto:'Save photo',removePhoto:'Remove photo, use drawn face',photoSaved:'Photo saved',photoRemoved:'Photo removed',photoBig:'That picture is too big. Choose one under 25 MB.',photoBad:'That picture could not be opened. Try a JPG or PNG.',onlyFriendsPhoto:'Only friends see your photo',changePhoto:'Change profile photo',appLock:'App lock (PIN)',off:'Off',on:'On',online:'Show when I am online',onlineSub:'Off. Only inside one chat, never in lists.',typingSeen:'Typing and seen',typingSub:'Visible only to that one friend.',alertsT:'Phone alerts',alertsSub:'A ping for new messages and shared memories',storage:'Storage',storageUsed:'{a} MB of {b} GB used',privacyT:'Privacy and safety',signOut:'Sign out',delAcct:'Delete my account',resetKit:'Reset sample data (UI kit only)',privP1:'Only you and the friends you choose can see your memories. Each friend link is between exactly two people.',privP2:'Nobody can see who else you are friends with.',privP3:'Messages are protected on their way and when stored, but they are not end-to-end encrypted. The person who runs this app’s database could technically read them.',privP4:'You can remove a friend, block someone or delete your account whenever you want.',delTitle:'Delete your account?',delTxt:'Your memories, messages and photos are deleted for good. Type DELETE to confirm.',delGo:'Delete everything',alertsTitle:'Turn on phone alerts',alertsS1:'1. Open this site in Safari, tap Share, then Add to Home Screen.',alertsS2:'2. Open memory from your Home Screen.',alertsS3:'3. Tap the button below and allow notifications.',alertsGo:'Allow alerts',alertsDone:'Alerts are on',alertsBlocked:'Alerts are blocked on this phone. Open Settings, then Notifications, then memory, and turn them on.',createTitle:'Create your account',suName:'Your name',suEmail:'Email',suPass:'Password (8 or more characters)',createGo:'Create account',haveAccLink:'I already have an account',passShort:'Use at least 8 characters.',emailBad:'Enter a valid email.',nameNeed:'Enter your name.',joinAfter:'After you sign up we will open the invite you received.',emailOnly:'Your email is only used to sign in.',welcomeBack:'Welcome back',notYou:'Not you?',password:'Password',show:'Show',hideP:'Hide',signIn:'Sign in',forgot:'Forgot password?',cantConnect:'Cannot connect?',testConn:'Test connection',testConnSub:'tells you if the server is reachable.',forgotTitle:'Reset your password',forgotSend:'Send reset link',forgotDone:'If that email has an account, a link is on its way.',connOk:'Server reached. Sign-in should work.',connChecking:'Checking…',offlineB:'You are offline. Messages will send when you are back.',noChats:'No chats yet',noChatsSub:'Add a friend to start chatting.',create:'Create my account'});
+const t=(k,n)=>(W[S.lang][k]||W.en[k]).replace('{n}',n);
 
-"use strict";
-/* ============ Settings. These two are public by design: the database rules protect your data. ============ */
-const SUPABASE_URL = "https://znbvwiceinmjcvcjlrin.supabase.co";
-const SUPABASE_KEY = "sb_publishable_4kAyux-hQI1LD2SJ1xHQ9g_ese7tlKB";
-const BUCKET = "memories", MAX_BYTES = 50 * 1024 * 1024, FREE_BYTES = 1024 * 1024 * 1024;
-const MIME = {jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",heic:"image/heic",mp4:"video/mp4",mov:"video/quicktime"};
+/* ---------- themes ---------- */
+const TH={Berry:['#FFF7F9','#FFFFFF','#2B1B2E','#6E5A72','#B02E66','#7443BD','#FFFFFF','#F3EAF2','#2A1336'],
+Ocean:['#F4F9FD','#FFFFFF','#10263A','#4F6578','#14619F','#0B7075','#FFFFFF','#E6F0F8','#0E2A44'],
+Forest:['#F5FAF4','#FFFFFF','#17301C','#536A57','#2B6E3D','#176B5E','#FFFFFF','#E7F1E5','#15321D'],
+Sunset:['#FFF8F2','#FFFFFF','#33200F','#75604E','#AD4610','#B0305C','#FFFFFF','#F8EBE0','#3A1D10'],
+Lavender:['#F8F6FF','#FFFFFF','#231B3D','#615980','#6440C4','#9B368F','#FFFFFF','#EDE9FA','#241A47'],
+Midnight:['#121118','#1E1C27','#F1EEF8','#AFA9C2','#B9A4FF','#F29AC2','#17122B','#2A2736','#221F2E']};
 
-/* ============ helpers ============ */
-const $ = (s, r = document) => r.querySelector(s);
-const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const ext = n => (String(n).includes(".") ? String(n).split(".").pop() : "").toLowerCase();
-const uuid = () => crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
-const fmtDate = d => new Date(d).toLocaleDateString(undefined, {day:"numeric", month:"short", year:"numeric"});
-const fmtDateTime = d => new Date(d).toLocaleString(undefined, {day:"numeric", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit"});
-const fmtBytes = b => b < 1024 ? b + " B" : b < 1048576 ? Math.ceil(b / 1024) + " KB" : b < 1073741824 ? (b / 1048576).toFixed(1) + " MB" : (b / 1073741824).toFixed(2) + " GB";
-const pad2 = n => String(n).padStart(2, "0");
-const localDay = d => { const x = new Date(d); return `${x.getFullYear()}-${pad2(x.getMonth() + 1)}-${pad2(x.getDate())}`; };
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const store = { get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k, v){ try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
-function applyTheme(){const value=store.get("memory.theme")||"berry";const active=value==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"berry"):value==="rose"?"berry":value;document.documentElement.dataset.theme=active;const size=store.get("memory.textSize")||"16";document.documentElement.style.setProperty("--reader-size",`${size}px`);}
-applyTheme();
-const localeWords={gu:{"Home":"હોમ","Friends":"મિત્રો","Add":"ઉમેરો","Albums":"આલ્બમ","Profile":"પ્રોફાઇલ","Notifications":"સૂચનાઓ","All":"બધું","Photos":"ફોટા","Videos":"વિડિયો","Notes":"નોંધો","Favourites":"મનપસંદ","Timeline":"સમયરેખા","Places":"સ્થળો","Select":"પસંદ કરો","Done selecting":"પસંદગી પૂરી","Share with…":"આની સાથે શેર કરો…","Download":"ડાઉનલોડ","Clear selection":"પસંદગી સાફ કરો","Search captions, notes, places, dates":"કેપ્શન, નોંધ, સ્થળ, તારીખ શોધો","Add a memory":"યાદ ઉમેરો","Choose photos or videos":"ફોટા અથવા વિડિયો પસંદ કરો","Save memories":"યાદો સાચવો","Write a note":"નોંધ લખો","Today's question":"આજનો પ્રશ્ન","Share something with":"આની સાથે કંઈક શેર કરો","Chat":"ચેટ","Shared":"શેર કરેલી","Open shared memory":"શેર કરેલી યાદ ખોલો","Send":"મોકલો","Cancel":"રદ કરો","Close":"બંધ કરો","Previous":"પહેલાં","Next":"આગળ","Storage":"સ્ટોરેજ","Backup & restore":"બેકઅપ અને પુનઃસ્થાપિત","Waiting to upload":"અપલોડ માટે રાહમાં","Remove friend":"મિત્ર દૂર કરો","Nickname":"હુલામણું નામ","Add a friend":"મિત્ર ઉમેરો","Ask me first before connecting":"જોડાય તે પહેલાં મને પૂછો","Appearance":"દેખાવ","Colour theme":"રંગ થીમ","Text size":"લખાણનું કદ","Normal · 16 px":"સામાન્ય · 16 px","Large · 18 px":"મોટું · 18 px","Extra large · 20 px":"વધુ મોટું · 20 px","Huge · 24 px":"ખૂબ મોટું · 24 px","Save":"સાચવો","Reply":"જવાબ","Replying to":"જવાબ આપો","Send a small photo":"નાનો ફોટો મોકલો","Choose a photo":"ફોટો પસંદ કરો","Share selected memories":"પસંદ કરેલી યાદો શેર કરો","Delete":"કાઢી નાખો","Approve":"મંજૂર કરો","Decline":"નકારો","No memories yet":"હજુ યાદો નથી","Private one-to-one chats":"ખાનગી એક-થી-એક ચેટ"},hi:{"Home":"होम","Friends":"दोस्त","Add":"जोड़ें","Albums":"एल्बम","Profile":"प्रोफ़ाइल","Notifications":"सूचनाएँ","All":"सभी","Photos":"फ़ोटो","Videos":"वीडियो","Notes":"नोट्स","Favourites":"पसंदीदा","Timeline":"समयरेखा","Places":"जगहें","Select":"चुनें","Done selecting":"चयन पूरा","Share with…":"इनके साथ साझा करें…","Download":"डाउनलोड","Clear selection":"चयन हटाएँ","Search captions, notes, places, dates":"कैप्शन, नोट, जगह, तारीख खोजें","Add a memory":"याद जोड़ें","Choose photos or videos":"फ़ोटो या वीडियो चुनें","Save memories":"यादें सेव करें","Write a note":"नोट लिखें","Today's question":"आज का सवाल","Chat":"चैट","Shared":"साझा","Open shared memory":"साझा याद खोलें","Send":"भेजें","Cancel":"रद्द करें","Close":"बंद करें","Previous":"पिछला","Next":"अगला","Storage":"स्टोरेज","Backup & restore":"बैकअप और रीस्टोर","Waiting to upload":"अपलोड की प्रतीक्षा","Remove friend":"दोस्त हटाएँ","Nickname":"उपनाम","Add a friend":"दोस्त जोड़ें","Ask me first before connecting":"जुड़ने से पहले मुझसे पूछें","Appearance":"दिखावट","Colour theme":"रंग थीम","Text size":"अक्षर का आकार","Normal · 16 px":"सामान्य · 16 px","Large · 18 px":"बड़ा · 18 px","Extra large · 20 px":"और बड़ा · 20 px","Huge · 24 px":"बहुत बड़ा · 24 px","Save":"सेव करें","Reply":"जवाब","Send a small photo":"छोटी फ़ोटो भेजें","Share selected memories":"चुनी यादें साझा करें","Delete":"हटाएँ","Approve":"मंज़ूर करें","Decline":"अस्वीकार करें","Private one-to-one chats":"निजी आमने-सामने चैट"}};
-Object.assign(localeWords.gu,{"Your Little World":"તમારી નાની દુનિયા","All your favourite moments in one place.":"તમારી બધી યાદગાર પળો એક જ જગ્યાએ.","Your friends":"તમારા મિત્રો","See all":"બધા જુઓ","Invite a friend":"મિત્રને આમંત્રિત કરો","Every friend gets a private one-to-one connection.":"દરેક મિત્ર સાથેની જોડાણ ખાનગી રહેશે.","Back up your memories":"તમારી યાદોનો બેકઅપ લો","You have not made a backup yet":"તમે હજી બેકઅપ લીધો નથી","Private, one-to-one chats":"ખાનગી, એક-થી-એક ચેટ","Your private chat and shared memories":"તમારી ખાનગી ચેટ અને શેર કરેલી યાદો","Say hello to":"ને હેલો કહો","Only the two of you can see this chat.":"આ ચેટ ફક્ત તમે બંને જોઈ શકો છો.","Download chat":"ચેટ ડાઉનલોડ કરો","Send a memory":"યાદ મોકલો","Message":"સંદેશ","Download":"ડાઉનલોડ કરો","Share something with":"સાથે કંઈક શેર કરો","From me":"મારી તરફથી","From":"તરફથી","Play slideshow":"સ્લાઇડશો ચલાવો","Who can see this?":"આ કોણ જોઈ શકે?","Only you":"ફક્ત તમે","Save memories":"યાદો સાચવો","Caption":"કેપ્શન","Location":"સ્થળ","Date":"તારીખ","Add to album":"આલ્બમમાં ઉમેરો","Share selected memories":"પસંદ કરેલી યાદો શેર કરો","Choose at least one friend":"ઓછામાં ઓછો એક મિત્ર પસંદ કરો","Add your first friend":"તમારા પહેલા મિત્રને ઉમેરો","Nothing shared yet":"હજી કંઈ શેર કર્યું નથી","No memories yet":"હજી કોઈ યાદો નથી","Send reply":"જવાબ મોકલો","Write a reply":"જવાબ લખો","Private to you and":"ફક્ત તમારા અને","Colour theme":"રંગ થીમ","Text size":"લખાણનું કદ","Language / ભાષા / भाषा":"ભાષા","Choose photos or videos":"ફોટા અથવા વિડિયો પસંદ કરો","Save space: make very large photos smaller":"જગ્યા બચાવો: મોટા ફોટા નાના કરો","Ask me first before connecting":"જોડતાં પહેલાં મને પૂછો","Remove friend":"મિત્રને દૂર કરો","Keep friend":"મિત્રને રાખો","Confirm removal":"દૂર કરવાની પુષ્ટિ કરો","React":"પ્રતિક્રિયા આપો"});
-Object.assign(localeWords.hi,{"Your Little World":"आपकी छोटी सी दुनिया","All your favourite moments in one place.":"आपकी सभी पसंदीदा यादें एक जगह।","Your friends":"आपके दोस्त","See all":"सभी देखें","Invite a friend":"दोस्त को आमंत्रित करें","Every friend gets a private one-to-one connection.":"हर दोस्त से आपका निजी, अलग कनेक्शन होगा।","Back up your memories":"अपनी यादों का बैकअप लें","You have not made a backup yet":"आपने अभी बैकअप नहीं लिया है","Private, one-to-one chats":"निजी, आमने-सामने चैट","Your private chat and shared memories":"आपकी निजी चैट और साझा यादें","Say hello to":"को नमस्ते कहें","Only the two of you can see this chat.":"यह चैट सिर्फ आप दोनों देख सकते हैं।","Download chat":"चैट डाउनलोड करें","Send a memory":"याद साझा करें","Message":"संदेश","Download":"डाउनलोड करें","Share something with":"के साथ कुछ साझा करें","From me":"मेरी ओर से","From":"की ओर से","Play slideshow":"स्लाइडशो चलाएँ","Who can see this?":"इसे कौन देख सकता है?","Only you":"केवल आप","Save memories":"यादें सेव करें","Caption":"कैप्शन","Location":"जगह","Date":"तारीख","Add to album":"एल्बम में जोड़ें","Share selected memories":"चुनी हुई यादें साझा करें","Choose at least one friend":"कम से कम एक दोस्त चुनें","Add your first friend":"अपना पहला दोस्त जोड़ें","Nothing shared yet":"अभी कुछ साझा नहीं किया","No memories yet":"अभी कोई यादें नहीं","Send reply":"जवाब भेजें","Write a reply":"जवाब लिखें","Private to you and":"सिर्फ आपके और","Colour theme":"रंग थीम","Text size":"अक्षरों का आकार","Language / ભાષા / भाषा":"भाषा","Choose photos or videos":"फ़ोटो या वीडियो चुनें","Save space: make very large photos smaller":"जगह बचाएँ: बड़ी फ़ोटो छोटी करें","Ask me first before connecting":"जुड़ने से पहले मुझसे पूछें","Remove friend":"दोस्त हटाएँ","Keep friend":"दोस्त को रखें","Confirm removal":"हटाने की पुष्टि करें","React":"प्रतिक्रिया दें"});
-function applyLocale(root=document){const lang=store.get("memory.language")||"en",dict=localeWords[lang];document.documentElement.lang=lang==="gu"?"gu":lang==="hi"?"hi":"en";if(!dict)return;const translate=value=>{if(!value)return value;if(dict[value])return dict[value];if(value.startsWith("Message "))return `${dict.Message||"Message"} ${value.slice(8)}`;if(value.startsWith("Replying to: "))return `${lang==="gu"?"જવાબમાં":"जवाब में"}: ${value.slice(13)}`;if(value.startsWith("Say hello to "))return `${dict["Say hello to"]||"Say hello to"} ${value.slice(13)}`;if(value.startsWith("Private to you and "))return `${dict["Private to you and"]||"Private to you and"} ${value.slice(19)}`;return value};const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while((n=walker.nextNode())){const raw=n.nodeValue,trim=raw.trim(),translated=translate(trim);if(translated!==trim)n.nodeValue=raw.replace(trim,translated)}root.querySelectorAll?.("[placeholder],[aria-label],[title]").forEach(el=>["placeholder","aria-label","title"].forEach(k=>{const old=el.getAttribute(k),next=translate(old);if(next!==old)el.setAttribute(k,next)}))}
-const b64 = u8 => btoa(String.fromCharCode(...u8)), unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-const b64url = u8 => b64(u8).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-async function pkceChallenge(verifier){ return b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)))); }
-function googleAuthorizeUrl(redirectTo, challenge){
-  const u = new URL(SUPABASE_URL + "/auth/v1/authorize");
-  u.searchParams.set("provider", "google");
-  u.searchParams.set("redirect_to", redirectTo);
-  u.searchParams.set("code_challenge", challenge);
-  u.searchParams.set("code_challenge_method", "s256");
-  return u.href;
-}
-const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
-async function sha256(buf){ try { return hex(await crypto.subtle.digest("SHA-256", buf)); } catch { return null; } }
-function toast(msg){ const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), 3800); }
-function undoable(message,commit,onUndo){const t=document.createElement("div");t.className="toast undo-toast";t.setAttribute("role","status");t.innerHTML=`<span>${esc(message)}</span><button type="button" class="btn alt sm">Undo</button>`;document.body.append(t);let undone=false;const timer=setTimeout(async()=>{t.remove();if(!undone)try{await commit()}catch(e){toast(nice(e))}},6000);$("button",t).onclick=()=>{undone=true;clearTimeout(timer);t.remove();onUndo?.()};}
-const isPhone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-const nice = e => {
-  const m = String(e?.message || e);
-  if (/invalid_code/.test(m)) return "That code is not valid. It may have expired or been used.";
-  if (/already_connected/.test(m)) return "One of you is already connected to someone.";
-  if (/own_code/.test(m)) return "That is your own code. Send it to the other person.";
-  if (/too_many_tries/.test(m)) return "Too many tries. Wait 15 minutes before trying another code.";
-  if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return "No response from the MEMORY service. Check the project URL and browser or network restrictions, then try again.";
-  return m;
-};
+/* ---------- drawings ---------- */
+let gid=0;const id=()=>'g'+(gid++);
+const svg=(vb,i,label)=>`<svg width="100%" height="100%" viewBox="${vb}" preserveAspectRatio="xMidYMid slice" style="display:block" ${label?`role="img" aria-label="${label}"`:'aria-hidden="true"'}>${i}</svg>`;
+const stars=a=>a.map(([x,y,r],i)=>`<circle class="tw" style="animation-delay:${-i*.7}s" cx="${x}" cy="${y}" r="${r}" fill="#FFF1C9"/>`).join('');
+const grd=(i,stops)=>`<linearGradient id="${i}" x1="0" y1="0" x2="0" y2="1">${stops.map(([o,c])=>`<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+const ART={
+sunset(){const a=id(),b=id();return svg('0 0 360 240',`<defs>${grd(a,[[0,'#3B2470'],[.45,'#B4508C'],[.75,'#F48A7A'],[1,'#FFD29A']])}${grd(b,[[0,'#8A4C8C'],[1,'#33204F']])}</defs><rect width="360" height="240" fill="url(#${a})"/>${stars([[30,24,1.5],[130,20,1.5],[300,30,1]])}<g class="sun"><circle cx="244" cy="128" r="62" fill="#FFE3A8" opacity=".28"/><circle cx="244" cy="128" r="42" fill="#FFEAB5"/></g><g class="fly" fill="none" stroke="#2A1640" stroke-width="2" stroke-linecap="round"><path d="M0 58q7-7 14 0q7-7 14 0M36 74q5-5 10 0q5-5 10 0"/></g><path d="M0 134q50-30 96-2q30-18 60 2z" fill="#5E2F6E"/><rect y="132" width="360" height="108" fill="url(#${b})"/><g stroke="#FFD09A" stroke-width="4" stroke-linecap="round"><path class="shim" d="M204 142h80"/><path class="shim" style="animation-delay:-1s" d="M218 154h52"/><path class="shim" style="animation-delay:-2s" d="M232 167h26"/><path class="shim" style="animation-delay:-.5s" d="M196 182h40"/></g><path d="M0 196q90-34 200-6t160-8v58H0z" fill="#24123A"/><g fill="#160A26"><circle cx="112" cy="138" r="13"/><path d="M92 194q0-40 20-40t20 40z"/><circle cx="148" cy="142" r="12"/><path d="M130 194q0-36 18-36t18 36z"/></g>`,'Friends watching a sunset')},
+tent(){const a=id();return svg('0 0 240 240',`<defs>${grd(a,[[0,'#17153F'],[1,'#4B3A86']])}</defs><rect width="240" height="240" fill="url(#${a})"/>${stars([[24,30,2],[62,58,1.5],[100,22,2],[214,86,2],[40,96,1.5]])}<circle cx="156" cy="46" r="19" fill="#FFF1C9"/><circle cx="165" cy="40" r="17" fill="#241F55"/><path d="M-10 170l70-64l50 46l44-36l96 70v60H-10z" fill="#332C68"/><path d="M0 184q100-24 240 0v56H0z" fill="#141231"/><path d="M44 196l58-86l60 86z" fill="#F07C62"/><path d="M102 134l-22 62h44z" fill="#FFD58A"/><path d="M176 200l24-9M176 191l24 9" stroke="#8A5A3C" stroke-width="5" stroke-linecap="round"/><circle class="tw" cx="188" cy="182" r="30" fill="#FFB14A" opacity=".2"/><path class="fire" d="M188 192c-15-6-6-20 0-30c2 12 18 18 0 30z" fill="#FFB14A"/><path class="fire" style="animation-delay:-.2s" d="M188 192c-6-3-3-9 0-14c1 5 8 8 0 14z" fill="#FFE7A8"/><path class="shoot" d="M222 14l-26 17" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`,'Tent under a starry sky')},
+chai(){return svg('0 0 200 200',`<rect width="200" height="200" fill="#F7CBA4"/><circle cx="160" cy="44" r="40" fill="#FFE1B8"/><rect y="130" width="200" height="70" fill="#9E5A3A"/><path d="M34 104h56l-7 46q-2 8-10 8H51q-8 0-10-8z" fill="#FFF6EC"/><ellipse cx="62" cy="105" rx="28" ry="7" fill="#B9773F"/><path d="M112 112h56l-7 46q-2 8-10 8h-22q-8 0-10-8z" fill="#E0657F"/><ellipse cx="140" cy="113" rx="28" ry="7" fill="#C48449"/><path class="steam" d="M54 88q-10-13 0-25t0-22M72 90q-8-11 0-21M138 94q-10-13 0-25t0-22" fill="none" stroke="#FFF6EC" stroke-width="4" stroke-linecap="round"/>`,'Two cups of chai')},
+kites(){const a=id();return svg('0 0 300 300',`<defs>${grd(a,[[0,'#7FB6E6'],[.6,'#F7B7B0'],[1,'#FFDFAE']])}</defs><rect width="300" height="300" fill="url(#${a})"/><circle cx="66" cy="170" r="36" fill="#FFF0B8"/><g class="sway"><path d="M170 50l34 36l-34 42l-34-42z" fill="#D24C74"/><path d="M170 128q-28 44 8 80t-16 50" fill="none" stroke="#7B2748" stroke-width="1.6"/></g><g class="sway" style="animation-delay:-1.2s"><path d="M252 110l22 25l-22 28l-22-28z" fill="#3E72B0"/></g><g class="sway" style="animation-delay:-2.1s"><path d="M80 60l17 19l-17 21l-17-21z" fill="#3E8A6A"/></g><path d="M0 300v-60h40v-22h34v32h32v-48h28v40h40v-24h44v36h30v-50h34v34h18v62z" fill="#5A3568"/>`,'Kites over the city')},
+mount(){return svg('0 0 200 200',`<rect width="200" height="200" fill="#A9D8EE"/><circle cx="152" cy="46" r="20" fill="#FFF2B8"/><path d="M-10 160L66 58l74 102z" fill="#3F6C94"/><path d="M66 58l-22 30l12-5l9 9l11-10l11 7z" fill="#F4FAFF"/><path d="M64 170l76-92l80 92z" fill="#2C5378"/><rect y="156" width="200" height="44" fill="#2F6F55"/><path d="M26 188l14-36l14 36zM146 192l16-42l16 42z" fill="#1D4A39"/>${[[20,30],[60,10],[96,52],[128,22],[170,70],[44,78],[186,16],[112,96]].map(([x,y],i)=>`<circle class="snow" style="animation-delay:${-i*.6}s" cx="${x}" cy="${y}" r="2.4" fill="#fff"/>`).join('')}`,'Snowy mountains')}};
+const PEOPLE={Aanya:['#FFB7C9','#2A1630','#E8A987','long','#7443BD'],Kabir:['#A9D3F0','#231A1E','#C98E68','short','#14619F'],Riya:['#BFE3CF','#4A2418','#EDB796','bun','#2B6E3D'],Dev:['#FFD3A6','#1E1410','#B97E5B','curly','#AD4610'],Meera:['#D4C5F2','#3A1E2E','#D9A07C','bob','#B02E66'],Me:['#FFE3A8','#1C1418','#D39A74','short','#2A1336'],Neel:['#BDE4E8','#2B1A10','#CF9670','curly','#0B7075']};
+/* DATA: PHOTOS maps a person id (or name) to a picture URL. The real app fills it from Supabase signed URLs. Without a photo, a drawn face is made from a hash of the id, so every person always looks the same. */
+const PHOTOS={};
+function hashOf(x){let h=2166136261;for(const c of String(x)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function faceFor(x){const h=hashOf(x),pick=(a,k)=>a[(h>>>k)%a.length];return [pick(['#FFB7C9','#A9D3F0','#BFE3CF','#FFD3A6','#D4C5F2','#BDE4E8','#FFE3A8'],0),pick(['#2A1630','#231A1E','#4A2418','#1E1410','#3A1E2E','#2B1A10'],3),pick(['#E8A987','#C98E68','#EDB796','#B97E5B','#D9A07C','#CF9670','#D39A74'],6),pick(['long','short','bun','curly','bob'],9),pick(['#7443BD','#14619F','#2B6E3D','#AD4610','#B02E66','#0B7075'],12)]}
+function av(n,s){const url=n==='Me'?S.avatar:PHOTOS[n];if(url)return `<span class="av" style="width:${s}px;height:${s}px"><img src="${esc(url)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></span>`;const [bg,hr,sk,st,cl]=PEOPLE[n]||(n==='Me'?PEOPLE.Me:faceFor(n));
+const back={long:`<path d="M22 46q0-34 28-34t28 34v36H22z" fill="${hr}"/>`,bob:`<path d="M24 46q0-32 26-32t26 32v22H24z" fill="${hr}"/>`,bun:`<circle cx="50" cy="14" r="11" fill="${hr}"/>`}[st]||'';
+const front=st==='curly'?[[33,32],[39,23],[50,20],[61,23],[67,32]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="9" fill="${hr}"/>`).join(''):`<path d="M29 42q-1-25 22-25t21 24q-10-10-19-13q-9 11-24 14z" fill="${hr}"/>`;
+return `<span class="av" style="width:${s}px;height:${s}px">${svg('0 0 100 100',`<rect width="100" height="100" fill="${bg}"/>${back}<path d="M16 100q2-30 34-30t34 30z" fill="${cl}"/><path d="M43 58h14v14q-7 7-14 0z" fill="${sk}"/><ellipse cx="50" cy="45" rx="21" ry="23" fill="${sk}"/>${front}<circle cx="41" cy="45" r="2.6" fill="#2A1630"/><circle cx="59" cy="45" r="2.6" fill="#2A1630"/><path d="M42 55q8 8 16 0" fill="none" stroke="#7A2E3E" stroke-width="2.6" stroke-linecap="round"/>`)}</span>`}
+const ring=(n,s)=>`<span class="ring"><span>${av(n,s)}</span></span>`;
+const IC={home:'M3 11l9-8l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',chat:'M21 12a8 8 0 0 1-11.6 7.1L4 20l1.3-4.6A8 8 0 1 1 21 12z',plus:'M12 5v14M5 12h14',album:'M4 7h16v13H4zM7 3.500h10M4 17l5-5l4 4l3-3l4 4',user:'M12 4a4 4 0 1 0 .01 0M4 21c1-6 15-6 16 0',bell:'M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0',back:'M15 5l-7 7l7 7',close:'M6 6l12 12M18 6L6 18',invite:'M9 4a4 4 0 1 0 .01 0M2 21c1-6 13-6 14 0M19 8v6M16 11h6',send:'M4 12l16-8l-6 16l-3-7z',mic:'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3',image:'M4 5h16v14H4zM4 16l5-5l4 4l3-3l4 4M9 9h.01',heart:'M12 20C2 13 4 5 9 5q2 0 3 2q1-2 3-2c5 0 7 8-3 15z',play:'M7 4l13 8l-13 8z',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',lock:'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',check:'M5 12l5 5l9-10'};
+Object.assign(IC,{camera:'M3 9a2 2 0 0 1 2-2h2l1.500-2h7L17 7h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 10a3.500 3.500 0 1 0 .01 0',share:'M12 15V3M8 7l4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6',qr:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2M14 18h2v2h4v-4',shield:'M12 3l8 3v6c0 5-3.5 8-8 9c-4.500-1-8-4-8-9V6z',globe:'M12 3a9 9 0 1 0 .01 0M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',cloud:'M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4.500 4.500 0 0 1 0 9z',search:'M11 4a7 7 0 1 0 .01 0M16 16l5 5',logout:'M10 4H5v16h5M15 8l4 4l-4 4M9 12h10',info:'M12 3a9 9 0 1 0 .01 0M12 11v6M12 7.500h.01',copy:'M9 9h11v11H9zM5 15V4h11'});
+const ic=(n,s=22,fill)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="${fill?'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-/* ============ dialogs (nicer than the browser's alert/prompt) ============ */
-function ask({title = "", message = "", input = null, ok = "OK", cancel = "Cancel", danger = false, value = "", type = "text", multiline = false} = {}){
-  return new Promise(resolve => {
-    const d = document.createElement("div"); d.className = "dlg"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true");
-    d.innerHTML = `<div class="box">${title ? `<h3>${esc(title)}</h3>` : ""}<p>${esc(message)}</p>
-      ${input ? (multiline ? `<textarea id="dv" rows="4" placeholder="${esc(input)}" aria-label="${esc(input)}"></textarea>` : `<input id="dv" type="${type}" placeholder="${esc(input)}" aria-label="${esc(input)}" autocomplete="off">`) : ""}
-      <div class="acts">${cancel ? `<button class="btn alt sm" id="dc">${esc(cancel)}</button>` : ""}<button class="btn ${danger ? "danger" : ""} sm" id="dok">${esc(ok)}</button></div></div>`;
-    document.body.append(d); const v = $("#dv", d); if (v) { v.value = value; v.focus(); } else $("#dok", d).focus();
-    const done = r => { document.removeEventListener("keydown", key, true); d.remove(); resolve(r); };
-    const key = e => { if (e.key === "Escape") { e.stopPropagation(); done(input ? null : false); } else if (e.key === "Enter" && v && !multiline) { e.preventDefault(); done(v.value); } };
-    document.addEventListener("keydown", key, true);
-    $("#dok", d).onclick = () => done(input ? v.value : true);
-    const c = $("#dc", d); if (c) c.onclick = () => done(input ? null : false);
-  });
+/* ---------- data ---------- */
+function chime(){const r=8000,n=r*2,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,s)=>[...s].forEach((c,i)=>b[o+i]=c.charCodeAt(0));
+w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,r,true);v.setUint32(28,r,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);
+[523,659,784,1047].forEach((f,k)=>{for(let i=0;i<r/2;i++)b[44+k*r/2+i]=128+Math.sin(2*Math.PI*f*i/r)*70*Math.exp(-i/1400)});
+let s='';b.forEach(x=>s+=String.fromCharCode(x));return 'data:audio/wav;base64,'+btoa(s)}
+const now=()=>Date.now();
+function seed(){return{lang:'en',theme:'Berry',size:16,pin:'',hide:false,name:'',intro:false,ask:true,avatar:'',avatarPath:null,email:'',online:false,typingOn:true,reducedMotion:false,wrong:0,friends:[],since:{},connIds:{},wall:{},codes:[],requests:[],requestIds:{},requesterUsers:{},friendIds:{},chats:{},unread:{},mems:[],albums:[],notifications:[]}}
+const SB_URL='https://znbvwiceinmjcvcjlrin.supabase.co',SB_KEY='sb_publishable_4kAyux-hQI1LD2SJ1xHQ9g_ese7tlKB';
+const VAPID_PUBLIC_KEY=window.MEMORY_CONFIG?.vapidPublicKey||'';
+const readJson=(k,fallback)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??fallback}catch{return fallback}};
+let session=readJson('memory.auth.session',null),tokenRefresh=null,memOnly=false,avatarUrls=new Map(),bootBusy=false;
+const authStore=s=>{session=s;try{if(s)localStorage.setItem('memory.auth.session',JSON.stringify(s));else localStorage.removeItem('memory.auth.session')}catch{}};
+class SBError extends Error{constructor(status,message,code){super(message||`Request failed (${status})`);this.status=status;this.code=code}}
+async function refreshAuth(){if(!session?.refresh_token||session.expires_at>Date.now()+60000)return;if(tokenRefresh)return tokenRefresh;tokenRefresh=(async()=>{const r=await fetch(`${SB_URL}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:SB_KEY,'content-type':'application/json'},body:JSON.stringify({refresh_token:session.refresh_token})});const j=await r.json().catch(()=>({}));if(!r.ok){authStore(null);throw new SBError(r.status,j.msg||j.message||'Please sign in again',j.code)}authStore({access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(j.expires_in||3600)*1000,user:j.user})})();try{await tokenRefresh}finally{tokenRefresh=null}}
+async function sb(path,{method='GET',body,headers={},auth=true,raw=false}={}){if(auth)await refreshAuth();const h={apikey:SB_KEY,...headers};if(auth&&session?.access_token)h.authorization=`Bearer ${session.access_token}`;if(body!==undefined&&!(body instanceof Blob)&&!(body instanceof ArrayBuffer)){h['content-type']='application/json';body=JSON.stringify(body)}let r;try{r=await fetch(SB_URL+path,{method,headers:h,body})}catch(e){throw new SBError(0,'Cannot reach Supabase. Check internet, DNS, or mobile data.')}if(raw)return r;const text=await r.text();let data=null;try{data=text?JSON.parse(text):null}catch{data=text}if(!r.ok)throw new SBError(r.status,data?.msg||data?.message||data?.error_description||data?.error||`Request failed (${r.status})`,data?.code||data?.error_code);return data}
+const rest=(table,query='',options={})=>sb(`/rest/v1/${table}${query}`,options),rpc=(name,args={})=>sb(`/rest/v1/rpc/${name}`,{method:'POST',body:args});
+function save(){try{localStorage.setItem('memory.ui.settings',JSON.stringify({lang:S.lang,theme:S.theme,size:S.size,pin:S.pin||'',hide:!!S.hide,ask:S.ask!==false,online:!!S.online,typingOn:S.typingOn!==false,reducedMotion:!!S.reducedMotion,wall:S.wall||{}}))}catch(e){if(!memOnly){memOnly=true;toast('Storage is full or blocked: settings may not stay after closing this page')}}}
+let S=Object.assign(seed(),readJson('memory.ui.settings',{}),{friends:[],since:{},wall:readJson('memory.ui.settings',{}).wall||{},codes:[],requests:[],chats:{},unread:{},mems:[],avatar:'',friendIds:{},requestIds:{}});
+let R={v:session?'home':'welcome'},O=null,filter='all',q='',draft=readJson('memory.chat.drafts',{}),replyTo=null,editing=null,typing={},add={type:'photo',src:'',art:'',x:'',mood:'',with:{}},pinbuf='';
+const CHIME=chime();
+let seg='chats',spaceTab='all',auth={},ph=null,pendingJoin='',onlineNow={};
+const uid=()=>crypto.randomUUID?crypto.randomUUID():`${now()}-${Math.random().toString(16).slice(2)}`;
+const currentUserId=()=>session?.user?.id||null;
+const b64bytes=b=>btoa(String.fromCharCode(...b));
+async function derivePin(pin,salt){const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']);return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:150000},key,256))}
+async function hashPin(pin){const salt=crypto.getRandomValues(new Uint8Array(16)),hash=await derivePin(pin,salt);return `pbkdf2:${b64bytes(salt)}:${b64bytes(hash)}`}
+async function verifyPin(pin,stored){if(!stored)return false;if(/^\d{4}$/.test(stored))return pin===stored;try{const [kind,s,h]=stored.split(':');if(kind!=='pbkdf2')return false;const salt=Uint8Array.from(atob(s),c=>c.charCodeAt(0)),expected=Uint8Array.from(atob(h),c=>c.charCodeAt(0)),actual=await derivePin(pin,salt);return expected.length===actual.length&&expected.every((v,i)=>v===actual[i])}catch{return false}}
+const errText=e=>e?.status===0?'Cannot reach Supabase. Check internet, DNS, or mobile data.':e?.message||'Something went wrong. Please try again.';
+async function signOutRemote(){try{await sb('/auth/v1/logout',{method:'POST',headers:{},body:null})}catch{}authStore(null);S.friends=[];S.since={};S.codes=[];S.requests=[];S.chats={};S.mems=[];S.avatar='';S.name='';S.email='';Object.keys(PHOTOS).forEach(k=>delete PHOTOS[k]);R={v:'welcome'};render()}
+async function signedAvatar(path){if(!path)return '';const cached=avatarUrls.get(path);if(cached&&cached.until>Date.now()+60000)return cached.url;const r=await sb(`/storage/v1/object/sign/memories/${path.split('/').map(encodeURIComponent).join('/')}`,{method:'POST',body:{expiresIn:3600}});const url=SB_URL+(r.signedURL?.startsWith('/')?r.signedURL:`/storage/v1${r.signedURL||''}`);avatarUrls.set(path,{url,until:Date.now()+3500000});return url}
+async function uploadAvatar(blob){const old=S.avatarPath,path=`${currentUserId()}/avatar-${crypto.randomUUID()}.jpg`;const res=await sb(`/storage/v1/object/memories/${path.split('/').map(encodeURIComponent).join('/')}`,{method:'POST',headers:{'content-type':'image/jpeg','x-upsert':'true'},body:blob,raw:true});if(!res.ok)throw new SBError(res.status,'Could not upload the profile photo');await rest('profiles',`?id=eq.${currentUserId()}`,{method:'PATCH',body:{avatar_path:path},headers:{Prefer:'return=minimal'}});S.avatarPath=path;S.avatar=URL.createObjectURL(blob);if(old&&old!==path)sb(`/storage/v1/object/memories/${old.split('/').map(encodeURIComponent).join('/')}`,{method:'DELETE'}).catch(()=>{});return S.avatar}
+async function removeAvatar(){const old=S.avatarPath;await rest('profiles',`?id=eq.${currentUserId()}`,{method:'PATCH',body:{avatar_path:null},headers:{Prefer:'return=minimal'}});S.avatarPath=null;S.avatar='';if(old)await sb(`/storage/v1/object/memories/${old.split('/').map(encodeURIComponent).join('/')}`,{method:'DELETE'}).catch(()=>{});}
+async function loadAccount(){if(!session)return;const me=currentUserId();S.email=session.user?.email||S.email||'';const [profiles,members,invites]=await Promise.all([rest('profiles',`?id=eq.${me}&select=id,display_name,avatar_path,invite_approval,show_online,typing_seen`),rest('connection_members',`?select=connection_id,user_id,slot&user_id=eq.${me}`),rest('invitations',`?select=id,created_at,status,expires_at,approval_status&inviter_id=eq.${me}&status=eq.pending&approval_status=eq.none&order=created_at.desc`)]);const reqs=await rpc('list_invitation_requests');const p=profiles[0];if(!p)throw new Error('Your profile was not created in Supabase. Check the on_new_user trigger.');const meta=session.user?.user_metadata||{},fallback=meta.display_name||meta.full_name||meta.name||S.email.split('@')[0]||'Me';S.name=p.display_name==='Me'?String(fallback).slice(0,60):p.display_name;if(S.name!==p.display_name)await rest('profiles',`?id=eq.${me}`,{method:'PATCH',body:{display_name:S.name},headers:{Prefer:'return=minimal'}});S.avatarPath=p.avatar_path;S.ask=p.invite_approval!==false;S.online=!!p.show_online;S.typingOn=p.typing_seen!==false;S.friends=[];S.friendIds={};S.since={};S.requests=[];S.requestIds={};S.requesterUsers={};const conns=[...new Set(members.map(x=>x.connection_id))];if(conns.length){const [allMembers,connections]=await Promise.all([rest('connection_members',`?select=connection_id,user_id&connection_id=in.(${conns.join(',')})`),rest('connections',`?select=id,created_at&id=in.(${conns.join(',')})`)]);const ids=allMembers.filter(x=>x.user_id!==me).map(x=>x.user_id);const friends=ids.length?await rest('profiles',`?select=id,display_name,avatar_path&id=in.(${ids.join(',')})`):[];const byId=Object.fromEntries(friends.map(x=>[x.id,x]));for(const link of allMembers.filter(x=>x.user_id!==me)){const profile=byId[link.user_id];if(!profile)continue;let name=profile.display_name||'Friend';if(S.friendIds[name])name=`${name} · ${link.user_id.slice(0,4)}`;S.friends.push(name);S.friendIds[name]=link.user_id;S.since[name]=new Date(connections.find(c=>c.id===link.connection_id)?.created_at||Date.now()).getTime();try{PHOTOS[name]=await signedAvatar(profile.avatar_path)}catch{PHOTOS[name]=''}}}S.requests=reqs.map(r=>({n:r.requester_name||'Friend',id:r.invitation_id,at:new Date(r.requested_at).getTime()}));S.requestIds=Object.fromEntries(S.requests.map(r=>[r.n,r.id]));S.requesterUsers=Object.fromEntries(S.requests.map((r,i)=>[r.n,reqs[i]?.requester_id]));const localCodes=readJson('memory.invite.codes',{});S.codes=invites.map(i=>({id:i.id,c:localCodes[i.id]||maskc('XXXXXXXXXXXX'),at:new Date(i.created_at).getTime(),visible:!!localCodes[i.id]}));if(S.avatarPath)try{S.avatar=await signedAvatar(S.avatarPath)}catch{S.avatar=''}else S.avatar='';}
+async function authExchangeCode(){const u=new URL(location.href),code=u.searchParams.get('code');if(!code)return false;const verifier=sessionStorage.getItem('memory.pkce');if(!verifier)throw new Error('Google sign-in could not be completed. Start again.');const j=await sb('/auth/v1/token?grant_type=pkce',{method:'POST',auth:false,body:{auth_code:code,code_verifier:verifier}});sessionStorage.removeItem('memory.pkce');authStore({access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(j.expires_in||3600)*1000,user:j.user});u.searchParams.delete('code');history.replaceState(null,'',u.pathname+u.search+u.hash);return true}
+async function beginGoogle(){const verifier=[...crypto.getRandomValues(new Uint8Array(48))].map(x=>x.toString(16).padStart(2,'0')).join('');const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));const challenge=btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');sessionStorage.setItem('memory.pkce',verifier);if(pendingJoin)localStorage.setItem('memory.pending.join',pendingJoin);const redirect=location.origin+location.pathname;const u=new URL(SB_URL+'/auth/v1/authorize');u.searchParams.set('provider','google');u.searchParams.set('redirect_to',redirect);u.searchParams.set('code_challenge',challenge);u.searchParams.set('code_challenge_method','s256');location.assign(u.toString())}
+async function loadSignedIn(){if(!session){R={v:'welcome'};render();return}try{await refreshAuth();await loadAccount();await loadUserData();await loadChatMeta();S.intro=true;R={v:S.pin?'lock':'home'};render();startSync();const joined=localStorage.getItem('memory.pending.join');if(joined){localStorage.removeItem('memory.pending.join');pendingJoin=joined;joinPreview(joined)}}catch(e){R={v:'signin'};render();const out=$('#e-s');if(out)out.textContent=errText(e)}}
+let syncTimer=null,syncBusy=false,deferredInstall=null;function startSync(){if(syncTimer)return;flushChatQueue().catch(()=>{});syncTimer=setInterval(async()=>{if(!session||document.hidden||syncBusy)return;syncBusy=true;try{await flushChatQueue();if(R.v==='chat'&&S.online)await setPresence(R.n,false);await loadAccount();await loadUserData();await loadChatMeta();if(R.v==='chat'&&document.activeElement?.id!=='box')render();else if(R.v==='chats'){const r=$('#rows');if(r)r.innerHTML=chatRows()}}catch{}finally{syncBusy=false}},10000)}
+let pendingImport=null;function downloadFile(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+async function createBackup(){const own=S.mems.filter(m=>m.ownerId===currentUserId()),zip=new MemoryZip.ZipWriter(),manifest=[];let bytes=0,failed=0;for(const m of own){let file=null;if(m.storagePath){try{const res=await sb(`/storage/v1/object/authenticated/memories/${m.storagePath.split('/').map(encodeURIComponent).join('/')}`,{raw:true});if(!res.ok)throw new Error('Could not download this memory for the backup.');const data=new Uint8Array(await res.arrayBuffer());const ext=m.storagePath.split('.').pop();file=`media/${m.i}.${ext}`;zip.add(file,data,new Date(m.at));bytes+=data.length}catch{failed++;continue}}manifest.push({file,kind:m.kind|| (m.note?'note':'photo'),caption:m.caption||'',title:m.note?(m.noteTitle||m.caption||''):undefined,body:m.note?m.x:undefined,taken_at:new Date(m.at).toISOString()})}zip.add('manifest.json',new TextEncoder().encode(JSON.stringify({app:'MEMORY',version:1,memories:manifest},null,1)));const blob=zip.finish();downloadFile(blob,`memory-backup-${new Date().toISOString().slice(0,10)}.zip`);try{await rest('backup_records','',{method:'POST',body:{item_count:manifest.length,total_bytes:bytes,status:failed?'partial':'complete'},headers:{Prefer:'return=minimal'}})}catch{}return{count:manifest.length,bytes:blob.size,failed}}
+async function importBackup(){if(!pendingImport)return;const plan=pendingImport,seen=new Set((await rest('memories',`?owner_id=eq.${currentUserId()}&select=sha256`)).map(x=>x.sha256).filter(Boolean));let added=0,dupes=0,failed=[];for(const entry of plan.media){try{const data=await MemoryZip.bytes(plan.zip,entry.item),hash=await crypto.subtle.digest('SHA-256',data),sha=[...new Uint8Array(hash)].map(x=>x.toString(16).padStart(2,'0')).join('');if(seen.has(sha)){dupes++;continue}const f=new File([data],entry.name,{type:entry.mime}),id=uid(),path=`${currentUserId()}/${id}.${entry.name.split('.').pop().toLowerCase()}`,up=await sb(`/storage/v1/object/memories/${path.split('/').map(encodeURIComponent).join('/')}`,{method:'POST',headers:{'content-type':entry.mime,'x-upsert':'true'},body:f,raw:true});if(!up.ok)throw new Error('Upload failed');try{await rest('memories','',{method:'POST',body:{id,kind:entry.mime.startsWith('video/')?'video':'photo',caption:entry.caption,storage_path:path,mime_type:entry.mime,size_bytes:f.size,sha256:sha,taken_at:entry.taken,location:entry.location},headers:{Prefer:'return=minimal'}})}catch(e){await sb(`/storage/v1/object/memories/${path}`,{method:'DELETE'}).catch(()=>{});throw e}seen.add(sha);added++}catch(e){failed.push(`${entry.name}: ${errText(e)}`)}}for(const n of plan.notes){try{const bytes=new TextEncoder().encode((n.title||'')+'\u0000'+(n.body||'')),hash=await crypto.subtle.digest('SHA-256',bytes),sha=[...new Uint8Array(hash)].map(x=>x.toString(16).padStart(2,'0')).join('');if(seen.has(sha)){dupes++;continue}const id=uid();await rest('memories','',{method:'POST',body:{id,kind:'note',caption:n.title||'',sha256:sha,taken_at:n.taken_at||new Date().toISOString()},headers:{Prefer:'return=minimal'}});try{await rest('notes','',{method:'POST',body:{memory_id:id,title:n.title||'',body:n.body||''},headers:{Prefer:'return=minimal'}})}catch(e){await rest('memories',`?id=eq.${id}`,{method:'DELETE'}).catch(()=>{});throw e}seen.add(sha);added++}catch(e){failed.push(`Note: ${errText(e)}`)}}pendingImport=null;await loadUserData();render();return{added,dupes,failed,skipped:plan.skipped.length}}
+async function loadUserData(){if(!session)return;const me=currentUserId(),prefs=(await rest('profiles',`?id=eq.${me}&select=theme,text_size,reduced_motion`))[0];if(prefs){S.theme=prefs.theme||'Berry';S.size=Number(prefs.text_size)||16;S.reducedMotion=!!prefs.reduced_motion}const memberRows=await rest('connection_members','?select=connection_id,user_id');const own=memberRows.filter(x=>x.user_id===me),connToFriend=Object.fromEntries(own.map(x=>[x.connection_id,memberRows.find(y=>y.connection_id===x.connection_id&&y.user_id!==me)?.user_id||'']));S.connIds=Object.fromEntries(Object.entries(connToFriend).map(([c,u])=>[S.friends.find(n=>S.friendIds[n]===u),c]).filter(x=>x[0]));const connIds=own.map(x=>x.connection_id);const [rows,shares,favs,notes,replies,albums,notifications,memoryReactions]=await Promise.all([
+ rest('memories','?select=id,owner_id,kind,caption,mood,storage_path,mime_type,size_bytes,taken_at,created_at&order=taken_at.desc'),rest('shares','?select=memory_id,connection_id'),rest('favourites',`?select=memory_id&user_id=eq.${me}`),rest('notes','?select=memory_id,title,body'),rest('replies','?select=id,memory_id,thread_user_id,author_id,body,created_at&order=created_at.asc'),rest('albums','?select=id,owner_id,connection_id,name,description,cover_memory_id,created_at,album_members(memory_id)'),rest('notifications','?select=id,type,entity_id,created_at,read_at&order=created_at.desc&limit=100'),rest('memory_reactions','?select=memory_id,user_id,emoji')]);
+ const noteMap=Object.fromEntries(notes.map(x=>[x.memory_id,x])),favSet=new Set(favs.map(x=>x.memory_id)),reactionMap={};for(const r of memoryReactions)(reactionMap[r.memory_id]??=[]).push({userId:r.user_id,emoji:r.emoji});S.mems=await Promise.all(rows.map(async m=>{const rel=shares.filter(s=>s.memory_id===m.id),names=rel.map(s=>S.friends.find(n=>S.connIds[n]===s.connection_id)).filter(Boolean),ownerName=S.friends.find(n=>S.friendIds[n]===m.owner_id)||'Friend',note=noteMap[m.id];let src='';if(m.storage_path)try{src=await signedAvatar(m.storage_path)}catch{}const rep={};for(const r of replies.filter(r=>r.memory_id===m.id)){const n=m.owner_id===me?(S.friends.find(x=>S.friendIds[x]===r.thread_user_id)||'Friend'):ownerName;(rep[n]??=[]).push({id:r.id,me:r.author_id===me,x:r.body,at:new Date(r.created_at).getTime()})}return{i:m.id,at:new Date(m.taken_at||m.created_at).getTime(),x:m.kind==='note'?note?.body||m.caption:m.caption,caption:m.caption,noteTitle:note?.title||'',note:m.kind==='note',src,storagePath:m.storage_path,kind:m.kind,ownerId:m.owner_id,from:m.owner_id===me?'':ownerName,with:names,rep,fav:favSet.has(m.id),mood:m.mood||'',reactions:reactionMap[m.id]||[],myReaction:(reactionMap[m.id]||[]).find(r=>r.userId===me)?.emoji||'',size:m.size_bytes}}));
+ S.albums=albums;S.notifications=notifications;S.chats={};S.unread={};if(connIds.length){const [messages,settings]=await Promise.all([rest('messages',`?select=id,connection_id,sender_id,kind,body,storage_path,quote_id,created_at,edited_at,deleted_at,message_reactions(user_id,emoji),message_stars(user_id)&connection_id=in.(${connIds.join(',')})&order=created_at.asc`),rest('chat_settings',`?select=user_id,connection_id,wallpaper,muted,hide_previews&user_id=eq.${me}&connection_id=in.(${connIds.join(',')})`)]);for(const st of settings){const n=S.friends.find(x=>S.connIds[x]===st.connection_id);if(n)S.wall[n]=st.wallpaper||''}for(const row of messages){const otherId=connToFriend[row.connection_id],n=S.friends.find(x=>S.friendIds[x]===otherId);if(!n)continue;let src='';if(row.storage_path)try{src=await signedAvatar(row.storage_path)}catch{}const quote=messages.find(x=>x.id===row.quote_id);(S.chats[n]??=[]).push({i:row.id,me:row.sender_id===me,senderId:row.sender_id,connectionId:row.connection_id,x:row.deleted_at?'Message removed':row.kind==='text'?row.body:row.body,src,storagePath:row.storage_path,kind:row.kind,audio:row.kind==='audio'?src:'',at:new Date(row.created_at).getTime(),re:quote?.id,quoteText:quote?.body,ed:!!row.edited_at,deletedAt:row.deleted_at,r:row.message_reactions?.[0]?.emoji||'',react:row.message_reactions?.[0]?.emoji||'',star:!!row.message_stars?.some(s=>s.user_id===me)})}const hidden=await rest('message_hidden',`?select=message_id&user_id=eq.${me}`);const hiddenIds=new Set(hidden.map(h=>h.message_id));for(const n of S.friends)S.chats[n]=(S.chats[n]||[]).filter(m=>!hiddenIds.has(m.i));const incoming=S.notifications.filter(n=>n.type==='message'&&!n.read_at);for(const no of incoming){const m=messages.find(x=>x.id===no.entity_id);if(!m)continue;const friend=S.friends.find(n=>S.connIds[n]===connToFriend[m.connection_id]);if(friend)S.unread[friend]=(S.unread[friend]||0)+1}}
 }
-const confirmBox = (message, ok = "OK", danger = false) => ask({message, ok, danger});
+async function loadChatMeta(){if(!session)return;const me=currentUserId(),ids=Object.values(S.chats).flat().map(m=>m.i),connections=Object.values(S.connIds),friendIds=Object.values(S.friendIds);if(ids.length){const reads=await rest('message_reads',`?select=message_id,user_id&message_id=in.(${ids.join(',')})`);const byMessage=Object.fromEntries(reads.map(r=>[r.message_id,r.user_id]));for(const list of Object.values(S.chats))for(const m of list)if(m.me)m.seen=byMessage[m.i]===S.friendIds[S.friends.find(n=>S.connIds[n]===m.connectionId)]}if(connections.length){const [presence,prefs]=await Promise.all([rest('chat_presence',`?select=user_id,connection_id,typing,online,updated_at&connection_id=in.(${connections.join(',')})`),rest('profiles',`?select=id,typing_seen,show_online&id=in.(${friendIds.join(',')})`)]);const pref=Object.fromEntries(prefs.map(x=>[x.id,x.typing_seen]));const onlinePref=Object.fromEntries(prefs.map(x=>[x.id,x.show_online]));for(const n of S.friends){const p=presence.find(x=>x.connection_id===S.connIds[n]&&x.user_id===S.friendIds[n]);typing[n]=!!(pref[S.friendIds[n]]!==false&&p?.typing&&Date.now()-new Date(p.updated_at).getTime()<15000);onlineNow[n]=!!(onlinePref[S.friendIds[n]]&&p?.online&&Date.now()-new Date(p.updated_at).getTime()<25000)}}}
+let presenceWriteAt=0;async function setPresence(name,isTyping,leaving=false){const connection_id=S.connIds[name];if(!session||!connection_id)return;const nowAt=Date.now();if(isTyping&&nowAt-presenceWriteAt<1200)return;presenceWriteAt=nowAt;try{await rest('chat_presence','',{method:'POST',body:{user_id:currentUserId(),connection_id,typing:leaving?false:isTyping,online:leaving?false:!!S.online,updated_at:new Date().toISOString()},headers:{Prefer:'resolution=merge-duplicates,return=minimal'}})}catch{}}
+const media=m=>m.kind==='video'&&m.src?`<video src="${esc(m.src)}" controls playsinline preload="metadata" aria-label="${esc(m.x||'Video memory')}"></video>`:m.src?`<img src="${esc(m.src)}" alt="${esc(m.x||'Photo')}">`:ART[m.art]?ART[m.art]():'<div class="muted"></div>';
 
-/* ============ modal stack (the phone's Back button closes the top one) ============ */
-const modals = []; let ignorePops = 0, backTimer = null;
-const sentinelOn = () => { clearTimeout(backTimer); if (!(history.state && history.state.modal)) { try { history.pushState({modal:1}, ""); } catch {} } };
-const sentinelOff = () => { clearTimeout(backTimer); backTimer = setTimeout(() => { if (!modals.length && history.state && history.state.modal) { ignorePops++; try { history.back(); } catch { ignorePops--; } } }, 80); };
-function modal(html, {onClose} = {}){
-  const m = document.createElement("div"); m.className = "modal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
-  m.innerHTML = `<div class="in">${html}</div>`; document.body.append(m);applyLocale(m);
-  const entry = {el:m, onClose, closed:false};
-  entry.close = fromPop => { if (entry.closed) return; entry.closed = true; modals.splice(modals.indexOf(entry), 1); m.remove(); try { onClose && onClose(); } catch {} if (modals.length) { if (fromPop) sentinelOn(); } else if (!fromPop) sentinelOff(); };
-  modals.push(entry); sentinelOn();
-  m.close = () => entry.close(false);
-  const f = $("button,input,textarea", m); if (f && !isPhone) f.focus();
-  return m;
-}
-window.addEventListener("popstate", () => { if (ignorePops > 0) { ignorePops--; return; } const top = modals[modals.length - 1]; if (top) top.close(true); });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && !$(".dlg") && !$(".lock")) { const top = modals[modals.length - 1]; if (top) top.close(false); } });
+/* ---------- screens ---------- */
+function nav(a){return `<nav aria-label="Main">${[['home','home','home'],['chats','chat','friends'],null,['albums','album','albums'],['profile','user','profile']].map(x=>x?`<button class="${a===x[0]?'on':''}" data-a="go" data-v="${x[0]}">${ic(x[1],21)}<span>${t(x[2])}</span></button>`:`<button class="plus" data-a="go" data-v="add" aria-label="${t('newMem')}">${ic('plus',28)}</button>`).join('')}</nav>`}
+function tile(m){const tag=m.from?`<span class="tag">${esc(t('from',m.from))}</span>`:m.with.length?`<span class="tag">${esc(t('shared',m.with.length))}</span>`:'';
+return `<button class="tile ${m.note?'note':''}" data-a="mem" data-v="${m.i}">${tag}${m.note?`<span class="tape"></span><span style="display:block;margin-top:14px">${esc(m.x)}</span>`:`<span class="fill">${media(m)}</span>${m.x?`<span class="cap">${m.mood||''} ${esc(m.x)}</span>`:''}`}</button>`}
+const SC={
+welcome(){return `<div class="scr" style="background:#2A1336;color:#fff">
+<div class="slides" id="slides">${[1,2,3].map(n=>`<section class="slide"><div style="position:relative;height:330px;flex:none;width:310px;margin:0 auto">
+${(n===1?['sunset','tent','chai']:n===2?['chai','kites','tent']:['mount','sunset','kites']).map((a,i)=>`<div class="pola" style="left:${[0,158,42][i]}px;top:${[8,40,196][i]}px;width:${[180,145,170][i]}px;rotate:${[-7,8,-2][i]}deg;animation-delay:${-i*2}s"><div style="height:${[140,125,112][i]}px;border-radius:4px;overflow:hidden">${ART[a]()}</div>memory</div>`).join('')}
+<div style="position:absolute;left:0;top:240px">${ring('You',48)}</div><div style="position:absolute;right:0;top:250px">${ring('Friend',48)}</div></div>
+<div style="font:700 1.05rem var(--head);color:#FF9EBB">memory</div><h1 style="line-height:1.3">${t('h'+n)}</h1></section>`).join('')}</div>
+<div style="padding:8px 26px 22px" class="col"><button class="btn wide" style="background:#fff;color:#2A1336" data-a="go" data-v="signup">${t('create')}</button><button class="btn wide" style="color:#fff;border:1px solid rgba(255,255,255,.3)" data-a="go" data-v="signin">${t('haveAcc')}</button>
+<div class="row" style="justify-content:space-between"><button class="btn" style="color:#fff" data-a="slide">${t('next')} →</button></div>
+<div style="font-size:11px;text-align:center;color:#D3BFDD">${ic('lock',12)} ${t('privLine')}</div></div></div>`},
+home(){const list=S.mems.filter(m=>filter==='all'||(filter==='photos'&&!m.note)||(filter==='notes'&&m.note)||(filter==='favs'&&m.fav)).sort((a,b)=>b.at-a.at);
+return `<div class="scr"><div class="scroll"><header class="hero col">
+<div class="row">${av('Me',46)}<div class="grow"><div style="font-size:.75rem;opacity:.8">${t(hi())}, ${esc(S.name)}</div><h1 style="font-size:1.45rem">memory</h1></div><button class="ib glass" data-a="notif" aria-label="${t('notif')}">${ic('bell')}${S.requests.length||Object.keys(S.unread).length||S.notifications.some(n=>!n.read_at)?'<span class="dot"></span>':''}</button></div>
+<div class="chips" style="gap:6px">${S.friends.map(n=>`<button class="story" data-a="story" data-v="${n}">${ring(n,50)}${n}</button>`).join('')}<button class="story" data-a="invite"><span class="ib" style="width:62px;height:62px;border:2px dashed #fff">${ic('plus')}</span>${t('invite').split(' ')[0]}</button></div></header>
+<div class="sheet col">
+<div class="row" style="justify-content:space-between"><h2>${t('day')}</h2></div>
+<div class="deck" id="deck">${deck()}</div>
+<div class="muted" style="text-align:center">${t('swipe')}</div>
+<div class="chips">${['all','photos','notes','favs'].map(f=>`<button class="chip" aria-pressed="${filter===f}" data-a="filter" data-v="${f}">${t(f)}</button>`).join('')}</div>
+${list.length?`<div class="grid">${list.map(tile).join('')}</div>`:`<div class="col" style="align-items:center;text-align:center;padding:30px"><div style="width:150px;height:110px;border-radius:20px;overflow:hidden">${ART.kites()}</div><p class="muted">${t('empty')}</p></div>`}
+</div></div>${nav('home')}</div>`},
+chats(){const fr=seg==='friends';
+return `<div class="scr"><div class="scroll"><header class="hero col"><div class="row"><h1 class="grow">${fr?t('friends'):t('chats')}</h1><button class="ib" style="background:#fff;color:#2A1336" data-a="go" data-v="addfriend" aria-label="${t('invite')}">${ic('invite')}</button></div>
+<div class="seg" role="tablist">${['chats','friends'].map(x=>`<button role="tab" aria-selected="${seg===x}" data-a="seg" data-v="${x}">${t(x)}${x==='friends'&&S.requests.length?'<span class="dot"></span>':''}</button>`).join('')}</div>
+${fr?'':`<input id="q" class="field" style="border:0;color:var(--text)" placeholder="${t('search')}" aria-label="${t('search')}" value="${esc(q)}">`}</header>
+<div class="sheet col">${fr?friendsBody():`<div id="rows">${chatRows()}</div><div class="muted center">${ic('lock',15)} ${t('only2')}</div>`}</div></div>${nav('chats')}</div>`},
+chat(){const n=R.n,list=S.chats[n]||[],w=S.wall[n]||'';
+return `<div class="scr" style="${w?`background:linear-gradient(${w}33,${w}11),var(--page)`:''}">
+<header class="row" style="padding:12px;background:var(--card);border-radius:0 0 26px 26px;box-shadow:0 8px 22px rgba(60,20,70,.12);z-index:2"><button class="ib" data-a="go" data-v="chats" aria-label="Back">${ic('back')}</button>${av(n,44)}<div class="grow"><h2>${n}</h2><div id="typ" style="font-size:.72rem;font-weight:600;color:var(--primary)">${typing[n]?t('typing'):onlineNow[n]?'Online':''}</div></div><button class="btn pri" data-a="space" data-v="${n}">${ic('heart',17)}${t('space')}</button></header>
+<div class="msgs" id="msgs">${list.map((m,i)=>`${i===0||new Date(m.at).toDateString()!==new Date(list[i-1].at).toDateString()?`<div class="muted center" style="padding:12px 0 4px;font-size:.75rem">${dayLabel(m.at)}</div>`:``}${bubble(n,m)}`).join('')}${typing[n]?`<div class="m them dots" aria-label="${t('typing')}"><i></i><i></i><i></i></div>`:''}</div>
+${replyTo||editing?`<div class="row soft" style="margin:0 14px 6px;border-radius:16px;padding:4px 4px 4px 14px;background:var(--bubble)"><div class="grow one muted">${editing?t('edit'):t('reply')}: ${esc(preview(editing||replyTo))}</div><button class="ib" data-a="noreply" aria-label="${t('cancel')}">${ic('close',18)}</button></div>`:''}
+<div class="composer"><button class="ib soft" data-a="img" data-v="chat" aria-label="${t('photo')}">${ic('image')}</button><textarea id="box" rows="1" placeholder="${t('msg')} ${n}" aria-label="${t('msg')}">${esc(draft[n]||'')}</textarea><button class="ib" data-a="voice" aria-label="Voice note">${ic('mic')}</button><button class="ib pri" data-a="send" aria-label="Send">${ic('send')}</button></div></div>`},
+add(){const names=S.friends,k=names.filter(n=>add.with[n]).length;
+return `<div class="scr"><div class="scroll"><div style="position:relative;height:250px">${add.type==='note'?`<div class="note fill" style="padding:90px 30px;font-size:1.1rem"><span class="tape" style="top:56px"></span>${esc(add.x)||t('caption')}</div>`:`<div class="fill">${add.src?(add.kind==='video'?`<video src="${esc(add.src)}" controls playsinline></video>`:`<img src="${esc(add.src)}" alt="">`):ART[add.art||'kites']()}</div>`}
+<button class="ib" style="position:absolute;left:14px;top:14px;background:#fff;color:#2A1336" data-a="go" data-v="home" aria-label="${t('close')}">${ic('close')}</button></div>
+<div class="sheet col" style="padding-bottom:30px"><h1 style="font-size:1.35rem">${t('newMem')}</h1>
+<div class="row">${['photo','note'].map(x=>`<button class="chip" style="flex:1" aria-pressed="${add.type===x}" data-a="type" data-v="${x}">${t(x)}</button>`).join('')}</div>
+${add.type==='photo'?`<button class="btn soft wide" data-a="img" data-v="add">${ic('image',19)}${t('choose')}</button>`:''}
+<input id="cap" class="field" maxlength="200" placeholder="${t('caption')}" aria-label="${t('caption')}" value="${esc(add.x)}">
+<div class="chips">${['😊','🥰','😌','🤩','🥺'].map(e=>`<button class="chip" aria-label="Mood ${e}" aria-pressed="${add.mood===e}" data-a="mood" data-v="${e}">${e}</button>`).join('')}</div>
+<div class="row"><h2 class="grow">${t('who')}</h2><button class="btn" style="color:var(--primary)" data-a="selall">${t('selAll')}</button></div>
+<div class="chips">${names.map(n=>`<button class="pick" role="switch" aria-checked="${!!add.with[n]}" data-a="pick" data-v="${n}">${av(n,50)}${n}<span class="ck">${ic('check',13)}</span></button>`).join('')}</div>
+<div class="muted" style="text-align:center">${ic('lock',14)} ${k?t('shared',k):t('only')}</div>
+<button class="btn pri wide" data-a="savemem">${k?t('saveShare',k):t('saveMe')}</button></div></div></div>`},
+albums(){return `<div class="scr"><div class="scroll"><header class="hero row"><h1 class="grow">${t('albums')}</h1><button class="ib glass" data-a="newalbum" aria-label="New album">${ic('plus')}</button></header><div class="sheet"><h2>Albums</h2><div class="grid">${S.albums.map(a=>{const ids=(a.album_members||[]).map(x=>x.memory_id),m=S.mems.find(x=>x.i===a.cover_memory_id)||S.mems.find(x=>ids.includes(x.i));return `<button class="card" style="padding:8px 8px 12px;text-align:left" data-a="openalbum" data-v="${a.id}"><div style="position:relative;aspect-ratio:1;border-radius:18px;overflow:hidden"><div class="fill">${m?media(m):ART.kites()}</div></div><div class="row" style="padding-top:10px"><span class="grow"><b>${esc(a.name)}</b><span class="muted">${ids.length} memories</span></span></div></button>`}).join('')||'<p class="muted">No albums yet.</p>'}</div><div class="row" style="justify-content:space-between;margin-top:18px"><h2>${t('gallery')}</h2></div><div class="grid">${S.friends.map(n=>{const l=shared(n).filter(m=>!m.note);return `<button class="card" style="padding:8px 8px 12px;text-align:left" data-a="space" data-v="${n}"><div style="position:relative;aspect-ratio:1;border-radius:18px;overflow:hidden"><div class="fill">${l[0]?media(l[0]):ART.kites()}</div></div><div class="row" style="padding-top:10px">${av(n,30)}<div><b style="font-size:.85rem">${n}</b><div class="muted">${shared(n).length} · ${t('gallery')}</div></div></div></button>`}).join('')}</div></div></div>${nav('albums')}</div>`},
+space(){const n=R.n,all=shared(n),l=all.filter(m=>spaceTab==='all'||(spaceTab==='them'&&m.from===n)||(spaceTab==='me'&&m.from!==n)),st=(S.chats[n]||[]).filter(m=>m.star);
+return `<div class="scr"><div class="scroll"><header class="hero col" style="align-items:center"><div class="row" style="width:100%"><button class="ib glass" data-a="go" data-v="chats" aria-label="Back">${ic('back')}</button><div class="grow"></div></div>${ring(n,84)}<h1>${n}</h1><div style="font-size:.8rem;opacity:.85">${t('friendsSince',new Date(S.since[n]||now()).toLocaleDateString(S.lang,{month:'short',year:'numeric'}))}</div>
+<div class="row" style="width:100%"><button class="btn pri grow" data-a="open" data-v="${n}">${ic('chat',18)}${t('msg')}</button><button class="btn grow" style="background:#fff;color:#2A1336" data-a="shareto" data-v="${n}">${ic('plus',18)}${t('shareSomething')}</button></div></header>
+<div class="sheet col" style="padding-bottom:30px"><div class="chips">${[['all',t('all')],['them',t('fromThem')],['me',t('fromMe')]].map(([k,l2])=>`<button class="chip" aria-pressed="${spaceTab===k}" data-a="stab" data-v="${k}">${l2}</button>`).join('')}</div>
+${l.length?`<div class="grid">${l.map(tile).join('')}</div>`:`<p class="muted">${t('empty')}</p>`}
+<h2>${t('starred')}</h2>${st.length?st.map(m=>`<div class="card" style="padding:14px">${esc(preview(m))}</div>`).join(''):'<p class="muted">—</p>'}
+<h2>${t('wall')}</h2><div class="row">${['','#FF6F91','#4C9BE8','#3FA66B','#E58A2E','#8B6CE0'].map(c=>`<button class="sw" aria-label="Wallpaper ${c||'default'}" aria-pressed="${(S.wall[n]||'')===c}" style="background:${c||'var(--bubble)'}" data-a="wall" data-v="${c}"></button>`).join('')}</div>
+<button class="btn soft wide" data-a="remove" data-v="${n}">${ic('logout',18)}${t('removeFriend')}</button>
+<button class="btn soft wide" style="color:#C02942" data-a="block" data-v="${n}">${ic('trash',18)}${t('block')}</button></div></div></div>`},
+profile(){const used=Math.ceil(S.mems.filter(m=>m.ownerId===currentUserId()).reduce((sum,m)=>sum+(m.size||0),0)/1048576),cap=1024,pct=Math.min(100,Math.round(used/cap*100)),tg=(v,a,l)=>`<button class="tgl" role="switch" aria-checked="${v}" aria-label="${esc(l)}" data-a="${a}"><i></i></button>`,li=(ico,ti,su,right,a)=>`<${a?'button data-a="'+a+'"':'div'} class="li">${`<span class="tile2">${ic(ico,20)}</span>`}<span class="grow col" style="gap:1px;text-align:left"><b>${ti}</b>${su?`<span class="muted">${su}</span>`:''}</span>${right||''}</${a?'button':'div'}>`;
+return `<div class="scr"><div class="scroll"><header class="hero" style="padding-bottom:50px"><div class="row"><h1 class="grow">${t('profile')}</h1><button class="ib glass" data-a="notif" aria-label="${t('notif')}">${ic('bell')}</button></div>
+<div class="row" style="gap:16px;margin-top:14px;align-items:center"><button class="pav" data-a="photo" aria-label="${t('changePhoto')}"><span class="pring">${av('Me',92)}</span><span class="cam">${ic('camera',17)}</span></button><div class="col" style="gap:5px;min-width:0"><h2 class="one" style="font-size:1.3rem">${esc(S.name)}</h2><span class="one" style="opacity:.8;font-size:.8rem">${esc(S.email)}</span><span class="lockpill">${ic('lock',13)} ${t('onlyFriendsPhoto')}</span></div></div></header>
+<div class="sheet col">
+<div class="card list"><div class="li"><span class="tile2">${ic('user',20)}</span><span class="grow"><label class="muted" for="nm" style="display:block">${t('name')}</label><input id="nm" class="bare" maxlength="24" value="${esc(S.name)}"></span></div>
+${li('shield',t('appLock'),S.pin?t('on'):t('off'),tg(!!S.pin,'pinsw',t('appLock')))}${S.pin?`<button class="li" data-a="lock"><span class="tile2">${ic('lock',20)}</span><b class="grow" style="text-align:left">${t('lockNow')}</b></button>`:''}
+${li('lock',t('hide'),'',tg(S.hide,'hide',t('hide')))}</div>
+<div class="card list">${li('user',t('online'),t('onlineSub'),tg(S.online,'onl',t('online')))}${li('chat',t('typingSeen'),t('typingSub'),tg(S.typingOn,'typsw',t('typingSeen')))}${li('info','Reduce motion','Use fewer animations',tg(S.reducedMotion,'motion','Reduce motion'))}${li('bell',t('alertsT'),t('alertsSub'),ic('back',18).replace('<svg','<svg style="rotate:180deg"'),'alerts')}</div>
+<div class="card" style="padding:14px 16px"><div class="row"><span class="tile2">${ic('cloud',20)}</span><span class="grow col" style="gap:1px"><b>${t('storage')}</b><span class="muted">${t('storageUsed').replace('{a}',used).replace('{b}',1)}</span></span></div><div class="meter" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div>
+<div class="card list">${li('cloud','Backup and restore','Download your memories or restore a ZIP backup','','backup')}</div><h2>${t('theme')}</h2><div class="chips">${Object.entries(TH).map(([k,v])=>`<button class="col" style="align-items:center;gap:4px;font-size:.68rem;min-width:58px;flex:none;padding:0 6px" data-a="theme" data-v="${k}"><span class="sw" aria-pressed="${S.theme===k}" style="background:linear-gradient(135deg,${v[4]},${v[5]});display:block"></span>${k}</button>`).join('')}</div>
+<h2>${t('size')}</h2><div class="row">${[16,18,20,24].map(s=>`<button class="chip" style="flex:1;font-size:${s}px" aria-pressed="${S.size===s}" data-a="size" data-v="${s}">A</button>`).join('')}</div>
+<div class="card list">${li('info',t('privacyT'),'',ic('back',18).replace('<svg','<svg style="rotate:180deg"'),'privacy')}${li('home','Install MEMORY','Add to your Home Screen',ic('back',18).replace('<svg','<svg style="rotate:180deg"'),'install')}${li('home',t('intro'),'','','intro')}${li('logout',t('signOut'),'','','signout')}<button class="li" data-a="delacct" style="color:#C02942"><span class="tile2" style="background:#FFE3EA;color:#C02942">${ic('trash',20)}</span><b class="grow" style="text-align:left">${t('delAcct')}</b></button></div>
+<span class="muted" style="text-align:center;font-size:.75rem">Your memories and chats stay private to your account.</span></div></div>${nav('profile')}</div>`},
+lock(){return `<div class="scr" style="background:var(--hero);color:#fff;align-items:center;justify-content:center;gap:22px">${ic('lock',40)}<h2>${t(R.setting?'setPin':'enterPin')}</h2><div class="row" aria-label="${pinbuf.length} of 4">${[0,1,2,3].map(i=>`<span style="width:16px;height:16px;border-radius:50%;border:2px solid #fff;background:${i<pinbuf.length?'#fff':'transparent'}"></span>`).join('')}</div>
+<div style="display:grid;grid-template-columns:repeat(3,72px);gap:14px">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>k===''?'<span></span>':`<button class="ib glass" style="width:72px;height:72px;font-size:1.3rem" data-a="key" data-v="${k}">${k}</button>`).join('')}</div>
+${R.setting?`<button class="btn" data-a="go" data-v="profile">${t('cancel')}</button>`:'<div style="font-size:11px;opacity:.7">Your app PIN is saved on this device.</div>'}</div>`}};
+/* ---------- screens added for friends, sign-in, profile photo ---------- */
+const rel=ts=>{const d=Math.max(0,Math.floor((now()-ts)/864e5)),f=new Intl.RelativeTimeFormat(S.lang,{numeric:'auto'});return d<7?f.format(-d,'day'):d<60?f.format(-Math.floor(d/7),'week'):d<700?f.format(-Math.floor(d/30),'month'):f.format(-Math.floor(d/365),'year')};
+const maskc=c=>c.slice(0,4)+'-…-'+c.slice(-4);
+const back=(v)=>`<button class="ib glass" data-a="go" data-v="${v}" aria-label="Back">${ic('back')}</button>`;
+const emptyBox=(art,title,sub,btn)=>`<div class="col" style="align-items:center;text-align:center;padding:26px 10px;gap:10px"><div style="width:150px;height:110px;border-radius:22px;overflow:hidden">${ART[art]()}</div><h2>${title}</h2><p class="muted" style="margin:0">${sub}</p>${btn||''}</div>`;
+function friendsBody(){
+const reqs=S.requests.map(r=>`<div class="req">${ring(r.n,46)}<span class="grow col" style="gap:2px;min-width:0"><b style="font:600 .92rem var(--head)">${esc(t('wantsN',r.n))}</b><span class="muted">${t('usedCode')}</span></span><button class="btn pri" style="min-height:40px;padding:6px 16px" data-a="review" data-v="${r.n}">${t('review')}</button></div>`).join('');
+const rows=S.friends.slice().sort((a,b)=>(S.since[b]||0)-(S.since[a]||0)).map(n=>{const c=shared(n).length;return `<button class="frow" data-a="space" data-v="${n}">${ring(n,50)}<span class="grow col" style="gap:2px;min-width:0"><b style="font:600 .98rem var(--head)">${n}</b><span class="muted one">${t('connectedAgo',rel(S.since[n]||now()))}</span></span><span class="pill">${c?t('nShared',c):t('nothingYet')}</span></button>`}).join('');
+return `${reqs}${S.friends.length?`<div class="label">${t('nFriends',S.friends.length)}</div>${rows}`:emptyBox('kites',t('noFriends'),t('noFriendsSub'),`<button class="btn pri" data-a="go" data-v="addfriend">${ic('invite',18)}${t('invite')}</button>`)}<div class="muted center">${ic('lock',15)} ${t('nobodySees')}</div>`}
+const shareLink=c=>location.origin==='null'||location.protocol==='file:'?'https://your-memory-site.example/#join='+c:location.origin+location.pathname+'#join='+c;
+function codeCard(c){return `<div class="codecard"><span class="tape" style="top:-8px;left:64px;margin:0"></span><div style="text-align:center;font-size:.8rem;color:#F0DDF5">${t('code')}</div><div class="codebig">${c}</div><div class="row" style="gap:8px"><button class="cbtn" data-a="sharecode">${ic('share',18)}${t('shareBtn')}</button><button class="cbtn" data-a="copycode">${ic('copy',18)}${t('copy')}</button><button class="cbtn" data-a="qr">${ic('qr',18)}QR</button></div></div>`}
+Object.assign(SC,{
+addfriend(){const c=S.codes[0];
+return `<div class="scr"><div class="scroll"><header class="hero row">${back('chats')}<h1 class="grow" style="font-size:1.5rem">${t('invite')}</h1></header>
+<div class="sheet col" style="padding-bottom:110px">${c?codeCard(c.c):`<button class="btn pri wide" data-a="newcode">${t('makeCode')}</button>`}
+<div class="card li" style="padding:14px 16px"><span class="grow col" style="gap:1px"><b>${t('ask')}</b><span class="muted">${t('askSub')}</span></span><button class="tgl" role="switch" aria-checked="${S.ask}" aria-label="${t('ask')}" data-a="ask"><i></i></button></div>
+<div class="warn"><b>${t('careful')}</b> ${t('warn')}</div>
+<div class="row" style="justify-content:space-between"><h2>${t('waiting')}</h2><span class="muted">${t('nOpen',S.codes.length)}</span></div>
+${S.codes.length?`<div class="card list">${S.codes.map((x,i)=>`<div class="li"><span class="tile2">${ic('share',20)}</span><span class="grow col" style="gap:1px"><b>${maskc(x.c)}</b><span class="muted">${t('madeAgo',rel(x.at))}</span></span><button class="mini" data-a="cancelcode" data-v="${i}">${t('cancel')}</button></div>`).join('')}</div>`:`<p class="muted">—</p>`}
+<button class="btn wide" style="border:2px solid var(--bubble);background:var(--card);color:var(--primary)" data-a="newcode">${t('makeCode')}</button>
+<h2>${t('haveCode')}</h2><div class="card col" style="padding:14px"><input id="join" class="field" placeholder="${t('codePh')}" aria-label="${t('haveCode')}" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="20" style="text-transform:uppercase;letter-spacing:1px"><div id="joinerr" class="err" role="alert"></div><button class="btn pri wide" data-a="join">${t('connect')}</button></div></div></div>${nav('chats')}</div>`},
+signup(){return `<div class="scr" style="background:var(--hero);color:#fff"><div class="scroll"><div class="col" style="padding:20px 22px 34px;gap:14px">${back('welcome')}<div style="font:700 1.05rem var(--head);color:#FF9EBB">memory</div><h1 style="line-height:1.25">${t('createTitle')}</h1>
+${pendingJoin?`<div class="notice">${ic('invite',18)} ${t('joinAfter')}</div>`:''}
+<input id="su-n" class="field dk" placeholder="${t('suName')}" aria-label="${t('suName')}" autocomplete="name" maxlength="24" value="${esc(auth.n||'')}"><div class="err lt" id="e-n" role="alert"></div>
+<input id="su-e" class="field dk" type="email" inputmode="email" placeholder="${t('suEmail')}" aria-label="${t('suEmail')}" autocomplete="email" value="${esc(auth.e||'')}"><div class="err lt" id="e-e" role="alert"></div>
+<div class="pw"><input id="su-p" class="field dk" type="${auth.show?'text':'password'}" placeholder="${t('suPass')}" aria-label="${t('suPass')}" autocomplete="new-password"><button data-a="pwshow">${auth.show?t('hideP'):t('show')}</button></div><div class="err lt" id="e-p" role="alert"></div>
+<button class="btn wide" style="background:#fff;color:#2A1336" data-a="signupgo">${t('createGo')}</button><button class="btn" style="color:#FFB7C9" data-a="go" data-v="signin">${t('haveAccLink')}</button>
+<div class="muted2">${ic('lock',13)} ${t('emailOnly')}</div></div></div></div>`},
+signin(){const rem=!auth.other;
+return `<div class="scr" style="background:var(--hero);color:#fff"><div class="scroll"><div class="col" style="padding:40px 22px 30px;gap:14px;align-items:center;text-align:center;min-height:100%">
+${rem?ring('Me',100):`<div style="font:700 1.4rem var(--head);color:#FF9EBB">memory</div>`}<h1>${t('welcomeBack')}</h1>
+${rem?`<div style="opacity:.85">${esc(S.email)} · <button style="color:#FFB7C9;font-weight:600" data-a="notyou">${t('notYou')}</button></div>`:`<input id="si-e" class="field dk" type="email" inputmode="email" placeholder="${t('suEmail')}" aria-label="${t('suEmail')}" autocomplete="email" style="width:100%">`}
+<div class="pw" style="width:100%"><input id="si-p" class="field" type="${auth.show?'text':'password'}" placeholder="${t('password')}" aria-label="${t('password')}" autocomplete="current-password" style="color:#2B1B2E"><button data-a="pwshow" style="color:#B02E66">${auth.show?t('hideP'):t('show')}</button></div><div class="err lt" id="e-s" role="alert" style="width:100%;text-align:left"></div>
+<button class="btn wide" style="background:#fff;color:#2A1336" data-a="signingo">${t('signIn')}</button><button class="btn wide" style="background:#fff;color:#2B1B2E;border:1px solid rgba(255,255,255,.42)" data-a="googleauth"><span aria-hidden="true" style="font:bold 18px Arial;color:#4285F4;margin-right:10px">G</span>${t('googleSignIn')}</button><button style="color:#FFB7C9;font-weight:600;min-height:44px" data-a="forgot">${t('forgot')}</button>
+<div class="grow"></div><div class="hint">${ic('lock',16)}<span style="text-align:left">${t('cantConnect')} <button style="font-weight:700;color:#fff;text-decoration:underline" data-a="testconn">${t('testConn')}</button> ${t('testConnSub')}</span></div>
+<button class="btn" style="color:#FFB7C9" data-a="go" data-v="signup">${t('createGo')}</button></div></div></div>`},
+states(){const row=(h,x)=>`<h2 style="margin-top:6px">${h}</h2>${x}`;
+return `<div class="scr"><div class="scroll"><header class="hero row">${back('home')}<h1 class="grow" style="font-size:1.4rem">UI states</h1></header><div class="sheet col" style="padding-bottom:40px">
+<p class="muted">Every empty, error and loading state, for developers. Open this page with #states in the address.</p>
+${row('Offline banner','<div class="banner" style="position:static">'+ic('cloud',16)+' '+t('offlineB')+'</div>')}
+${row('Cannot connect (sign-in)','<div class="hint" style="background:var(--bubble);color:var(--text)">'+ic('lock',16)+'<span>'+t('cantConnect')+' <b>'+t('testConn')+'</b> '+t('testConnSub')+'</span></div>')}
+${row('Wrong code','<div class="err">'+t('badCode')+'</div>')}
+${row('Too many wrong tries','<div class="err">'+t('tooMany')+'</div>')}
+${row('Loading','<div class="card col" style="padding:14px">'+[1,2,3].map(()=>'<div class="row"><span class="skel" style="width:48px;height:48px;border-radius:50%"></span><span class="grow col" style="gap:6px"><span class="skel" style="height:14px;width:55%"></span><span class="skel" style="height:11px;width:80%"></span></span></div>').join('')+'</div>')}
+${row('No friends yet',emptyBox('kites',t('noFriends'),t('noFriendsSub'),''))}
+${row('No chats yet',emptyBox('chai',t('noChats'),t('noChatsSub'),''))}
+${row('Nothing shared yet',emptyBox('mount',t('empty'),'',''))}
+${row('Alerts blocked in the phone','<div class="warn">'+t('alertsBlocked')+'</div>')}
+${row('Photo errors','<div class="toast" style="position:static;margin-bottom:8px"><span class="grow">'+t('photoBad')+'</span></div><div class="toast" style="position:static"><span class="grow">'+t('photoBig')+'</span></div>')}
+</div></div></div>`}});
+let invitePreviewName='Friend';
+async function joinPreview(c){pendingJoin=String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/(.{4})(?=.)/g,'$1-');if(!session){auth.n=auth.n||'';go('signup');return}try{invitePreviewName=await rpc('preview_invitation',{p_code:pendingJoin});if(invitePreviewName==='__LOCKED__'||invitePreviewName==='__TOO_MANY_TRIES__')throw new SBError(429,'wrong_code_locked');if(invitePreviewName==='__INVALID_CODE__'||!invitePreviewName)throw new SBError(400,'invalid_code');sheet(`<div class="col" style="align-items:center;text-align:center;gap:10px">${ring(invitePreviewName,84)}<h2 style="font-size:1.2rem">${esc(t('joinWants',invitePreviewName))}</h2></div><div class="note2">${ic('lock',16)}<span>${t('joinSub')}</span></div><button class="btn pri wide" data-a="joindo" data-v="${pendingJoin}">${t('connect')}</button><button class="btn soft wide" data-a="close">${t('cancel')}</button>`)}catch(e){const msg=e.code==='wrong_code_locked'||String(e.message).includes('wrong_code_locked')?t('tooMany'):t('badCode');toast(msg)}}
+function reviewSheet(n){const r=S.requests.find(x=>x.n===n);if(!r)return shut();sheet(`<div class="col" style="align-items:center;text-align:center;gap:6px">${ring(n,84)}<h2 style="font-size:1.25rem;margin-top:6px">${esc(t('wantsN',n))}</h2></div><div class="note2">${ic('lock',16)}<span>${t('approveNote',n)}</span></div><button class="btn pri wide" data-a="approve" data-v="${n}">${ic('check',18)}${t('approve')}</button><div class="row"><button class="btn soft grow" data-a="declinereq" data-v="${n}">${t('decline')}</button><button class="btn soft grow" style="color:#C02942" data-a="blockreq" data-v="${n}">${t('blockB')}</button></div>`)}
+function connect(n){if(S.friends.includes(n))return;S.friends.push(n);S.chats[n]=[];S.since[n]=now();const r=S.requests.find(x=>x.n===n);S.requests=S.requests.filter(x=>x.n!==n);if(r)S.codes=S.codes.filter(x=>x.c!==r.c);save();shut();render();confetti();bigHeart();toast(t('connected',n))}
+/* ---------- profile photo ---------- */
+function photoSheet(){sheet(`<div class="row"><h2 class="grow">${t('yourPhoto')}</h2><button class="ib soft" data-a="close" aria-label="${t('close')}">${ic('close')}</button></div>
+<div id="crop" class="crop" role="img" aria-label="${t('cropHint')}">${ph.src?'<img id="cropimg" alt="" draggable="false">':av('Me',220)}</div><div class="muted" style="text-align:center">${t('cropHint')}</div>
+<div class="row" style="${ph.src?'':'visibility:hidden'}"><span style="opacity:.7">${ic('image',18)}</span><input id="zoom" type="range" min="1" max="3" step="0.01" value="${ph.zoom}" aria-label="${t('zoom')}" style="flex:1;accent-color:var(--primary)"><span style="opacity:.7">${ic('image',26)}</span></div>
+<div class="row"><button class="btn soft grow" data-a="cam">${ic('camera',18)}${t('takePhoto')}</button><button class="btn soft grow" data-a="choosep">${ic('image',18)}${t('choosePhoto')}</button></div>
+<button class="btn pri wide" data-a="savephoto" ${ph.dirty?'':'disabled'}>${ic('check',18)}${t('savePhoto')}</button>
+${S.avatar||ph.src?`<button class="btn wide" style="color:var(--primary)" data-a="rmphoto">${ic('trash',18)}${t('removePhoto')}</button>`:''}`);if(ph.src)loadCrop()}
+function loadCrop(){const im=new Image();im.onload=()=>{ph.img=im;ph.w=im.naturalWidth;ph.h=im.naturalHeight;ph.base=220/Math.min(ph.w,ph.h);if(ph.fresh){ph.ox=(220-ph.w*ph.base*ph.zoom)/2;ph.oy=(220-ph.h*ph.base*ph.zoom)/2;ph.fresh=false}const el=$('#cropimg');if(el){el.src=ph.src;placeCrop()}};im.onerror=()=>{toast(t('photoBad'));ph.src='';ph.dirty=false;photoSheet()};im.src=ph.src}
+function placeCrop(){const im=$('#cropimg');if(!im||!ph||!ph.w)return;const sc=ph.base*ph.zoom,W=ph.w*sc,H=ph.h*sc;ph.ox=Math.min(0,Math.max(220-W,ph.ox));ph.oy=Math.min(0,Math.max(220-H,ph.oy));im.style.cssText=`position:absolute;left:${ph.ox}px;top:${ph.oy}px;width:${W}px;height:${H}px;max-width:none;pointer-events:none;user-select:none`}
+function markDirty(){if(ph.dirty)return;ph.dirty=true;const b=$('[data-a=savephoto]');if(b)b.disabled=false}
+function pickedAvatar(e){const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>25e6)return toast(t('photoBig'));if(f.type&&!/^image\//.test(f.type))return toast(t('photoBad'));ph={src:URL.createObjectURL(f),zoom:1,ox:0,oy:0,dirty:true,fresh:true};photoSheet()}
+let cdrag=null;
+document.addEventListener('pointerdown',e=>{const c=e.target.closest('#crop');if(c&&ph&&ph.w)cdrag={x:e.clientX,y:e.clientY}});
+document.addEventListener('pointermove',e=>{if(!cdrag||!ph)return;ph.ox+=e.clientX-cdrag.x;ph.oy+=e.clientY-cdrag.y;cdrag={x:e.clientX,y:e.clientY};markDirty();placeCrop()});
+document.addEventListener('pointerup',()=>{cdrag=null});document.addEventListener('pointercancel',()=>{cdrag=null});
+/* ---------- opening and network ---------- */
+function net(off){$('#net').innerHTML=off?`<div class="banner">${ic('cloud',16)} ${t('offlineB')}</div>`:''}
+addEventListener('offline',()=>net(true));addEventListener('online',()=>{net(false);flushChatQueue().catch(()=>{})});addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e});
+async function boot(){if(/^\d{4}$/.test(S.pin||'')){try{S.pin=await hashPin(S.pin);save()}catch{}}if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});if(/Instagram|FBAN|FBAV|WhatsApp/i.test(navigator.userAgent))setTimeout(()=>toast('Open this page in Safari to add MEMORY to your Home Screen.'),700);const m=/#join=([A-Za-z0-9-]+)/.exec(location.hash);pendingJoin=m?m[1].toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/(.{4})(?=.)/g,'$1-'):(localStorage.getItem('memory.pending.join')||'');if(pendingJoin)localStorage.setItem('memory.pending.join',pendingJoin);if(location.hash==='#states'){R={v:'states'};render();return}if(!navigator.onLine)net(true);try{await authExchangeCode()}catch(e){auth={other:true};R={v:'signin'};render();const out=$('#e-s');if(out)out.textContent=errText(e);return}if(session){await loadSignedIn();if(pendingJoin&&R.v==='home')await joinPreview(pendingJoin)}else{R={v:'welcome'};render()}}
 
-/* ============ local database (IndexedDB) with an in-memory fallback ============ */
-const DB = (() => {
-  let db = null, mem = {jobs:new Map(), notes:new Map(), kv:new Map(), files:new Map(), messages:new Map()}, ready = null, persistent = false;
-  const open = () => ready ||= new Promise(res => {
-    try {
-      const r = indexedDB.open("memory-local", 2);
-      r.onupgradeneeded = () => { for (const n of ["jobs", "notes", "kv", "files", "messages"]) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n, {keyPath:"id"}); };
-      r.onsuccess = () => { db = r.result; persistent = true; res(); };
-      r.onerror = r.onblocked = () => res();
-    } catch { res(); }
-  });
-  const tx = (s, mode, fn) => new Promise((res, rej) => { const t = db.transaction(s, mode), q = fn(t.objectStore(s)); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error); });
-  return {
-    get persistent(){ return persistent; },
-    async all(s){ await open(); return db ? (await tx(s, "readonly", o => o.getAll())) || [] : [...mem[s].values()]; },
-    async get(s, id){ await open(); return db ? await tx(s, "readonly", o => o.get(id)) : mem[s].get(id); },
-    async put(s, v){ await open(); if (db) await tx(s, "readwrite", o => o.put(v)); else mem[s].set(v.id, v); },
-    async del(s, id){ await open(); if (db) await tx(s, "readwrite", o => o.delete(id)); else mem[s].delete(id); },
-    async clear(s2){ await open(); for (const s of s2 ? [s2] : ["jobs", "notes", "kv", "files", "messages"]) { if (db) await tx(s, "readwrite", o => o.clear()); else mem[s].clear(); } },
-  };
-})();
+const hi=()=>{const h=new Date().getHours();return h<12?'morn':h<17?'aft':'eve'};
+let deckI=0;
+function deck(){const today=new Date(),l=S.mems.filter(m=>{const d=new Date(m.at);return d.getFullYear()<today.getFullYear()&&d.getMonth()===today.getMonth()&&d.getDate()===today.getDate()}).sort((a,b)=>b.at-a.at);if(!l.length)return `<div class="col" style="align-items:center;text-align:center;padding:14px"><div style="width:115px;height:84px;border-radius:18px;overflow:hidden">${ART.kites()}</div><span class="muted">Your throwbacks will show here when a memory returns on this date.</span></div>`;
+return [2,1,0].filter(k=>k<l.length).map(k=>{const m=l[(deckI+k)%l.length],who=m.from||m.with[0]||'Me',yrs=Math.floor((now()-m.at)/31536e6);
+return `<button class="pc p${k}" ${k?'tabindex="-1" aria-hidden="true"':'data-a="mem"'} data-v="${m.i}"><span class="art"><span class="fill">${media(m)}</span></span><span class="row">${av(who,34)}<span class="grow"><b class="one" style="display:block;font:600 .88rem var(--head)">${esc(m.x||t('photo'))}</b><span class="muted">${yrs>=2?t('ago'):time(m.at)}</span></span></span></button>`}).join('')}
+const shared=n=>S.mems.filter(m=>m.from===n||m.with.includes(n));
+const preview=m=>m.x||(m.audio?'🎤 Voice note':m.kind==='video'?'🎞 Video':m.art||m.src?'📷 '+t('photo'):'');
+function chatRows(){return S.friends.filter(n=>n.toLowerCase().includes(q.toLowerCase())||(S.chats[n]||[]).some(m=>(m.x||'').toLowerCase().includes(q.toLowerCase()))).sort((a,b)=>last(b)-last(a)).map(n=>{const l=S.chats[n]||[],m=l[l.length-1],u=S.unread[n];
+return `<button class="chatrow ${u?'unread':''}" data-a="open" data-v="${n}">${av(n,52)}<span class="grow col" style="gap:2px"><b style="font-family:var(--head);font-size:.95rem">${n}</b><span class="one muted">${!m?'':S.hide?t('newMsg'):(m.me?t('you')+': ':'')+esc(preview(m))}</span></span><span class="col" style="align-items:flex-end;gap:4px;font-size:11px" >${m?time(m.at):''}${u?`<span class="badge">${u}</span>`:''}</span></button>`}).join('')||`<p class="muted" style="text-align:center">${t('empty')}</p>`}
+const last=n=>{const l=S.chats[n]||[];return l.length?l[l.length-1].at:0};
+const time=a=>now()-a<864e5?new Date(a).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):new Date(a).toLocaleDateString([],{day:'numeric',month:'short'});
+const dayLabel=a=>{const d=new Date(a),today=new Date();if(d.toDateString()===today.toDateString())return 'Today';const y=new Date(today);y.setDate(y.getDate()-1);return d.toDateString()===y.toDateString()?'Yesterday':d.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric',year:d.getFullYear()===today.getFullYear()?undefined:'numeric'})};
+function bubble(n,m){const q=m.re&&(S.chats[n]||[]).find(x=>x.i===m.re);
+const body=m.audio?`<div class="row"><button class="ib pri" style="width:44px;height:44px" data-a="play" data-v="${m.i}" aria-label="Play">${ic('play',16,true)}</button><svg width="130" height="28" viewBox="0 0 130 28" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true">${[3,7,11,5,3,8,12,6,3,9,5,2,10,7,3,6,4,2].map((h,i)=>`<path d="M${4+i*7} ${14-h}v${2*h}"/>`).join('')}</svg></div>`:(m.art||m.src)?`${media(m).replace('<svg width="100%" height="100%"','<svg width="220" height="160"')}<button style="min-height:44px;width:100%;font-weight:600;font-size:.78rem" data-a="keep" data-v="${m.i}">♡ ${t('saveOur')}</button>`:'';
+return `<div class="m ${m.me?'me':'them'} ${m.r?'has':''} ${now()-m.at<900?'pop':''}" data-m="${m.i}" tabindex="0">${q?`<div class="quote">${esc(preview(q))}</div>`:''}${body}${m.x?`<div>${esc(m.x)}</div>`:''}<div class="meta">${m.star?'★ ':''}${m.ed?t('edit')+' · ':''}${time(m.at)}${m.me?(m.seen===false?' ✓':' ✓✓'):''}</div>${m.r?`<span class="react">${m.r}</span>`:''}</div>`}
 
-// Chat retry queue uses a stable client_id so a timeout after server acceptance cannot duplicate a message.
-async function queueChatMessage(connectionId, body){
-  const item={id:uuid(),kind:"message",client_id:uuid(),connection_id:connectionId,body,queued_at:new Date().toISOString()};
-  await DB.put("messages",item);return item;
-}
-async function flushChatQueue(){
-  if(!navigator.onLine||!session)return;
-  const queued=(await DB.all("messages")).sort((a,b)=>a.queued_at.localeCompare(b.queued_at));
-  for(const item of queued){try{if(item.kind==="reply")await rest("POST","replies","",{id:item.id,memory_id:item.memory_id,thread_user_id:item.thread_user_id,author_id:uid(),body:item.body},"return=minimal,resolution=ignore-duplicates");else await rest("POST","messages","",{client_id:item.client_id,connection_id:item.connection_id,sender_id:uid(),body:item.body},"return=minimal,resolution=ignore-duplicates");await DB.del("messages",item.id)}catch{break}}
-  if(queued.length)load(true).catch(()=>{});
-}
-window.addEventListener("online",flushChatQueue);
+/* ---------- celebrations ---------- */
+const calm=()=>!!S.reducedMotion||matchMedia('(prefers-reduced-motion: reduce)').matches;
+function add1(cls,style,txt){const e=document.createElement('span');e.className=cls;e.style.cssText=style||'';e.textContent=txt||'';document.querySelector('#phone').appendChild(e);setTimeout(()=>e.remove(),2300)}
+function confetti(){if(calm())return;const w=document.querySelector('#phone').clientWidth;for(let i=0;i<70;i++)add1('conf',`left:${Math.random()*w}px;background:${['#FF5F9E','#FFC46B','#8F7BFF','#46D4D9','#7BD88F'][i%5]};--dx:${Math.random()*120-60}px;--dy:${300+Math.random()*450}px;animation-delay:${Math.random()*.35}s`)}
+const bigHeart=()=>{if(!calm())add1('big','','❤️')};
 
-/* ============ Supabase client ============ */
-let session = null; try { session = JSON.parse(store.get("memory.session") || "null"); } catch {}
-let oauthCallbackError = "";
-function setSession(s){ session = s; store.set("memory.session", s ? JSON.stringify(s) : null); }
-class ApiError extends Error { constructor(status, msg, code){ super(msg); this.status = status; this.code = code; } }
-let refreshing = null;
-function toSession(j){ return {access_token:j.access_token, refresh_token:j.refresh_token, expires_at:Date.now() + j.expires_in * 1000, user:{id:j.user.id, email:j.user.email, created_at:j.user.created_at}}; }
-async function refreshIfNeeded(){
-  if (!session || session.expires_at - Date.now() > 60000) return;
-  refreshing ||= (async () => {
-    try {
-      let r; try { r = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {method:"POST", headers:{apikey:SUPABASE_KEY, "content-type":"application/json"}, body:JSON.stringify({refresh_token:session.refresh_token})}); }
-      catch { throw new ApiError(0, "No response from the MEMORY service. Check the project URL and browser or network restrictions, then try again."); }
-      if (r.status === 400 || r.status === 401) { setSession(null); throw new ApiError(401, "Please log in again"); }
-      if (!r.ok) throw new ApiError(r.status, "Could not refresh your login. Try again.");
-      setSession(toSession(await r.json()));
-    } finally { refreshing = null; }
-  })();
-  await refreshing;
-}
-async function call(method, path, {body, headers = {}, auth = true, raw = false, onProgress, signal} = {}){
-  if (auth) await refreshIfNeeded();
-  const h = {apikey:SUPABASE_KEY, ...headers};
-  if (auth && session) h.authorization = "Bearer " + session.access_token;
-  let payload = body;
-  if (body !== undefined && body !== null && !(body instanceof Blob) && !(body instanceof ArrayBuffer) && !(body instanceof Uint8Array)) { payload = JSON.stringify(body); h["content-type"] = "application/json"; }
-  const res = await new Promise((resolve, reject) => {
-    const x = new XMLHttpRequest(); x.open(method, SUPABASE_URL + path); x.responseType = "arraybuffer";
-    for (const k in h) x.setRequestHeader(k, h[k]);
-    if (onProgress) x.upload.onprogress = e => e.lengthComputable && onProgress(e.loaded / e.total);
-    x.onload = () => resolve({status:x.status, body:x.response, type:x.getResponseHeader("content-type") || "", length:+x.getResponseHeader("content-length") || null, range:x.getResponseHeader("content-range")});
-    x.onerror = () => reject(new ApiError(0, "No response from the MEMORY service. Check the project URL and browser or network restrictions, then try again."));
-    x.ontimeout = () => reject(new ApiError(0, "Timed out. Try again."));
-    x.timeout = 10 * 60 * 1000;
-    x.send(payload ?? null);
-  });
-  if (res.status >= 400) {
-    let msg = "Request failed (" + res.status + ")", code;
-    try { const j = JSON.parse(new TextDecoder().decode(res.body)); msg = j.msg || j.message || j.error_description || j.error || msg; code = j.code || j.error_code; } catch {}
-    if (res.status === 401 && auth) { setSession(null); }
-    throw new ApiError(res.status, msg, code);
-  }
-  if (raw) return res;
-  const text = new TextDecoder().decode(res.body);
-  return text ? JSON.parse(text) : null;
-}
-const rest = (m, table, q = "", body, prefer, headers = {}) => call(m, `/rest/v1/${table}${q}`, {body, headers:{...(prefer ? {prefer} : {}), ...headers}});
-const rpc = (fn, args = {}) => call("POST", `/rest/v1/rpc/${fn}`, {body: args});
-const removeFiles = paths => paths.length ? call("DELETE", `/storage/v1/object/${BUCKET}`, {body:{prefixes:paths}}) : Promise.resolve();
-const isNetwork = e => e instanceof ApiError && e.status === 0;
-const isRetryable = e => e instanceof ApiError && (e.status === 0 || e.status >= 500 || e.status === 408 || e.status === 429);
+/* ---------- render ---------- */
+const $=s=>document.querySelector(s),app=$('#app'),over=$('#over');
+let lastView='';
+function theme(){const v=TH[S.theme]||TH.Berry,r=document.documentElement.style;['page','card','text','muted','primary','end','on','bubble','hero'].forEach((k,i)=>r.setProperty('--'+k,v[i]));r.fontSize=S.size+'px';document.documentElement.lang=S.lang}
+function render(){theme();const key=R.v+(R.n||''),old=$('.scroll'),top=old&&key===lastView?old.scrollTop:0;
+app.innerHTML=SC[R.v]();const scr=$('.scr');if(key!==lastView&&scr)scr.classList.add('enter');lastView=key;
+const sc=$('.scroll');if(sc)sc.scrollTop=top;const ms=$('#msgs');if(ms)ms.scrollTop=ms.scrollHeight}
+function go(v,n){if(R.v==='chat'&&R.n&&!(v==='chat'&&n===R.n))setPresence(R.n,false,true);R={v,n};if(v==='chat'&&n)setPresence(n,false);O=null;over.innerHTML='';replyTo=editing=null;if(v==='chat'){delete S.unread[n];save()}render()}
+function sheet(html){over.innerHTML=`<div class="veil" data-a="veil"><div class="drawer col" role="dialog" aria-modal="true">${html}</div></div>`;const b=over.querySelector('button,input');if(b)b.focus({preventScroll:true})}
+const shut=()=>{over.innerHTML='';O=null;clearTimeout(stTimer)};
+let tstTimer;
+function toast(msg,undo){const el=document.getElementById('tst');clearTimeout(tstTimer);el.innerHTML=`<div class="toast"><span class="grow">${esc(msg)}</span>${undo?`<button class="btn" style="color:#FFB7C9" data-a="undo">${t('undo')}</button>`:''}</div>`;toast.u=undo;tstTimer=setTimeout(()=>el.innerHTML='',undo?6000:3000)}
+function burst(e,x,y){const p=$('#phone').getBoundingClientRect();for(let i=0;i<5;i++){const s=document.createElement('span');s.className='burst';s.textContent=e;s.style.left=(x-p.left-12+(i-2)*16)+'px';s.style.top=(y-p.top-20)+'px';s.style.animationDelay=i*60+'ms';$('#phone').appendChild(s);setTimeout(()=>s.remove(),1300)}}
 
-/* ============ app state ============ */
-const S = {tab:"home", filter:"all", moodFilter:"", memories:[], albums:[], notifs:[], backups:[], profile:null, partner:null, partnerProfile:null, connId:null, friends:[], activeConnection:null, friendTab:"chat", friendFilter:"all", messages:[], reactions:[], pendingMessages:[], invitations:[], invitation:null, inviteCode:null, shareTargets:[], selecting:false,selectedIds:[],loading:false, error:null, offline:false, search:"", chatSearch:"", chatPreviewKey:"", chatPreviewLoading:false, jobs:[], pendingNotes:[]};
-const urls = new Map();   // storage path -> blob url (photos)
-const signed = new Map(); // storage path -> {url, exp} (videos stream through signed links)
-const uid = () => session.user.id;
-function restoreChatRoute(){try{const route=JSON.parse(store.get("memory.chatRoute")||"null");if(route?.user===uid()&&route.connection){S.tab="shared";S.activeConnection=route.connection;S.friendTab="chat"}else store.set("memory.chatRoute",null)}catch{store.set("memory.chatRoute",null)}}
-const isMine = m => m.owner_id === uid();
-const isFav = m => (m.favourites || []).some(f => f.user_id === uid());
-const pinnedIds=()=>{try{return JSON.parse(store.get("memory.pins")||"[]")}catch{return[]}};
-const setPinnedIds=ids=>store.set("memory.pins",JSON.stringify([...new Set(ids)].slice(0,6)));
-const noteOf = m => Array.isArray(m.notes) ? m.notes[0] : m.notes;
+/* ---------- chat ---------- */
+function push(n,m){(S.chats[n]=S.chats[n]||[]).push(Object.assign({i:uid(),at:now()},m));save()}
+const ChatQueue=(()=>{let dbp;async function db(){return dbp||=new Promise((resolve,reject)=>{const req=indexedDB.open('memory-chat-queue',1);req.onupgradeneeded=()=>req.result.createObjectStore('outbox',{keyPath:'id'});req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}return{async all(){const d=await db();return new Promise((r,j)=>{const x=d.transaction('outbox','readonly').objectStore('outbox').getAll();x.onsuccess=()=>r(x.result||[]);x.onerror=()=>j(x.error)})},async put(v){const d=await db();return new Promise((r,j)=>{const x=d.transaction('outbox','readwrite').objectStore('outbox').put(v);x.onsuccess=()=>r();x.onerror=()=>j(x.error)})},async del(id){const d=await db();return new Promise((r,j)=>{const x=d.transaction('outbox','readwrite').objectStore('outbox').delete(id);x.onsuccess=()=>r();x.onerror=()=>j(x.error)})}}})();
+async function sendMsg(n,m,fromQueue=false){const connection_id=S.connIds[n];if(!connection_id)throw new Error('This chat is not connected. Refresh and try again.');const id=m.id||uid(),quote_id=m.quote_id||replyTo?.i||m.re||null;let kind=m.kind||'text',body=m.x||'',storage_path=null;if(body.length>2000)throw new Error('Messages can be up to 2,000 characters.');if(m.file){const ext=kind==='audio'?(m.file.type.includes('webm')?'webm':m.file.type.includes('mpeg')?'mp3':'m4a'):kind==='video'?(m.file.type==='video/quicktime'?'mov':'mp4'):'jpg';storage_path=`${currentUserId()}/${id}.${ext}`;const up=await sb(`/storage/v1/object/memories/${storage_path.split('/').map(encodeURIComponent).join('/')}`,{method:'POST',headers:{'content-type':m.file.type||(kind==='audio'?'audio/mp4':kind==='video'?'video/mp4':'image/jpeg'),'x-upsert':'true'},body:m.file,raw:true});if(!up.ok)throw new SBError(up.status,'Could not upload this message')}try{await rest('messages','?on_conflict=id',{method:'POST',body:{id,connection_id,sender_id:currentUserId(),kind,body,storage_path,quote_id},headers:{Prefer:'resolution=ignore-duplicates,return=minimal'}})}catch(e){if(storage_path)sb(`/storage/v1/object/memories/${storage_path.split('/').map(encodeURIComponent).join('/')}`,{method:'DELETE'}).catch(()=>{});throw e}const src=storage_path?await signedAvatar(storage_path):'',existing=(S.chats[n]||[]).find(x=>x.i===id),out={i:id,me:true,seen:false,senderId:currentUserId(),connectionId:connection_id,x:body,src,storagePath:storage_path,audio:kind==='audio'?src:'',kind,at:existing?.at||now(),re:quote_id,ed:false,pending:false};if(existing)Object.assign(existing,out);else(S.chats[n]??=[]).push(out);if(fromQueue)await ChatQueue.del(id);replyTo=null;await setPresence(n,false);render()}
+async function queueOutgoing(n,m){const id=m.id||uid(),connection_id=S.connIds[n];if(!connection_id)throw new Error('This chat is not connected.');const quote_id=m.quote_id||replyTo?.i||m.re||null,item={id,userId:currentUserId(),friend:n,connection_id,quote_id,kind:m.kind||'text',body:m.x||'',file:m.file||null,created_at:now()};await ChatQueue.put(item);(S.chats[n]??=[]).push({i:id,me:true,seen:false,senderId:currentUserId(),connectionId:connection_id,x:item.body,at:item.created_at,re:quote_id,pending:true,kind:item.kind});replyTo=null;render();toast(t('offlineB'))}
+async function sendOrQueue(n,m){try{await sendMsg(n,m)}catch(e){if(e.status===0||e.status===408||e.status>=500){try{await queueOutgoing(n,m)}catch{toast('Could not save this message for sending. Please try again.')}}else toast(errText(e))}}
+async function flushChatQueue(){if(!session||!navigator.onLine)return;for(const item of await ChatQueue.all()){if(item.userId!==currentUserId())continue;try{await sendMsg(item.friend,{id:item.id,kind:item.kind,x:item.body,file:item.file,quote_id:item.quote_id},true)}catch(e){if(e.status===0||e.status===408||e.status>=500)break;await ChatQueue.del(item.id);const m=(S.chats[item.friend]||[]).find(x=>x.i===item.id);if(m)m.failed=true}}}
+function refresh(n){if(R.v==='chat'&&R.n===n){const f=document.activeElement&&document.activeElement.id==='box';render();if(f)$('#box').focus({preventScroll:true})}else if(R.v==='chats'){const r=$('#rows');if(r)r.innerHTML=chatRows()}}
+async function send(){const b=$('#box'),n=R.n,x=b.value.trim();if(!x)return;draft[n]='';try{localStorage.setItem('memory.chat.drafts',JSON.stringify(draft))}catch{}try{if(editing){await rest('messages',`?id=eq.${editing.i}`,{method:'PATCH',body:{body:x,edited_at:new Date().toISOString()},headers:{Prefer:'return=minimal'}});editing.x=x;editing.ed=true;editing=null;render()}else await sendOrQueue(n,{x})}catch(e){toast(errText(e));draft[n]=x;try{localStorage.setItem('memory.chat.drafts',JSON.stringify(draft))}catch{}}if($('#box'))$('#box').focus({preventScroll:true})}
+const msg=i=>(S.chats[R.n]||[]).find(m=>m.i===String(i));
+function actions(m){O={m};const can=m.me&&m.x&&now()-m.at<9e5;
+sheet(`<div class="row" style="justify-content:space-between">${['❤️','😂','😮','🥺','👍','🔥'].map(e=>`<button class="ib soft" style="font-size:22px" data-a="react" data-v="${e}" aria-label="React ${e}">${e}</button>`).join('')}</div>
+${[['reply',t('reply')],m.x&&['copy',t('copy')],['star',t('star')],can&&['edit',t('edit')],['delme',t('delMe')],m.me&&['delboth',t('delBoth')]].filter(Boolean).map(([a,l])=>`<button class="btn soft wide" data-a="${a}">${l}</button>`).join('')}`)}
 
-/* memories as shown: the server's list + notes that are only on this phone so far */
-function mems(){
-  const local = new Map(S.pendingNotes.map(n => [n.id, n]));
-  const out = S.memories.map(m => { const n = local.get(m.id); if (!n) return m; local.delete(m.id); return {...m, caption:n.title, notes:{title:n.title, body:n.body}, pending:true}; });
-  for (const n of local.values()) out.unshift({id:n.id, owner_id:uid(), kind:"note", caption:n.title, taken_at:n.takenAt, created_at:n.takenAt, notes:{title:n.title, body:n.body}, shares:[], favourites:[], memory_captions:[], local:true, pending:true});
-  return out;
-}
-const memById = id => mems().find(m => m.id === id);
+/* ---------- memories ---------- */
+const mem=()=>S.mems.find(m=>m.i===O.mem);
+function memSheet(){const m=mem();if(!m)return shut();const mine=!m.from,who=mine?m.with:[m.from];if(!who.includes(O.tab))O.tab=who[0]||'';const th=(m.rep[O.tab]||[]);
+sheet(`<div class="row"><h2 class="grow">${m.mood||''} ${mine?t('you'):esc(t('from',m.from))} · ${time(m.at)}</h2><button class="ib soft" data-a="close" aria-label="${t('close')}">${ic('close')}</button></div>
+${m.note?`<div class="note card">${esc(m.x)}</div>`:`<div style="position:relative;height:260px;flex:none;border-radius:22px;overflow:hidden"><div class="fill">${media(m)}</div></div><div>${esc(m.x)}</div>`}
+<div class="row"><button class="btn soft grow" data-a="fav" aria-pressed="${!!m.fav}">${ic('heart',18,m.fav)}${t('fav')}</button><button class="btn soft grow" data-a="albumadd">Add to album</button>${mine?`<button class="btn soft" style="color:#C02942" data-a="delmem">${ic('trash',18)}${t('del')}</button>`:''}</div>
+<div class="row" style="gap:8px">${['❤️','😂','🥺','🔥'].map(e=>{const count=(m.reactions||[]).filter(r=>r.emoji===e).length;return `<button class="chip" aria-pressed="${m.myReaction===e}" data-a="memreact" data-v="${e}">${e}${count?` ${count}`:''}</button>`}).join('')}</div>${mine?`<h2>${t('who')}</h2><div class="chips">${S.friends.map(n=>`<button class="pick" role="switch" aria-checked="${m.with.includes(n)}" data-a="share" data-v="${n}">${av(n,44)}${n}<span class="ck">${ic('check',13)}</span></button>`).join('')}</div>`:''}
+${who.length?`<h2>${t('replies')}</h2><div class="chips">${who.map(n=>`<button class="chip" aria-pressed="${O.tab===n}" data-a="tab" data-v="${n}">${n}</button>`).join('')}</div>${th.map(r=>`<div class="m ${r.me?'me':'them'}">${esc(r.x)}</div>`).join('')}<div class="row"><input id="rep" class="field grow" maxlength="1000" placeholder="${t('reply')} → ${O.tab}" aria-label="${t('reply')}"><button class="ib pri" data-a="sendrep" aria-label="Send">${ic('send')}</button></div>`:`<div class="muted">${ic('lock',14)} ${t('only')}</div>`}`)}
 
-/* ============ pictures ============ */
-async function fileUrl(path){
-  if (urls.has(path)) return urls.get(path);
-  let blob = null;
-  try { const c = await DB.get("files", path); if (c) blob = c.blob; } catch {}
-  if (!blob) {
-    const r = await call("GET", `/storage/v1/object/authenticated/${BUCKET}/${path}`, {raw:true});
-    blob = new Blob([r.body], {type: MIME[ext(path)] || r.type});
-    DB.put("files", {id:path, blob, size:blob.size, saved:Date.now()}).catch(() => {});
-  }
-  const u = URL.createObjectURL(blob); urls.set(path, u); return u;
-}
-async function fileBytes(path){
-  const c = await DB.get("files", path).catch(() => null);
-  if (c) return new Uint8Array(await c.blob.arrayBuffer());
-  const r = await call("GET", `/storage/v1/object/authenticated/${BUCKET}/${path}`, {raw:true});
-  return new Uint8Array(r.body);
-}
-async function signedUrl(path){
-  const c = signed.get(path); if (c && c.exp > Date.now() + 60000) return c.url;
-  const j = await call("POST", `/storage/v1/object/sign/${BUCKET}/${path}`, {body:{expiresIn:3600}});
-  const rel = j.signedURL.startsWith("/storage/v1") ? j.signedURL : "/storage/v1" + j.signedURL;
-  const url = SUPABASE_URL + rel; signed.set(path, {url, exp:Date.now() + 3500000}); return url;
-}
+/* ---------- stories ---------- */
+let stTimer;
+function story(n,i){const l=shared(n);const list=l.length?l:[{note:true,x:t('empty'),at:now()}];if(i<0)i=0;if(i>=list.length)return shut();const m=list[i];O={story:n,i};clearTimeout(stTimer);
+over.innerHTML=`<div class="story-v"><div style="padding:14px" class="col"><div class="row" style="gap:5px">${list.map((_,k)=>`<span class="bar ${k<i?'done':k===i?'now':''}"><i></i></span>`).join('')}</div><div class="row">${av(n,40)}<b class="grow">${n}</b><button class="ib glass" data-a="close" aria-label="${t('close')}">${ic('close')}</button></div></div>
+<div style="position:relative;flex:1;min-height:0">${m.note?`<div class="note fill" style="padding:120px 34px;font-size:1.3rem">${esc(m.x)}</div>`:`<div class="fill">${media(m)}</div>`}<button aria-label="Previous" data-a="st" data-v="-1" style="position:absolute;left:0;top:0;bottom:0;width:35%"></button><button aria-label="Next" data-a="st" data-v="1" style="position:absolute;right:0;top:0;bottom:0;width:65%"></button></div>
+<div style="padding:16px" class="col"><div style="font:600 1rem var(--head)">${m.note?'':esc(m.x||'')}</div><div class="row">${['❤️','😂','🥺','🔥'].map(e=>`<button class="ib glass" style="font-size:22px" data-a="stre" data-v="${e}" aria-label="React ${e}">${e}</button>`).join('')}</div></div></div>`;
+stTimer=setTimeout(()=>story(n,i+1),5000)}
 
-/* ============ loading ============ */
-async function fetchAll(table, q){
-  const out = [];
-  for (let o = 0; ; o += 1000) { const r = await rest("GET", table, `${q}&limit=1000&offset=${o}`); out.push(...r); if (r.length < 1000) break; }
-  return out;
-}
-let loadSeq = 0;
-async function load(quiet = false){
-  if (!session) return;
-  if(navigator.onLine)flushChatQueue();
-  const my = ++loadSeq;
-  if (!quiet) { S.loading = true; S.error = null; if (!isTyping()) render(); }
-  try {
-    const [profile, members, memories, albums, notifs, backups, invites, messages, reactions] = await Promise.all([
-      rest("GET", "profiles", `?id=eq.${uid()}`),
-      rest("GET", "connection_members", "?select=connection_id,user_id,profiles(display_name,birth_day,anniversary_date)"),
-      fetchAll("memories", "?select=*,notes(title,body,mood),shares(connection_id),favourites(user_id),memory_captions(user_id,body)&order=taken_at.desc,id.asc"),
-      rest("GET", "albums", "?select=*,album_members(memory_id)&order=created_at.desc"),
-      rest("GET", "notifications", "?order=created_at.desc&limit=50"),
-      rest("GET", "backup_records", "?order=created_at.desc&limit=5"),
-      rest("GET", "invitations", "?select=id,expires_at,status,created_at,ask_first,approval_status&status=eq.pending&order=created_at.desc&limit=5"),
-      rest("GET", "messages", "?select=id,connection_id,sender_id,body,memory_id,created_at,read_at,quoted_message_id,quoted_message:messages!quoted_message_id(id,body,sender_id)&order=created_at.desc&limit=500"),
-      fetchAll("message_reactions", "?select=message_id,user_id,emoji&order=created_at.asc"),
-    ]);
-    if (my !== loadSeq) return;
-    S.pendingMessages = await DB.all("messages");
-    S.profile = profile[0] || {display_name:"", notify_shared:true, notify_albums:true};
-    S.invitations=invites; S.invitation=invites[0]||null; S.inviteRequests=await rpc("list_invitation_requests").catch(()=>[]);
-    const otherMembers = members.filter(m => m.user_id !== uid());
-    S.friends = otherMembers.map(m => ({connection_id:m.connection_id,user_id:m.user_id,profile:m.profiles||{}}));
-    const other = S.friends[0];
-    S.partner = other ? other.profile.display_name || "Friend" : null; S.partnerProfile = other?.profile || null; S.connId = other?.connection_id || null;
-    Object.assign(S, {memories, albums, notifs, backups, messages, reactions, error:null, offline:false});
-    DB.put("kv", {id:"snapshot", user:uid(), saved:Date.now(), data:{profile:S.profile, partner:S.partner, partnerProfile:S.partnerProfile, connId:S.connId, memories, albums, notifs, backups}}).catch(() => {});
-  } catch (e) {
-    if (e.status === 401) { setSession(null); S.memories = []; }
-    else if (isNetwork(e) || e.status === 0) {
-      S.offline = true;
-      if (!S.memories.length) { // show the last copy saved on this phone
-        const snap = await DB.get("kv", "snapshot").catch(() => null);
-        if (snap && snap.user === uid()) Object.assign(S, snap.data);
-      }
-      S.error = null;
-    } else S.error = nice(e);
-  }
-  S.loading = false; await refreshLocal();
-  if (!quiet || !isTyping()) render();
-}
-const isTyping = () => { const a = document.activeElement; return a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !!$(".modal") || (a && a.id === "q"); };
-async function refreshLocal(){
-  S.jobs = (await DB.all("jobs")).sort((a, b) => a.added - b.added);
-  S.pendingNotes = (await DB.all("notes")).filter(n => n.dirty);
-}
-
-/* ============ upload queue (photos and videos survive reloads and offline) ============ */
-const Q = {running:false, prog:{}, current:null, offlineHit:false, onChange(){}};
-async function shrink(file){ // optional: smaller photos so the free 1 GB lasts longer
-  if (!file.type.startsWith("image/")) return file;
-  try {
-    const bmp = await createImageBitmap(file), scale = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
-    if (scale === 1 && file.size < 1500000) return file;
-    const c = document.createElement("canvas"); c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
-    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
-    const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.88));
-    return blob && blob.size < file.size ? new File([blob], file.name.replace(/\.\w+$/, ".jpg"), {type:"image/jpeg", lastModified:file.lastModified}) : file;
-  } catch { return file; }
-}
-function checkFile(name, bytes){
-  if (!MIME[ext(name)]) return "This file type is not supported";
-  if (!bytes) return "This file is empty";
-  if (bytes > MAX_BYTES) return "This file is larger than 50 MB";
-  return null;
-}
-async function enqueue(file, o){
-  const problem = checkFile(file.name, file.size); if (problem) throw new Error(problem);
-  const buf = await file.arrayBuffer(), hash = await sha256(buf);
-  if (hash && (S.memories.some(m => isMine(m) && m.sha256 === hash) || S.jobs.some(j => j.sha === hash))) throw new Error("You already saved this file");
-  const id = o.id || uuid(), e = ext(file.name);
-  const job = {id, name:file.name, ext:e, blob:new Blob([buf], {type:MIME[e]}), size:file.size, sha:hash, caption:o.caption || "", location:o.location || null, takenAt:o.takenAt || new Date().toISOString(), shareConnections:o.shareConnections|| (o.share&&S.connId?[S.connId]:[]), chatConnectionId:o.chatConnectionId||null, chatOnly:!!o.chatOnly, status:"waiting", error:null, added:Date.now()};
-  await DB.put("jobs", job); S.jobs.push(job); Q.onChange();
-  return job;
-}
-async function uploadJob(job){
-  const path = `${uid()}/${job.id}.${job.ext}`, mime = MIME[job.ext];
-  await call("POST", `/storage/v1/object/${BUCKET}/${path}`, {body:job.blob, headers:{"content-type":mime, "x-upsert":"true"}, onProgress:p => { Q.prog[job.id] = p; Q.onChange(); }});
-  try {
-    await rest("POST", "memories", "?on_conflict=id", {id:job.id, owner_id:uid(), kind:mime.startsWith("video") ? "video" : "photo", caption:job.caption, storage_path:path, mime_type:mime, size_bytes:job.size, sha256:job.sha, location:job.location, taken_at:job.takenAt,chat_only:!!job.chatOnly}, "return=minimal,resolution=ignore-duplicates");
-  } catch (err) { if (!isRetryable(err)) await removeFiles([path]).catch(() => {}); throw err; }
-  for(const cid of (job.shareConnections|| (job.share&&S.connId?[S.connId]:[]))) await shareMemory(job.id,cid);
-  if(job.chatConnectionId) await rest("POST","messages","",{client_id:job.id,connection_id:job.chatConnectionId,sender_id:uid(),body:"Shared a memory",memory_id:job.id},"return=minimal,resolution=ignore-duplicates");
-}
-async function flush(){
-  if (Q.running || !session) return; Q.running = true; let did = false;
-  try {
-    try { await flushNotes(); } catch (e) { if (isRetryable(e)) throw e; }
-    for (const job of (await DB.all("jobs")).sort((a, b) => a.added - b.added)) {
-      if (job.status === "failed") continue;
-      Q.current = job.id; job.status = "uploading"; job.error = null; Q.onChange();
-      try { await uploadJob(job); await DB.del("jobs", job.id); did = true; delete Q.prog[job.id]; }
-      catch (e) {
-        if (isRetryable(e)) { job.status = "waiting"; job.error = "Waiting for the MEMORY service"; await DB.put("jobs", job); throw e; }
-        job.status = "failed"; job.error = /23505|duplicate/i.test(e.code + e.message) ? "You already saved this file" : nice(e); await DB.put("jobs", job);
-      }
-      await refreshLocal();
-    }
-  } catch (e) { if (!isRetryable(e)) console.error(e); }
-  finally { Q.running = false; Q.current = null; await refreshLocal(); Q.onChange(); }
-  if (did) await load(true);
-}
-const retryJob = async id => { const j = await DB.get("jobs", id); if (j) { j.status = "waiting"; j.error = null; await DB.put("jobs", j); } await refreshLocal(); Q.onChange(); flush(); };
-const dropJob = async id => { await DB.del("jobs", id); delete Q.prog[id]; await refreshLocal(); Q.onChange(); };
-
-/* ============ diary notes (written on this phone first, then synced) ============ */
-async function createNoteRemote(id, title, body, takenAt, mood=null){
-  await rest("POST", "memories", "?on_conflict=id", {id, owner_id:uid(), kind:"note", caption:title, taken_at:takenAt}, "return=minimal,resolution=ignore-duplicates");
-  await rest("POST", "notes", "?on_conflict=memory_id", {memory_id:id, title, body, mood}, "return=minimal,resolution=merge-duplicates");
-}
-const NoteMoves = {};
-async function pushNote(n){
-  const version = n.v; let bases = null, notice = null;
-  if (!n.created) {
-    await createNoteRemote(n.id, n.title, n.body, n.takenAt,n.mood||null);
-    const cur = await rest("GET", "memories", `?id=eq.${n.id}&select=updated_at`);
-    bases = {baseUpdated:cur[0]?.updated_at || null, baseTitle:n.title, baseBody:n.body};
-  } else {
-    const cur = await rest("GET", "memories", `?id=eq.${n.id}&select=updated_at,notes(title,body)`);
-    if (!cur.length) { n.created = false; await DB.put("notes", n); return pushNote(n); } // deleted elsewhere: write it again
-    const c = cur[0], cn = noteOf(c) || {title:"", body:""};
-    const sameAsMine = cn.title === n.title && cn.body === n.body, sameAsBase = cn.title === n.baseTitle && cn.body === n.baseBody;
-    if (!sameAsMine && !sameAsBase && c.updated_at !== n.baseUpdated) {
-      // changed on another device meanwhile: keep both, never overwrite. The editor carries on in the copy.
-      const id2 = uuid(), f0 = await DB.get("notes", n.id), typedMore = !!f0 && f0.v !== version, title2 = (n.title || "Untitled") + " (conflicted copy)";
-      await createNoteRemote(id2, title2, n.body, n.takenAt,n.mood||null);
-      const c2 = await rest("GET", "memories", `?id=eq.${id2}&select=updated_at`);
-      await DB.del("notes", n.id);
-      await DB.put("notes", {...(typedMore ? f0 : n), id:id2, created:true, shared:false, share:false,shareConnections:[], dirty:typedMore, error:null, baseUpdated:c2[0]?.updated_at || null, baseTitle:title2, baseBody:n.body, title:typedMore ? f0.title : title2, v:typedMore ? f0.v : version});
-      NoteMoves[n.id] = id2; toast("A note changed on another device, so your version was saved as a separate copy.");
-      return;
-    } else if (sameAsMine) bases = {baseUpdated:c.updated_at, baseTitle:n.title, baseBody:n.body};
-    else {
-      const r = await rest("PATCH", "memories", `?id=eq.${n.id}`, {caption:n.title, updated_at:new Date().toISOString()}, "return=representation");
-      await rest("POST", "notes", "?on_conflict=memory_id", {memory_id:n.id, title:n.title, body:n.body,mood:n.mood||null}, "return=minimal,resolution=merge-duplicates");
-      bases = {baseUpdated:r[0]?.updated_at || null, baseTitle:n.title, baseBody:n.body};
-    }
-  }
-  if (n.shareConnections?.length) { for(const cid of n.shareConnections) await shareMemory(n.id,cid); n.shared=true; }
-  else if (n.share && !n.shared && S.connId) { await shareMemory(n.id,S.connId); n.shared = true; }
-  const fresh = await DB.get("notes", n.id);
-  if (fresh) { Object.assign(fresh, bases, {created:true, shared:n.shared || fresh.shared, error:null}); if (fresh.v === version) fresh.dirty = false; await DB.put("notes", fresh); }
-  if (notice) toast(notice);
-}
-async function flushNotes(){
-  for (const n of (await DB.all("notes")).filter(x => x.dirty)) {
-    try { await pushNote(n); }
-    catch (e) { if (isRetryable(e)) throw e; const f = await DB.get("notes", n.id); if (f) { f.error = nice(e); await DB.put("notes", f); } }
-  }
-  await refreshLocal();
-}
-async function saveNoteLocal(n){ n.v = (n.v || 0) + 1; n.dirty = true; n.error = null; await DB.put("notes", n); await refreshLocal(); }
-
-/* ============ PIN lock ============ */
-const Pin = {
-  get has(){ return !!store.get("memory.pin"); },
-  async derive(pin, salt){ const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveBits"]); return new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2", hash:"SHA-256", salt, iterations:100000}, k, 256)); },
-  async create(pin){ const salt = crypto.getRandomValues(new Uint8Array(16)); return b64(salt) + ":" + b64(await this.derive(pin, salt)); },
-  async verify(pin){
-    const [s, h] = (store.get("memory.pin") || ":").split(":"); if (!s || !h) return false;
-    const got = await this.derive(pin, unb64(s)), want = unb64(h); let d = got.length ^ want.length;
-    for (let i = 0; i < got.length && i < want.length; i++) d |= got[i] ^ want[i];
-    return d === 0;
-  },
-  lockout: f => f < 5 ? 0 : 30 * 2 ** Math.min(f - 5, 6),
-};
-const Lock = {locked:false, lastUse:Date.now(), hiddenAt:0};
-
-/* ============ ZIP (write and read) ============ */
-const crcTable = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
-function crc32(u8){ let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = crcTable[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
-const toDos = d => ({time:(d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), day:((Math.max(d.getFullYear(), 1980) - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()});
-const fromDos = (day, time) => new Date(((day >> 9) & 127) + 1980, ((day >> 5) & 15) - 1 || 0, day & 31 || 1, time >> 11, (time >> 5) & 63, (time & 31) * 2);
-class ZipWriter {
-  constructor(){ this.parts = []; this.entries = []; this.offset = 0; }
-  add(name, u8, date = new Date()){
-    if (this.entries.length >= 65000 || this.offset + u8.length > 4000000000) throw new Error("This export is too big for one ZIP. Export in smaller parts.");
-    const nm = new TextEncoder().encode(name), crc = crc32(u8), {time, day} = toDos(date), h = new DataView(new ArrayBuffer(30));
-    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint16(10, time, true); h.setUint16(12, day, true);
-    h.setUint32(14, crc, true); h.setUint32(18, u8.length, true); h.setUint32(22, u8.length, true); h.setUint16(26, nm.length, true); h.setUint16(28, 0, true);
-    this.parts.push(h.buffer, nm, u8); this.entries.push({nm, crc, size:u8.length, time, day, offset:this.offset}); this.offset += 30 + nm.length + u8.length;
-  }
-  finish(){
-    const cd = []; let cdSize = 0;
-    for (const e of this.entries) {
-      const h = new DataView(new ArrayBuffer(46));
-      h.setUint32(0, 0x02014b50, true); h.setUint16(4, 20, true); h.setUint16(6, 20, true); h.setUint16(8, 0x0800, true); h.setUint16(10, 0, true); h.setUint16(12, e.time, true); h.setUint16(14, e.day, true);
-      h.setUint32(16, e.crc, true); h.setUint32(20, e.size, true); h.setUint32(24, e.size, true); h.setUint16(28, e.nm.length, true); h.setUint32(42, e.offset, true);
-      cd.push(h.buffer, e.nm); cdSize += 46 + e.nm.length;
-    }
-    const t = new DataView(new ArrayBuffer(22));
-    t.setUint32(0, 0x06054b50, true); t.setUint16(8, this.entries.length, true); t.setUint16(10, this.entries.length, true); t.setUint32(12, cdSize, true); t.setUint32(16, this.offset, true);
-    return new Blob([...this.parts, ...cd, t.buffer], {type:"application/zip"});
-  }
-}
-async function readZip(file){
-  const size = file.size, tailLen = Math.min(size, 65557), tail = new DataView(await file.slice(size - tailLen).arrayBuffer());
-  let i = tailLen - 22; while (i >= 0 && tail.getUint32(i, true) !== 0x06054b50) i--;
-  if (i < 0) throw new Error("This does not look like a ZIP file");
-  const count = tail.getUint16(i + 10, true), cdSize = tail.getUint32(i + 12, true), cdOff = tail.getUint32(i + 16, true);
-  if (count === 0xFFFF || cdOff === 0xFFFFFFFF) throw new Error("This ZIP is larger than 4 GB. Ask for the export in smaller parts or a shorter date range.");
-  const cd = new DataView(await file.slice(cdOff, cdOff + cdSize).arrayBuffer()), dec = new TextDecoder(), items = []; let p = 0;
-  for (let n = 0; n < count; n++) {
-    if (cd.getUint32(p, true) !== 0x02014b50) break;
-    const method = cd.getUint16(p + 10, true), time = cd.getUint16(p + 12, true), day = cd.getUint16(p + 14, true), csize = cd.getUint32(p + 20, true), usize = cd.getUint32(p + 24, true);
-    const nl = cd.getUint16(p + 28, true), el = cd.getUint16(p + 30, true), cl = cd.getUint16(p + 32, true), off = cd.getUint32(p + 42, true);
-    const name = dec.decode(new Uint8Array(cd.buffer, p + 46, nl));
-    if (!name.endsWith("/")) items.push({name, method, csize, size:usize, off, modified:fromDos(day, time)});
-    p += 46 + nl + el + cl;
-  }
-  return {items, file};
-}
-async function zipBytes(z, item){
-  const lh = new DataView(await z.file.slice(item.off, item.off + 30).arrayBuffer());
-  const start = item.off + 30 + lh.getUint16(26, true) + lh.getUint16(28, true), raw = z.file.slice(start, start + item.csize);
-  if (item.method === 0) return new Uint8Array(await raw.arrayBuffer());
-  if (item.method === 8) {
-    if (typeof DecompressionStream === "undefined") throw new Error("This browser cannot open compressed ZIP files. Use Chrome, or iOS 16.4 or newer.");
-    return new Uint8Array(await new Response(raw.stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
-  }
-  throw new Error("Unsupported ZIP compression");
-}
-
-/* read a Snapchat "My Data" export, or a MEMORY backup (manifest.json) */
-function planImport(items, json){
-  const plan = {entries:[], skipped:{}, linksOnly:false, notes:[]}, manifest = {}, history = [];
-  for (const [name, text] of Object.entries(json)) {
-    try {
-      const j = JSON.parse(text);
-      if (name.endsWith("manifest.json") && j.app === "MEMORY") { for (const m of j.memories) { if (m.file) manifest[m.file] = m; else if (m.kind === "note") plan.notes.push(m); } }
-      else if (name.endsWith("memories_history.json")) history.push(...(j["Saved Media"] || []));
-    } catch { plan.skipped[name] = "Could not read this metadata file"; }
-  }
-  for (const item of items) {
-    const base = item.name.split("/").pop();
-    if (!base || base.startsWith(".") || item.name.startsWith("__MACOSX") || base.endsWith(".json")) continue;
-    if (/-overlay\./.test(base)) { plan.skipped[item.name] = "Sticker/text overlay layer (not merged)"; continue; }
-    const problem = checkFile(base, item.size);
-    if (problem) { if (!base.endsWith(".html")) plan.skipped[item.name] = problem; continue; }
-    const own = manifest[item.name];
-    if (own) { plan.entries.push({item, takenAt:new Date(own.taken_at), location:own.location, caption:own.caption || ""}); continue; }
-    let takenAt = item.modified, location = null;
-    const day = (/^(\d{4}-\d{2}-\d{2})/.exec(base) || [])[1];
-    if (day) {
-      const t = new Date(day + "T12:00:00Z"); if (!isNaN(t)) takenAt = t;
-      const video = MIME[ext(base)].startsWith("video");
-      const same = history.filter(h => String(h.Date).startsWith(day) && (String(h["Media Type"]).toLowerCase() === "video") === video);
-      if (same.length === 1) {
-        const d = new Date(String(same[0].Date).replace(" UTC", "Z").replace(" ", "T")); if (!isNaN(d)) takenAt = d;
-        const loc = String(same[0].Location || "").split(":").pop().trim(); if (loc && loc !== "0.0, 0.0") location = loc;
-      }
-    }
-    plan.entries.push({item, takenAt, location, caption:""});
-  }
-  plan.linksOnly = !plan.entries.length && history.length > 0;
-  return plan;
-}
-
-/* ============ shell ============ */
-const app = $("#app");
-const INVITE_PENDING_KEY="memory.pendingInvite", INVITE_SEEN_KEY="memory.pendingInviteSeen";
-function captureInviteLink(){try{const m=/^#join=([A-Za-z0-9-]+)$/i.exec(location.hash);if(m){sessionStorage.setItem(INVITE_PENDING_KEY,m[1].replace(/[^A-Za-z0-9]/g,"").toUpperCase());sessionStorage.removeItem(INVITE_SEEN_KEY);history.replaceState(null,"",location.pathname+location.search)}}catch{}}
-async function resumeInviteLink(){let code=null;try{code=sessionStorage.getItem(INVITE_PENDING_KEY)}catch{}if(!session||!code)return;try{if(sessionStorage.getItem(INVITE_SEEN_KEY)==="1")return;sessionStorage.setItem(INVITE_SEEN_KEY,"1");const inviter=await rpc("preview_invitation",{p_code:code});if(inviter==="__TOO_MANY_TRIES__")throw new Error("Too many tries. Wait 15 minutes before trying another code.");if(inviter==="__INVALID_CODE__")throw new Error("This invitation has ended or does not match. Ask them to send a new one.");if(await ask({title:`${inviter} wants to connect with you`,message:"Connecting does not share anything by itself. You choose each memory you share.",ok:"Accept",cancel:"Not now"})){const accepted=await rpc("accept_invitation",{p_code:code});sessionStorage.removeItem(INVITE_PENDING_KEY);sessionStorage.removeItem(INVITE_SEEN_KEY);toast(accepted?"Connected":"Request sent. You will connect after they approve.");await load(true)}}catch(e){toast(nice(e));try{sessionStorage.removeItem(INVITE_PENDING_KEY);sessionStorage.removeItem(INVITE_SEEN_KEY)}catch{}}}
-const svgPaths = {
-  home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
-  shared:'<path d="M12 20s-8-4.5-8-10a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 5.5-8 10-8 10Z"/><path d="M5 12h3l2-3 3 6 2-3h4"/>',
-  book:'<path d="M12 7v14"/><path d="M3 5.5A2.5 2.5 0 0 1 5.5 3H12v18H5.5A2.5 2.5 0 0 0 3 23z"/><path d="M21 5.5A2.5 2.5 0 0 0 18.5 3H12v18h6.5A2.5 2.5 0 0 1 21 23z"/>',
-  user:'<circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/>',
-  calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/>',
-  bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/>',
-  upload:'<path d="M12 16V4m-5 5 5-5 5 5"/><path d="M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>',
-  lock:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
-  storage:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/>',
-  backup:'<path d="M20 7v5h-5"/><path d="M4.9 19a9 9 0 1 0-.5-12L3 12"/><path d="M12 8v4l3 2"/>',
-  search:'<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/>',
-  pin:'<path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
-  photo:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
-  play:'<path d="m9 6 10 6-10 6z"/>',
-  cloud:'<path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 20 11a3.5 3.5 0 0 1-.5 7H7Z"/>',
-  heart:'<path d="M20.8 8.8c0 5.1-8.8 10.2-8.8 10.2S3.2 13.9 3.2 8.8a4.7 4.7 0 0 1 8.8-2.3 4.7 4.7 0 0 1 8.8 2.3Z"/>',
-  check:'<path d="m5 12 4 4L19 6"/>',
-  person:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8m2 3a6 6 0 0 1 4 6"/>'
-  ,send:'<path d="m22 2-7 20-4-9-9-4 20-7Z"/><path d="M22 2 11 13"/>'
-};
-const icon = (name, cls="") => `<svg class="icon ${cls}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${svgPaths[name] || svgPaths.book}</svg>`;
-const brandMark = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 15c9-3 17-1 24 5v32c-7-6-15-8-24-5z" fill="#FFF8EF"/><path d="M56 15c-9-3-17-1-24 5v32c7-6 15-8 24-5z" fill="#FFF8EF"/><path d="M32 20v32" fill="none" stroke="#9B4D6E" stroke-width="2"/><path d="M20 27c-4-5-10-1-7 4l7 7 7-7c3-4-3-9-7-4Z" fill="#E49AB2"/></svg>`;
-const emptyArt = (scene="book") => `<div class="empty-art art-${scene}" aria-hidden="true"><span class="art-paper"></span><span class="art-page"></span><span class="art-heart">${icon("heart")}</span></div>`;
-let justSignedUp=false;
-async function showIntro(){
-  const key=`memory.intro.${uid()}`;if(store.get(key)==="1")return;
-  const slides=[{title:"Your private world",body:"Only you see your memories until you choose to share them.",art:"book"},{title:"Share with one person",body:"Connect with someone special. You stay in control of every memory.",art:"shared"},{title:"Safe in the cloud",body:"Your moments sync privately and wait here when you are offline.",art:"upload"}];let index=0;
-  const mo=modal(`<section class="intro-sheet"><div class="intro-brand">${brandMark}<b>MEMORY</b></div><div id="intro-content"></div><div class="intro-dots" id="intro-dots"></div><div class="intro-actions"><button class="btn ghost" id="intro-skip">Skip</button><button class="btn" id="intro-next">Next</button></div></section>`);
-  const draw=()=>{const s=slides[index];$("#intro-content",mo).innerHTML=`${emptyArt(s.art)}<h2>${s.title}</h2><p>${s.body}</p>`;$("#intro-dots",mo).innerHTML=slides.map((_,i)=>`<i class="${i===index?"on":""}"></i>`).join("");$("#intro-next",mo).textContent=index===slides.length-1?"Add a memory":"Next"};
-  const finish=add=>{store.set(key,"1");mo.close();if(add){S.tab="add";render()}};
-  $("#intro-skip",mo).onclick=()=>finish(false);$("#intro-next",mo).onclick=()=>{if(index<slides.length-1){index++;draw()}else finish(true)};draw();
-}
-function petalMoment(){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;const layer=document.createElement("div");layer.className="petal-burst";layer.setAttribute("aria-hidden","true");const colors=["#F6B8C8","#FFD9C2","#D9CCF0"];for(let i=0;i<12;i++){const p=document.createElement("i");p.style.setProperty("--x",`${Math.round(Math.random()*100)}vw`);p.style.setProperty("--d",`${Math.random()*.5}s`);p.style.setProperty("--c",colors[i%3]);layer.append(p)}document.body.append(layer);setTimeout(()=>layer.remove(),2200)}
-function firstMemoryMoment(){const key=`memory.firstMoment.${uid()}`;if(store.get(key)==="1")return;store.set(key,"1");toast("Your first memory is safe");petalMoment()}
-const OPENERS = {queue:() => openQueue(), backup:() => openBackup(), storage:() => openStorage(), notifications:() => openNotifications(), calendar:() => openCalendar(), security:() => openSecurity()};
-document.addEventListener("click", e => {
-  const emptyAdd=e.target.closest(".empty-action[data-tab='add']");if(emptyAdd){S.tab="add";render();window.scrollTo(0,0);return;}
-  if(e.target.closest("[data-invite-later]")){store.set("memory.inviteLater","1");render();return;}
-  if(e.target.closest("[data-go-profile]")){S.tab="profile";render();window.scrollTo(0,0);return;}
-  const o = e.target.closest("[data-open]"); if (o) { OPENERS[o.dataset.open](); return; }
-  if (e.target.closest("[data-act=retry]")) { load(); return; }
-  const q = e.target.closest("[data-qa]"); if (q) { const [a, id] = q.dataset.qa.split(":"); if (a === "retry") retryJob(id); else dropJob(id); }
+/* ---------- friends ---------- */
+const code=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=new Uint8Array(12);crypto.getRandomValues(r);return [...r].map(x=>a[x%32]).join('').replace(/(.{4})(?=.)/g,'$1-')};
+/* ---------- actions ---------- */
+let imgFor='',voiceRecorder=null;
+const A={
+go:v=>go(v),open:v=>go('chat',v),space:v=>go('space',v),
+start:()=>{S.intro=true;save();go('home')},
+slide:()=>{const s=$('#slides'),i=Math.round(s.scrollLeft/s.clientWidth);s.scrollTo({left:((i+1)%3)*s.clientWidth,behavior:'smooth'})},
+lang:v=>{S.lang=v;save();render()},theme:v=>{S.theme=v;save();render()},size:v=>{S.size=+v;save();render()},
+filter:v=>{filter=v;render()},
+notif:()=>sheet(`<div class="row"><h2 class="grow">${t('notif')}</h2><button class="ib soft" data-a="close" aria-label="${t('close')}">${ic('close')}</button></div>${S.requests.map(r=>`<button class="chatrow unread" data-a="review" data-v="${r.n}">${av(r.n,40)}<span class="grow">${esc(t('wantsN',r.n))}</span><span class="badge">Review</span></button>`).join('')}${S.notifications.filter(n=>!n.read_at&&n.type!=='connection_request').slice(0,40).map(not=>{const c=S.chats?Object.entries(S.chats).find(([n,l])=>l.some(m=>m.i===not.entity_id)):null;const mem=S.mems.find(m=>m.i===not.entity_id);const who=c?.[0]||mem?.from||'';const label=not.type==='message'?`${who}: ${t('newMsg')}`:not.type==='reply'?`${who} replied to a memory`:`${who||'A friend'} shared a memory`;return `<button class="chatrow unread" data-a="${not.type==='message'?'open':mem?'mem':'close'}" data-v="${not.type==='message'?who:mem?.i||''}">${av(who||'Friend',40)}<span class="grow">${esc(label)}</span></button>`}).join('')}${!S.requests.length&&!S.notifications.some(n=>!n.read_at)?'<p class="muted">✓</p>':''}`),
+story:v=>story(v,0),st:v=>story(O.story,O.i+ +v),stre:(v,el,e)=>burst(v,e.clientX,e.clientY),
+close:()=>shut(),veil:(v,el,e)=>{if(e.target===el)shut()},
+mem:v=>{O={mem:String(v),tab:''};memSheet()},
+fav:()=>{const m=mem();m.fav=!m.fav;save();render();memSheet()},
+tab:v=>{O.tab=v;memSheet()},
+share:v=>{const m=mem(),i=m.with.indexOf(v);i<0?m.with.push(v):m.with.splice(i,1);save();render();memSheet();if(i>=0)toast(t('unshared',v),()=>{m.with.push(v);save();render();if(O&&O.mem)memSheet()})},
+sendrep:()=>{const x=$('#rep').value.trim();if(!x)return;const m=mem(),n=O.tab;(m.rep[n]=m.rep[n]||[]).push({me:true,x});save();memSheet()},
+delmem:()=>{const m=mem(),i=S.mems.indexOf(m);S.mems.splice(i,1);save();shut();render();toast(t('deleted'),()=>{S.mems.splice(i,0,m);save();render()})},
+undo:()=>{const u=toast.u;document.getElementById('tst').innerHTML='';if(u)u()},
+type:v=>{add.type=v;render()},art:v=>{add.art=v;add.src='';render()},mood:v=>{add.mood=add.mood===v?'':v;render()},
+pick:v=>{add.with[v]=!add.with[v];render()},selall:()=>{S.friends.forEach(n=>add.with[n]=true);render()},
+savemem:()=>{const w=S.friends.filter(n=>add.with[n]),note=add.type==='note';if(note&&!add.x.trim())return toast(t('caption'));if(!note&&!add.src&&!add.art)return toast(t('pickOne'));
+const m={i:uid(),at:now(),x:add.x.trim(),with:w,from:'',mood:add.mood,rep:{},note};if(!note){m.src=add.src;m.art=add.src?'':add.art}S.mems.push(m);deckI=0;confetti();w.forEach(n=>push(n,{me:true,x:note?'📝 '+m.x:m.x,art:m.art,src:m.src}));save();add={type:'photo',src:'',art:'',x:'',mood:'',with:{}};filter='all';go('home');toast(t('saved'))},
+img:v=>{imgFor=v;const p=$('#pickImg');p.value='';p.click()},
+voice:()=>sheet(`<h2>Voice note</h2><p class="muted">Record a short voice note or choose an audio file.</p><button class="btn pri wide" data-a="record">${ic('mic',18)}Record voice note</button><button class="btn soft wide" data-a="audfile">Choose an audio file</button>`),
+audfile:()=>{const p=$('#pickAud');p.value='';p.click()},audsample:()=>{const n=R.n;shut();sendMsg(n,{audio:'chime'})},
+play:v=>{const m=msg(v);new Audio(m.audio==='chime'?CHIME:m.audio).play().catch(()=>toast('This phone could not play the sound'))},
+keep:v=>{const m=msg(v);if(S.mems.some(x=>x.key===m.i))return toast(t('saved'));S.mems.push({i:uid(),key:m.i,at:now(),x:m.x||'',art:m.art||'',src:m.src||'',with:m.me?[R.n]:[],from:m.me?'':R.n,rep:{}});save();toast(t('saved'));bigHeart()},
+send:()=>send(),noreply:()=>{if(editing)draft[R.n]='';replyTo=editing=null;render()},
+react:v=>{const m=O.m;m.r=m.r===v?'':v;save();shut();render()},
+reply:()=>{replyTo=O.m;editing=null;shut();render();$('#box').focus()},
+edit:()=>{editing=O.m;replyTo=null;draft[R.n]=O.m.x;shut();render();$('#box').focus()},
+copy:()=>{const x=O.m.x;shut();navigator.clipboard?navigator.clipboard.writeText(x).then(()=>toast('✓ '+t('copy')),()=>toast('Copy is blocked here')):toast('Copy is blocked here')},
+star:()=>{O.m.star=!O.m.star;save();shut();render()},
+delme:()=>delMsg(),delboth:()=>delMsg(),
+wall:v=>{S.wall[R.n]=v;save();render()},
+block:v=>sheet(`<h2>${t('block')}: ${v}?</h2><p class="muted">The chat is deleted for both, and what you shared with each other is no longer visible. Your own memories stay.</p><button class="btn pri wide" data-a="doblock" data-v="${v}">${t('block')}</button><button class="btn soft wide" data-a="close">${t('cancel')}</button>`),
+doblock:v=>{S.friends=S.friends.filter(n=>n!==v);delete S.chats[v];delete S.unread[v];S.mems=S.mems.filter(m=>m.from!==v);S.mems.forEach(m=>{m.with=m.with.filter(n=>n!==v);delete m.rep[v]});delete add.with[v];save();shut();go('chats')},
+setpin:()=>{pinbuf='';R={v:'lock',setting:true};render()},lock:()=>{pinbuf='';go('lock')},
+key:v=>{if(v==='⌫')pinbuf=pinbuf.slice(0,-1);else if(pinbuf.length<4)pinbuf+=v;if(pinbuf.length===4){if(R.setting){S.pin=pinbuf;save();pinbuf='';go('profile');return toast('✓ '+t('pin'))}if(pinbuf===S.pin){pinbuf='';return go('home')}pinbuf='';toast(t('wrong'))}render()},
+hide:()=>{S.hide=!S.hide;save();render()},
+intro:()=>go('welcome'),
+reset:()=>sheet(`<h2>${t('reset')}?</h2><p class="muted">Everything you added in this demo is removed.</p><button class="btn pri wide" data-a="doreset">${t('reset')}</button><button class="btn soft wide" data-a="close">${t('cancel')}</button>`),
+doreset:()=>{S=seed();S.intro=true;save();add={type:'photo',src:'',art:'',x:'',mood:'',with:{}};draft={};typing={};go('home')}};
+/* friends, invites, sign-in, profile photo */
+Object.assign(A,{
+seg:v=>{seg=v;render()},stab:v=>{spaceTab=v;render()},
+review:v=>{shut();reviewSheet(v)},approve:v=>connect(v),
+blockreq:v=>{S.requests=S.requests.filter(r=>r.n!==v);save();shut();render();toast(t('blockedN',v))},
+shareto:v=>{add={type:'photo',src:'',art:'',x:'',mood:'',with:{[v]:true}};go('add')},
+remove:v=>sheet(`<h2>${t('removeQ',v)}</h2><p class="muted">${t('removeTxt')}</p><button class="btn pri wide" data-a="doremove" data-v="${v}">${t('remove')}</button><button class="btn soft wide" data-a="close">${t('cancel')}</button>`),
+doremove:v=>{S.friends=S.friends.filter(n=>n!==v);delete S.chats[v];delete S.unread[v];delete S.since[v];S.mems=S.mems.filter(m=>m.from!==v);S.mems.forEach(m=>{m.with=m.with.filter(n=>n!==v);delete m.rep[v]});delete add.with[v];save();shut();seg='friends';go('chats')},
+invite:()=>go('addfriend'),
+sharecode:()=>{const c=S.codes[0].c,url=shareLink(c),txt=t('shareText');if(navigator.share)navigator.share({title:'memory',text:txt,url}).catch(()=>{});else navigator.clipboard?navigator.clipboard.writeText(url).then(()=>toast(t('linkCopied')),()=>toast(url)):toast(url)},
+copycode:()=>{const c=S.codes[0].c;navigator.clipboard?navigator.clipboard.writeText(c).then(()=>toast(t('codeCopied')),()=>toast(c)):toast(c)},
+qr:()=>{const c=S.codes[0].c,q=qrcode(0,'M');q.addData(shareLink(c));q.make();sheet(`<div class="row"><h2 class="grow">QR</h2><button class="ib soft" data-a="close" aria-label="${t('close')}">${ic('close')}</button></div><div class="qrbox" role="img" aria-label="QR code for ${c}">${q.createSvgTag({cellSize:6,margin:2,scalable:true})}</div><div style="text-align:center;font:700 1.2rem var(--head);letter-spacing:1px">${c}</div><div class="muted" style="text-align:center">${t('qrHint')}</div>`)},
+newcode:()=>{S.codes.unshift({c:code(),at:now()});if(S.codes.length>5){S.codes=S.codes.slice(0,5);toast(t('oldestCancelled'))}save();render()},
+cancelcode:v=>{const x=S.codes[+v];S.codes.splice(+v,1);save();render();toast(t('codeCancelled'),()=>{S.codes.splice(+v,0,x);save();render()})},
+ask:()=>{S.ask=!S.ask;save();render()},
+join:()=>{const raw=(($('#join')||{}).value||'').toUpperCase().replace(/[^A-Z0-9]/g,''),err=$('#joinerr');if(S.wrong>=5){err.textContent=t('tooMany');return}
+if(!/^[A-HJ-NP-Z2-9]{12}$/.test(raw)||S.codes.some(x=>x.c.replace(/-/g,'')===raw)){S.wrong++;save();err.textContent=t('badCode');return}
+err.textContent='';S.wrong=0;save();joinPreview(raw.replace(/(.{4})(?=.)/g,'$1-'))},
+joindo:()=>{shut();sheet(`<div class="col" style="align-items:center;text-align:center;gap:10px">${ring('Neel',84)}<h2>${t('reqSent')}</h2><p class="muted" style="margin:0">${t('reqSentSub','Neel')}</p></div><button class="btn pri wide" data-a="close">OK</button>`)},
+photo:()=>{ph={src:S.avatar,zoom:1,ox:0,oy:0,dirty:false,fresh:!!S.avatar};photoSheet()},
+cam:()=>$('#pickAvatarCam').click(),choosep:()=>$('#pickAvatar').click(),
+savephoto:()=>{if(!ph||!ph.img)return;const sc=ph.base*ph.zoom,c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,512,512);x.drawImage(ph.img,-ph.ox/sc,-ph.oy/sc,220/sc,220/sc,0,0,512,512);S.avatar=c.toDataURL('image/jpeg',.85);if(ph.src.startsWith('blob:'))URL.revokeObjectURL(ph.src);ph=null;save();shut();render();toast(t('photoSaved'))},
+rmphoto:()=>{if(ph&&ph.src.startsWith('blob:'))URL.revokeObjectURL(ph.src);S.avatar='';ph=null;save();shut();render();toast(t('photoRemoved'))},
+pinsw:()=>{if(S.pin){S.pin='';save();render()}else A.setpin()},onl:()=>{S.online=!S.online;save();render()},typsw:()=>{S.typingOn=!S.typingOn;save();render()},
+alerts:()=>sheet(`<div class="row"><h2 class="grow">${t('alertsTitle')}</h2><button class="ib soft" data-a="close" aria-label="${t('close')}">${ic('close')}</button></div><div class="note2"><span>${t('alertsS1')}<br>${t('alertsS2')}<br>${t('alertsS3')}</span></div><button class="btn pri wide" data-a="alertsgo">${ic('bell',18)}${t('alertsGo')}</button>`),
+alertsgo:()=>{shut();toast(t('alertsDone'))},
+privacy:()=>sheet(`<div class="row"><h2 class="grow">${t('privacyT')}</h2><button class="ib soft" data-a="close" aria-label="${t('close')}">${ic('close')}</button></div>${['privP1','privP2','privP3','privP4'].map(k=>`<div class="note2">${ic(k==='privP3'?'info':'lock',16)}<span>${t(k)}</span></div>`).join('')}`),
+signout:()=>{auth={};go('signin')},
+delacct:()=>sheet(`<h2>${t('delTitle')}</h2><p class="muted">${t('delTxt')}</p><input id="delconf" class="field" placeholder="DELETE" aria-label="DELETE" autocapitalize="characters" autocomplete="off"><button id="delgo" class="btn pri wide" data-a="deldo" disabled>${t('delGo')}</button><button class="btn soft wide" data-a="close">${t('cancel')}</button>`),
+deldo:()=>{const l=S.lang;S=seed();S.lang=l;S.intro=false;save();auth={};shut();go('welcome')},
+pwshow:()=>{const g=id=>(document.getElementById(id)||{}).value||'';auth.n=g('su-n')||auth.n;auth.e=g('su-e')||auth.e;const p=g('su-p')||g('si-p');auth.show=!auth.show;render();const f=$('#su-p')||$('#si-p');if(f){f.value=p;f.focus()}},
+notyou:()=>{auth.other=true;render();$('#si-e').focus()},
+signupgo:()=>{const n=$('#su-n').value.trim(),e=$('#su-e').value.trim(),p=$('#su-p').value;auth.n=n;auth.e=e;let bad=false;const set=(id,m)=>{$(id).textContent=m;if(m)bad=true};
+set('#e-n',n?'':t('nameNeed'));set('#e-e',/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)?'':t('emailBad'));set('#e-p',p.length>=8?'':t('passShort'));if(bad)return;
+S.name=n;S.email=e;S.intro=true;save();auth={};go('home');if(pendingJoin)joinPreview(pendingJoin)},
+signingo:()=>{const p=$('#si-p').value;if(!p){$('#e-s').textContent=t('passShort');return}if(auth.other){const e=($('#si-e').value||'').trim();if(e)S.email=e}S.intro=true;save();auth={};go(S.pin?'lock':'home');if(pendingJoin&&!S.pin)joinPreview(pendingJoin)},
+forgot:()=>sheet(`<h2>${t('forgotTitle')}</h2><input id="fp" class="field" type="email" inputmode="email" placeholder="${t('suEmail')}" aria-label="${t('suEmail')}" value="${esc(S.email)}"><button class="btn pri wide" data-a="forgotgo">${t('forgotSend')}</button>`),
+forgotgo:()=>{shut();toast(t('forgotDone'))},
+testconn:()=>{sheet(`<h2>${t('testConn')}</h2><div class="col" style="align-items:center;gap:12px;padding:10px"><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div><span id="tc" class="muted">${t('connChecking')}</span></div>`);setTimeout(()=>{const e=$('#tc');if(e){e.textContent='✓ '+t('connOk');e.style.color='var(--text)'}},900)}
 });
-const unreadCount = () => S.notifs.filter(n => !n.read_at).length;
 
-function render(){
-  if (!session) { if (!$("#authform")) renderAuth(); return; }
-  if(S.activeConnection&&S.friendTab==="chat"&&S.tab==="home")S.tab="shared";
-  const y = window.scrollY;
-  clearInterval(S.messageTimer); S.messageTimer=null;
-  app.innerHTML = `<main class="wrap" id="view"></main><nav class="${S.tab==="shared"&&S.activeConnection?"nav-chat-hidden":""}" aria-label="Main">
-    ${[["home","home","Home"],["shared","shared","Friends"],["add","add","Add"],["albums","book","Albums"],["profile","user","Profile"]].map(([k,i,l]) =>
-      k === "add" ? `<button class="plus" data-tab="add" aria-label="Add a memory">+</button>`
-      : `<button class="${S.tab===k?"on":""}" data-tab="${k}" ${S.tab===k?'aria-current="page"':""}>${icon(i,"ic")}<span>${l}</span></button>`).join("")}${`<button class="rail-bell" data-open="notifications">${icon("bell","ic")}<span>Notifications</span>${unreadCount()?`<i>${unreadCount()}</i>`:""}</button>`}</nav>`;
-  $$("nav button").forEach(b => b.onclick = () => { if(b.dataset.tab!=="shared"){S.activeConnection=null;store.set("memory.chatRoute",null);clearInterval(S.messageTimer)} S.tab = b.dataset.tab; render(); window.scrollTo(0, 0); });
-  ({home:renderHome, shared:renderShared, add:renderAdd, albums:renderAlbums, profile:renderProfile})[S.tab]($("#view"));
-  applyLocale(app);updateQueueUI(); window.scrollTo(0, y);
-}
-
-function banner(){
-  let h = "";
-  if (S.offline) h += `<div class="offline" role="status">You are offline. New items wait here and upload when you are back.</div>`;
-  const waiting = S.jobs.length + S.pendingNotes.length;
-  if (waiting) h += `<button class="item notice-row" data-open="queue">${icon("cloud","notice-icon")}<span class="grow"><b>${waiting} waiting to upload</b><span class="muted">Tap to see progress</span></span></button>`;
-  if (S.error) h += `<div class="err" role="status">Something went wrong. Try again. <button class="btn alt sm" data-act="retry">Retry</button></div>`;
-  else if (S.loading && !S.memories.length) h += `<div class="grid skeleton-grid" aria-label="Loading memories">${Array.from({length:4},()=>'<div class="skeleton-card"><div class="shim"></div><div class="shim line"></div></div>').join("")}</div>`;
-  const last = S.backups[0];
-  const usedBytes=S.memories.filter(m=>isMine(m)&&!m.local).reduce((n,m)=>n+(+m.size_bytes||0),0),quota=(Number(store.get("memory.storageQuotaGB"))||1)*1024**3,storagePct=usedBytes/quota;
-  if(storagePct>=.9)h+=`<button class="item notice-row" data-open="storage"><span class="badge">!</span><span class="grow"><b>Storage is almost full (${Math.floor(storagePct*100)}%)</b><span class="muted">Download a backup and review your biggest files.</span></span></button>`;
-  else if(storagePct>=.7)h+=`<button class="item notice-row" data-open="storage"><span class="grow"><b>Storage is ${Math.floor(storagePct*100)}% full</b><span class="muted">Review large videos and make a backup before adding more.</span></span></button>`;
-  if (S.memories.some(isMine) && (!last || Date.now() - new Date(last.created_at) > 30 * 864e5))
-    h += `<button class="item notice-row" data-open="backup">${icon("backup","notice-icon")}<span class="grow"><b>Back up your memories</b><span class="muted">${last ? "Your last backup was " + fmtDate(last.created_at) : "You have not made a backup yet"}</span></span></button>`;
-  return h;
-}
-
-/* ============ sign in ============ */
-function renderAuth(){
-  let mode = "login", remembered = store.get("memory.email");
-  const draw = (msg = "") => {
-    const quick = mode === "login" && remembered;
-    app.innerHTML = `<main class="wrap auth-wrap"><div class="logo" aria-hidden="true">${brandMark}</div><h1 class="center wordmark">MEMORY</h1><p class="center muted auth-tagline">Your moments, forever.</p>
-    <div class="card auth-card"><form id="authform">
-      ${mode==="signup" ? `<label for="name">Display name</label><input id="name" required maxlength="60" autocomplete="name">` : ""}
-    ${quick ? `<p class="center welcome-back"><b>Welcome back</b><br><span class="muted">${esc(remembered)}</span></p><input id="email" type="hidden" value="${esc(remembered)}">`
-        : `<label for="email">Email</label><input id="email" type="email" required autocomplete="email" inputmode="email" value="${mode === "login" ? esc(remembered || "") : ""}">`}
-      <label for="pw">Password</label><input id="pw" type="password" required minlength="8" autocomplete="${mode==="login"?"current-password":"new-password"}">
-      ${mode==="signup" ? `<label for="pw2">Confirm password</label><input id="pw2" type="password" required autocomplete="new-password">` : ""}
-      <div id="msg" role="alert">${msg ? `<div class="err">${esc(msg)}</div>` : ""}</div>
-      <button class="btn" id="go">${mode==="login"?"Log in":"Sign up"}</button></form>
-      <div class="auth-divider" aria-hidden="true">or</div>
-      <button class="btn google" id="google" type="button"><span class="google-mark" aria-hidden="true">G</span>Continue with Google</button>
-      ${mode==="login" ? `<p class="center" style="margin:8px 0 0"><button class="btn ghost" id="fg" type="button">Forgot password?</button>${quick ? `<button class="btn ghost" id="other" type="button">Not you?</button>` : ""}</p>` : ""}</div>
-      <p class="center"><button class="btn ghost" id="diag" type="button">Test connection</button></p>
-      <div id="dg" role="status"></div>
-      <p class="center"><button class="btn alt sm" id="sw" type="button">${mode==="login"?"Create an account":"I have an account"}</button></p></main>`;
-    $("#diag").onclick = async () => {
-      const out = $("#dg"), button = $("#diag");
-      button.disabled = true;
-      out.innerHTML = `<div class="note-ok">Checking browser and service endpoints…</div>`;
-      const lines = [
-        `Page: ${location.protocol}//${location.host || "(file on this device)"}`,
-        ...(location.protocol === "file:" ? ["This page is opened from file://; browser restrictions may apply. Use HTTPS hosting or a local web server for reliable operation."] : []),
-        `Browser online indicator: ${navigator.onLine ? "connected" : "offline (may be inaccurate)"}`,
-        `Supabase configuration: ${/^https:\/\//.test(SUPABASE_URL) && !!SUPABASE_KEY ? "present" : "missing or invalid"}`,
-        `Session: ${session?.access_token ? "saved locally; checking with Auth" : "signed out"}`,
-      ];
-      const probe = async (label, url, options = {}) => {
-        const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 7000);
-        try {
-          const r = await fetch(url, {...options, cache:"no-store", signal:controller.signal});
-          lines.push(`${label}: ${r.type === "opaque" ? "request completed (opaque response)" : `endpoint answered (HTTP ${r.status})`}`);
-          if (r.status === 401 || r.status === 403) lines.push(`  The service is reachable; it denied this diagnostic request.`);
-        } catch (e) {
-          lines.push(`${label}: no response (${e.name === "AbortError" ? "timed out" : "network request blocked or failed"})`);
-        } finally { clearTimeout(timer); }
-      };
-      try {
-        if (/^https:\/\//.test(SUPABASE_URL) && SUPABASE_KEY) {
-          const headers = {apikey:SUPABASE_KEY};
-          if (session?.access_token) headers.authorization = "Bearer " + session.access_token;
-          const checks = [
-            probe("General network reachability", "https://www.gstatic.com/generate_204", {mode:"no-cors"}),
-            probe("Supabase Auth service", SUPABASE_URL + "/auth/v1/health", {headers}),
-            probe("Supabase REST / database endpoint", SUPABASE_URL + "/rest/v1/", {headers}),
-            probe("Supabase Storage endpoint", SUPABASE_URL + "/storage/v1/bucket", {headers}),
-          ];
-          if (session?.access_token) {
-            checks.push(probe("Authentication session", SUPABASE_URL + "/auth/v1/user", {headers}));
-            checks.push(probe("Database permission (your profile)", SUPABASE_URL + `/rest/v1/profiles?select=id&id=eq.${encodeURIComponent(uid())}&limit=1`, {headers}));
-            lines.push("Storage endpoint reachability is checked; access to a specific private file is not tested here.");
-          } else {
-            lines.push("Database and private-file permissions are not checked until you sign in.");
-          }
-          await Promise.all(checks);
-        }
-        lines.push("A failed browser request cannot by itself distinguish DNS, TLS, CORS, an extension, a firewall, or network restrictions.");
-        lines.push("If Supabase answers with an error, check the project URL/key and whether the project is paused. Database permission errors require checking its policies while signed in.");
-        const failures = lines.some(x => /no response|missing or invalid|offline \(/.test(x));
-        out.innerHTML = `<div class="${failures ? "err" : "note-ok"}" style="white-space:pre-wrap">${esc(lines.join("\n"))}</div>`;
-      } finally { button.disabled = false; }
-    };
-    $("#google").onclick = async () => {
-      const button = $("#google"); button.disabled = true;
-      try {
-        if (!crypto.subtle || !window.isSecureContext) throw new Error("Google sign-in requires HTTPS (or localhost).");
-        const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
-        const challenge = await pkceChallenge(verifier);
-        sessionStorage.setItem("memory.pkce.verifier", verifier);
-        const redirectTo = location.origin + location.pathname;
-        location.assign(googleAuthorizeUrl(redirectTo, challenge));
-      } catch (e) {
-        try { sessionStorage.removeItem("memory.pkce.verifier"); } catch {}
-        button.disabled = false;
-        draw(e.message || "Could not start Google sign-in.");
-      }
-    };
-    const ot = $("#other"); if (ot) ot.onclick = () => { remembered = null; store.set("memory.email", null); draw(); };
-    $("#sw").onclick = () => { mode = mode === "login" ? "signup" : "login"; draw(); };
-    const fg = $("#fg"); if (fg) fg.onclick = async () => {
-      const email = await ask({title:"Reset password", message:"We will email you a reset link.", input:"Your email", type:"email", ok:"Send link", value:$("#email").value}); if (!email) return;
-      try { await call("POST", "/auth/v1/recover", {auth:false, body:{email:email.trim()}}); toast("If that account exists, a reset email is on its way."); } catch (e) { toast(nice(e)); }
-    };
-    $("#authform").onsubmit = async ev => {
-      ev.preventDefault(); const go = $("#go"); go.disabled = true;
-      const email = $("#email").value.trim(), pw = $("#pw").value;
-      try {
-        if (mode === "signup") {
-          if (!/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw)) throw new Error("Use at least 8 characters with a letter and a number");
-          if (pw !== $("#pw2").value) throw new Error("Passwords do not match");
-          await call("POST", "/auth/v1/signup", {auth:false, body:{email, password:pw, data:{display_name:$("#name").value.trim()}}});
-        }
-        const j = await call("POST", "/auth/v1/token?grant_type=password", {auth:false, body:{email, password:pw}});
-        setSession(toSession(j)); store.set("memory.email", email); justSignedUp=mode==="signup"; S.tab = "home"; await startApp();
-      } catch (e) {
-        draw(/not confirmed/i.test(e.message) ? "Email confirmation is on. In Supabase open Authentication > Sign In / Providers > Email and turn 'Confirm email' off. Then try again." : /invalid login/i.test(e.message) ? "Wrong email or password." : nice(e));
-      }
-    };
-  };
-  draw(oauthCallbackError); oauthCallbackError = "";
-}
-
-/* ============ lists ============ */
-function visible(){
-  const q = S.search.trim().toLowerCase();
-  return mems().filter(m => {
-    const n = noteOf(m);
-    return !m.chat_only && (S.filter === "all" || (S.filter === "fav" ? isFav(m) : m.kind === S.filter)) && (!S.moodFilter||n?.mood===S.moodFilter) &&
-      (!q || [m.caption, n?.title, n?.body, m.location, localDay(m.taken_at),...(m.memory_captions||[]).map(c=>c.body),...S.friends.map(f=>f.profile?.display_name)].join(" ").toLowerCase().includes(q));
-  });
-}
-function card(m, extra = ""){
-  const n = noteOf(m), label = m.caption || n?.title || fmtDate(m.taken_at);
-  const t = m.kind === "note" ? `<div class="thumb note"><b>${esc(n?.title || "Untitled")}</b>${n?.mood?` <span class="mood-tag">${esc(n.mood)}</span>`:""}<br>${esc((n?.body || "").slice(0, 120))}</div>`
-    : m.kind === "video" ? `<div class="thumb shim" data-vpath="${esc(m.storage_path)}"><span class="play" aria-label="Video">${icon("play")}<span>Video</span></span></div>`
-    : `<div class="thumb shim" data-path="${esc(m.storage_path)}"></div>`;
-  return `<div class="memory-cell">${S.selecting?`<label class="bulk-check"><input type="checkbox" data-bulk-memory="${m.id}" ${S.selectedIds.includes(m.id)?"checked":""}><span>Select memory</span></label>`:""}<button class="mem" data-id="${m.id}" aria-label="${esc(m.kind + ", " + label)}">${pinnedIds().includes(m.id)?'<span class="pin-mark" aria-label="Pinned">Pinned</span>':""}${t}<div class="cap"><b>${esc(label)}</b><span class="muted">${fmtDate(m.taken_at)} <span class="cap-status">${isFav(m)?icon("heart","heart-fill"):""}<span class="pill ${(m.shares||[]).length?"shared-pill":"private-pill"}">${(m.shares||[]).length?"Shared":"Only you"}</span> ${m.pending?'<span class="pill">Waiting</span>':""}</span></span></div></button>${extra}</div>`;
-}
-const cards = (list, empty = "") => {
-  if(list.length)return `<div class="grid">${list.map(m=>card(m)).join("")}</div>`;
-  const kind=S.filter==="fav"?"Favorites":S.filter==="note"?"Notes":S.filter==="photo"?"Photos":S.filter==="video"?"Videos":"Memories";
-  return `<div class="empty">${emptyArt(S.filter==="note"?"diary":S.filter==="shared"?"shared":"book")}<h3>${S.search?"No matches yet":`No ${kind.toLowerCase()} yet`}</h3><p>${empty|| (S.search?"Try a different word or clear the search.":"Add a photo, video or note to start your private memory book.")}</p><button class="btn empty-action" data-tab="add">Add a memory</button></div>`;
-};
-function homeMemoryList(list,mode){
-  if(mode==="all")return cards(list);
-  const groups=new Map();for(const m of list){const label=mode==="places"?(m.location?.trim()||"No place added"):new Date(m.taken_at).toLocaleDateString(undefined,{month:"long",year:"numeric"});if(!groups.has(label))groups.set(label,[]);groups.get(label).push(m)}
-  return groups.size?[...groups].map(([label,items])=>`<section class="memory-group"><h3>${esc(label)}</h3><div class="grid">${items.map(m=>card(m)).join("")}</div></section>`).join(""):cards(list);
-}
-const lazy = new IntersectionObserver(es => es.forEach(async e => {
-  if (!e.isIntersecting) return; lazy.unobserve(e.target); const t = e.target;
-  try {
-    if (t.dataset.path) { const u = await fileUrl(t.dataset.path); t.classList.remove("shim"); t.innerHTML = `<img src="${u}" alt="${esc(t.closest('.mem')?.getAttribute('aria-label') || 'Photo memory')}" loading="lazy">`; }
-    else if (t.dataset.vpath) { const u = await signedUrl(t.dataset.vpath); t.classList.remove("shim"); t.insertAdjacentHTML("afterbegin", `<video muted playsinline preload="metadata" src="${u}#t=0.1" aria-hidden="true"></video>`); }
-  } catch { t.classList.remove("shim"); t.insertAdjacentHTML("afterbegin", `<span class="cloud-fallback">${icon("cloud")}</span>`); }
-}), {rootMargin:"250px"});
-function wireCards(root, onOpen = openMemory){
-  $$(".mem", root).forEach(c => c.onclick = () => onOpen(c.dataset.id));
-  $$(".thumb[data-path],.thumb[data-vpath]", root).forEach(t => lazy.observe(t));
-}
-
-function renderHome(v){
-  const mine = mems().filter(isMine);
-  const hour = new Date().getHours(), greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-  const now=new Date(), onThisDay=mine.filter(m=>{const d=new Date(m.taken_at);return d.getFullYear()<now.getFullYear()&&d.getMonth()===now.getMonth()&&d.getDate()===now.getDate()}).sort((a,b)=>new Date(b.taken_at)-new Date(a.taken_at))[0];
-  const featured=onThisDay||mine.slice().sort((a,b)=>new Date(b.taken_at)-new Date(a.taken_at))[0]||null;
-  const years=featured?Math.max(1,now.getFullYear()-new Date(featured.taken_at).getFullYear()):0;
-  const featuredTitle=onThisDay?`${years} ${years===1?"year":"years"} ago today`:"A moment to keep close";
-  const featuredCaption=featured?(featured.caption||noteOf(featured)?.title||fmtDate(featured.taken_at)):"Your next favourite memory starts here";
-  const featuredMedia=featured?.kind==="photo"&&featured.storage_path?`<div class="home-feature-media" data-path="${esc(featured.storage_path)}" role="img" aria-label="${esc(featuredCaption)}"></div>`:featured?.kind==="video"&&featured.storage_path?`<div class="home-feature-media" data-vpath="${esc(featured.storage_path)}" role="img" aria-label="${esc(featuredCaption)}"></div>`:featured?.kind==="note"?`<div class="home-feature-note"><span>✦</span><p>${esc((noteOf(featured)?.body||featuredCaption).slice(0,150))}</p></div>`:`<div class="home-feature-art" aria-hidden="true"><span>✦</span><i>♡</i><b>MEMORY</b></div>`;
-  const todayKey=`${pad2(now.getMonth()+1)}-${pad2(now.getDate())}`;
-  const birthdayOwner=S.profile?.birth_day===todayKey?S.profile.display_name:null;
-  const birthdayPartner=S.partnerProfile?.birth_day===todayKey?S.partner:null;
-  const anniversary=S.connId&&S.profile?.anniversary_date&&S.partnerProfile?.anniversary_date&&S.profile.anniversary_date===S.partnerProfile.anniversary_date?S.profile.anniversary_date:null;
-  const anniversaryToday=anniversary?.slice(5)===todayKey;
-  const togetherDay=anniversary?Math.max(1,Math.floor((new Date(`${localDay(now)}T12:00:00`)-new Date(`${anniversary}T12:00:00`))/864e5)):0;
-  v.innerHTML = `<header class="home-header"><div class="home-topline"><div class="home-brand"><span class="home-greeting">${greet}${S.profile?.display_name ? ", " + esc(S.profile.display_name) : ""}</span><h1>MEMORY</h1></div>
-    <div class="header-actions"><button class="iconbtn" data-open="calendar" aria-label="Calendar">${icon("calendar")}</button><button class="iconbtn" data-open="notifications" aria-label="Notifications${unreadCount() ? ", " + unreadCount() + " new" : ""}">${icon("bell")}${unreadCount() ? `<span class="badge">${unreadCount()}</span>` : ""}</button></div></div>
-    ${S.friends.length?`<section class="home-friends home-friends-in-header"><div class="home-friend-strip">${S.friends.slice(0,8).map(f=>`<button class="home-friend" data-home-friend="${f.connection_id}">${friendAvatar(f)}<span>${esc(f.profile?.display_name||"Friend")}</span>${S.notifs.some(n=>!n.read_at&&n.actor_id===f.user_id)?'<i class="unread-dot" aria-label="New activity"></i>':""}</button>`).join("")}</div></section>`:""}
-  </header><main class="home-sheet">
-  ${birthdayOwner||birthdayPartner?`<div class="birthday-line"><span aria-hidden="true">★</span> Happy birthday ${esc([birthdayOwner,birthdayPartner].filter(Boolean).join(" & "))}</div>`:""}
-  ${anniversaryToday?`<section class="anniversary-card"><span class="eyebrow">A day to keep close</span><h3>${togetherDay===1?"Day 1":"Day "+togetherDay} together</h3><p>${new Date(`${anniversary}T12:00:00`).toLocaleDateString(undefined,{day:"numeric",month:"long"})} · a little more us, every year</p></section>`:""}
-  ${hour>=22&&(store.get("memory.theme")||"auto")!=="dark"&&!((store.get("memory.theme")||"auto")==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches)?`<button class="late-night-offer" id="late-theme"><span>${icon("moon")}</span><span><b>A softer look for late nights?</b><small>Try Midnight Rose. You can switch back anytime.</small></span><span aria-hidden="true">›</span></button>`:""}
-  ${featured?`<section class="home-feature" data-home-feature="${esc(featured.id)}"><div class="home-feature-image">${featuredMedia}${featured.location?`<span class="home-feature-place">${icon("pin")}${esc(featured.location)}</span>`:""}</div><div class="home-feature-copy"><span class="eyebrow">${onThisDay?"On this day":"A memory from your collection"}</span><div class="home-feature-title">${esc(featuredTitle)}</div><p>${esc(featuredCaption)}</p><button class="home-feature-open" type="button" data-open-feature="${esc(featured.id)}">Relive <span aria-hidden="true">›</span></button></div></section>`:`<section class="home-feature home-feature-empty"><div class="home-feature-art" aria-hidden="true"><span>✦</span><i>♡</i><b>MEMORY</b></div><div class="home-feature-copy"><span class="eyebrow">Your little world</span><div class="home-feature-title">Your first moment is waiting</div><p>Keep a photo, a note or a tiny everyday story.</p><button class="home-feature-open" type="button" data-go-add>Save a memory <span aria-hidden="true">›</span></button></div></section>`}
-  <div class="home-section-title"><div><h2>Your Little World</h2><p>All your favourite moments in one place.</p></div><span class="home-count">${mine.length} ${mine.length===1?"memory":"memories"}</span></div>
-  ${pinnedIds().length?`<section class="pinned-section"><h3>Pinned memories</h3><div class="grid">${pinnedIds().map(id=>memById(id)).filter(Boolean).map(m=>card(m)).join("")}</div></section>`:""}
-  ${S.friends.length<50&&!S.invitation&&store.get("memory.inviteLater")!=="1"?`<section class="invite-teaser"><div class="invite-mark">${icon("shared")}</div><div><h3>Invite a friend</h3><p>Every friend gets a private one-to-one connection.</p></div><button class="btn sm" data-go-profile>Invite</button><button class="btn ghost sm" data-invite-later aria-label="Later">Later</button></section>`:""}
-  ${banner()}
-  <div class="search-wrap">${icon("search")}<input id="q" type="search" placeholder="Search captions, notes, places, dates" aria-label="Search" value="${esc(S.search)}"></div>
-  <div class="chips" role="group" aria-label="Filter">${[["all","All"],["photo","Photos"],["video","Videos"],["note","Notes"],["fav","Favourites"]].map(([k,l]) => `<button class="chip ${S.filter===k?"on":""}" data-f="${k}" aria-pressed="${S.filter===k}">${l}</button>`).join("")}<select id="mood-filter" aria-label="Filter by mood"><option value="">Any mood</option>${["happy","calm","grateful","excited","tired","sad","thoughtful"].map(x=>`<option value="${x}" ${S.moodFilter===x?"selected":""}>${x[0].toUpperCase()+x.slice(1)}</option>`).join("")}</select></div>
-  <div class="row home-view-switch"><div class="chips" aria-label="Memory view">${[["all","All memories"],["timeline","Timeline"],["places","Places"]].map(([key,label])=>`<button class="chip ${(store.get("memory.homeView")||"all")==key?"on":""}" data-home-view="${key}">${label}</button>`).join("")}</div><button class="btn alt sm" id="toggle-select">${S.selecting?"Done selecting":"Select"}</button></div>${S.selecting?`<div class="bulk-actions"><b id="bulk-count">${S.selectedIds.length} selected</b><button class="btn sm" id="bulk-share" ${S.selectedIds.length?"":"disabled"}>Share with…</button><button class="btn alt sm" id="bulk-album" ${S.selectedIds.length?"":"disabled"}>Add to album</button><button class="btn alt sm" id="bulk-download" ${S.selectedIds.length?"":"disabled"}>Download</button><button class="btn ghost sm" id="bulk-clear">Clear selection</button></div>`:""}<div id="list">${homeMemoryList(visible(),store.get("memory.homeView")||"all")}</div></main>`;
-  $$('.home-feature-media[data-path],.home-feature-media[data-vpath]',v).forEach(el=>lazy.observe(el));
-  $('[data-open-feature]',v)?.addEventListener("click",e=>{e.stopPropagation();openMemory(e.currentTarget.dataset.openFeature)});
-  $('[data-go-add]',v)?.addEventListener("click",()=>{S.tab="add";render()});
-  $$(".chip", v).forEach(c => c.onclick = () => { S.filter = c.dataset.f; render(); });
-  $("#mood-filter",v).onchange=e=>{S.moodFilter=e.target.value;render()};
-  $$('[data-home-view]',v).forEach(b=>b.onclick=()=>{store.set("memory.homeView",b.dataset.homeView);render()});
-  $("#toggle-select",v).onclick=()=>{S.selecting=!S.selecting;if(!S.selecting)S.selectedIds=[];render()};
-  $$('[data-bulk-memory]',v).forEach(c=>c.onchange=()=>{if(c.checked&&!S.selectedIds.includes(c.dataset.bulkMemory))S.selectedIds.push(c.dataset.bulkMemory);if(!c.checked)S.selectedIds=S.selectedIds.filter(id=>id!==c.dataset.bulkMemory);const n=$("#bulk-count",v);if(n)n.textContent=`${S.selectedIds.length} selected`;for(const id of ["bulk-share","bulk-album","bulk-download"])if($("#"+id,v))$("#"+id,v).disabled=!S.selectedIds.length});
-  $("#bulk-clear",v)?.addEventListener("click",()=>{S.selectedIds=[];render()});
-  $("#bulk-share",v)?.addEventListener("click",async()=>{if(!S.friends.length)return toast("Add a friend first.");const box=modal(`<h2>Share selected memories</h2>${sharePickerMarkup([])}<div class="row"><button class="btn alt sm" id="bulk-cancel">Cancel</button><button class="btn sm" id="bulk-confirm">Share</button></div>`);wireSharePicker(box,[]);$("#bulk-cancel",box).onclick=()=>box.close();$("#bulk-confirm",box).onclick=async()=>{const targets=[...S.shareTargets];if(!targets.length)return toast("Choose at least one friend.");try{for(const mid of S.selectedIds)for(const cid of targets)await shareMemory(mid,cid);box.close();S.selecting=false;S.selectedIds=[];await load(true);render();toast("Selected memories shared")}catch(e){toast(nice(e))}}});
-  $("#bulk-album",v)?.addEventListener("click",async()=>{const album=await pickAlbum();if(!album)return;let ok=0,bad=0;for(const memory_id of S.selectedIds){try{await rest("POST","album_members","?on_conflict=album_id,memory_id",{album_id:album.id,memory_id},"return=minimal,resolution=ignore-duplicates");ok++}catch{bad++}}toast(`${ok} added to ${album.name}${bad?` · ${bad} not allowed`:""}`);S.selecting=false;S.selectedIds=[];await load(true);render()});
-  $("#bulk-download",v)?.addEventListener("click",async()=>{try{const zip=new ZipWriter();for(const id of S.selectedIds){const m=memById(id),n=noteOf(m);if(!m)continue;if(m.kind==="note"){zip.add(`${m.id}.txt`,new TextEncoder().encode(`${n?.title||"Untitled"}\n\n${n?.body||""}`));continue}if(!m.storage_path)continue;const u=await fileUrl(m.storage_path),r=await fetch(u);if(!r.ok)throw new Error("A selected file could not be downloaded");zip.add(`${m.id}.${ext(m.storage_path)}`,new Uint8Array(await r.arrayBuffer()))}download(zip.finish(),`memory-selection-${localDay(new Date())}.zip`)}catch(e){toast(nice(e))}});
-  $("[data-open-friends]",v)?.addEventListener("click",()=>{S.tab="shared";S.activeConnection=null;render()});$$('[data-home-friend]',v).forEach(b=>b.onclick=()=>{S.tab="shared";S.activeConnection=b.dataset.homeFriend;S.friendTab="chat";render()});
-  $("#q", v).oninput = e => { S.search = e.target.value; $("#list").innerHTML = homeMemoryList(visible(),store.get("memory.homeView")||"all"); wireCards($("#list")); };
-  wireCards(v);
-  const lateTheme=$("#late-theme",v);if(lateTheme)lateTheme.onclick=()=>{store.set("memory.theme","dark");applyTheme();render()};
-  if(anniversaryToday){const key=`memory.anniversary.${S.connId}.${anniversary}.${now.getFullYear()}`;if(store.get(key)!=="1"){store.set(key,"1");petalMoment()}}
-}
-const friendFor = cid => S.friends.find(f=>f.connection_id===cid);
-const friendName = cid => {let names={};try{names=JSON.parse(store.get("memory.friend-nicknames")||"{}")}catch{}return names[cid]||friendFor(cid)?.profile?.display_name||"Friend"};
-async function downloadChat(connectionId,name){const rows=await fetchAll("messages",`?select=sender_id,body,created_at,quoted_message_id&connection_id=eq.${connectionId}&order=created_at.asc`);const text=rows.map(m=>`${new Date(m.created_at).toLocaleString()} · ${m.sender_id===uid()?"You":name}\n${m.body||"[Shared a memory]"}${m.quoted_message_id?"\n[Reply to an earlier message]":""}`).join("\n\n");download(new Blob([text||"No messages yet."],{type:"text/plain;charset=utf-8"}),`memory-chat-${String(name).replace(/[^a-z0-9-]/gi,"-").toLowerCase()}.txt`)}
-const CHAT_REACTIONS=["❤️","😂","🥰","😮","🙏"];
-function chatRowsMarkup(rows){let previousDay="";return rows.map(m=>{const day=localDay(m.created_at),separator=day!==previousDay?`<div class="chat-day" role="separator"><span>${esc(fmtDate(m.created_at))}</span></div>`:"";previousDay=day;const quoted=m.quoted_message?.body;const items=S.reactions.filter(r=>r.message_id===m.id);const reactions=m.queued?"":CHAT_REACTIONS.map(emoji=>{const count=items.filter(r=>r.emoji===emoji).length,mine=items.some(r=>r.emoji===emoji&&r.user_id===uid());return `<button type="button" class="chat-reaction ${mine?"mine":""}" data-react-message="${esc(m.id||"")}" data-react-emoji="${emoji}" aria-label="React ${emoji}${count?`, ${count} reactions`:""}" aria-pressed="${mine}">${emoji}${count?` <span>${count}</span>`:""}</button>`}).join("");return `${separator}<article class="chat-bubble ${m.sender_id===uid()?"mine":"theirs"}" data-msg="${esc(m.id||"")}">${m.quoted_message_id?`<div class="quoted-preview"><small>Replying to</small><span>${esc(quoted||"Earlier message")}</span></div>`:""}<p>${esc(m.body||"")}</p>${m.memory_id?`<button class="chat-memory-link" data-chat-memory="${esc(m.memory_id)}">Open shared memory</button>`:""}<small>${m.queued?"Waiting for connection · queued":`${fmtDateTime(m.created_at)} ${m.sender_id===uid()?(m.read_at?"· Seen":"· Sent"):""}`}</small>${reactions?`<div class="chat-reactions" aria-label="Message reactions">${reactions}</div>`:""}<button class="msg-quote" data-quote-message="${esc(m.id||"")}">Reply</button>${m.sender_id===uid()&&!m.queued?`<button class="msg-delete" data-delete-message="${esc(m.id)}" aria-label="Delete your message">···</button>`:""}</article>`}).join("")}
-function wireReactions(root,connectionId){$$('[data-react-message]',root).forEach(b=>b.onclick=async()=>{const message_id=b.dataset.reactMessage,emoji=b.dataset.reactEmoji,existing=S.reactions.find(r=>r.message_id===message_id&&r.user_id===uid()&&r.emoji===emoji);b.disabled=true;try{if(existing)await rest("DELETE","message_reactions",`?message_id=eq.${message_id}&user_id=eq.${uid()}&emoji=eq.${encodeURIComponent(emoji)}`);else await rest("POST","message_reactions","",{message_id,user_id:uid(),emoji},"return=minimal");await load(true);S.activeConnection=connectionId;S.friendTab="chat";render()}catch(e){toast(nice(e));b.disabled=false}})}
-const friendAvatar = f => {
-  const key=String(f.user_id||f.connection_id||f.profile?.display_name||"memory"),hash=[...key].reduce((a,c)=>((a*31)+c.charCodeAt(0))>>>0,7),tones=["#FFB7C9","#A9D5EF","#B9DDB5","#FFD3A6","#D4C5F2","#FFE39B","#B9D6D0","#E6BDD8"],skin=["#E8A987","#B97E5B","#D9A07C","#8F5E49","#F0C19D"][hash%5],hair=["#2A1630","#3A1E2E","#1E1410","#4A2418"][Math.floor(hash/5)%4],shirt=["#7443BD","#17619A","#2D7543","#AD4610","#B02E66"][Math.floor(hash/11)%5],style=Math.floor(hash/17)%4,name=f.profile?.display_name||"Friend";
-  const hairPath=["M29 43q-2-25 21-25t21 25q-9-13-21-13t-21 13z","M27 43q0-27 23-27q24 0 23 27q-8-7-11-17q-12 12-35 17z","M27 42q0-24 23-24t23 24v8H27z","M28 43q-1-25 22-25t22 25q-8-10-13-10q-3 11-17 12z"][style];
-  const glasses=style===3?`<g fill="none" stroke="${hair}" stroke-width="2.5"><circle cx="41" cy="45" r="8"/><circle cx="59" cy="45" r="8"/><path d="M49 45h2"/></g>`:"";
-  return `<span class="friend-avatar" style="--friend-tone:${tones[hash%tones.length]}" role="img" aria-label="${esc(name)} avatar"><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="50" fill="var(--friend-tone)"/><path d="M12 100q3-31 38-31t38 31" fill="${shirt}"/><path d="M42 57h16v17q-8 8-16 0z" fill="${skin}"/><ellipse cx="50" cy="46" rx="22" ry="25" fill="${skin}"/><path d="${hairPath}" fill="${hair}"/><circle cx="41" cy="46" r="2.5" fill="#28182D"/><circle cx="59" cy="46" r="2.5" fill="#28182D"/><path d="M43 57q7 7 14 0" fill="none" stroke="#7A2E3E" stroke-width="2.5" stroke-linecap="round"/><circle cx="35" cy="54" r="4" fill="#E8657F" opacity=".32"/><circle cx="65" cy="54" r="4" fill="#E8657F" opacity=".32"/>${glasses}</svg></span>`;
-};
-function openSlideshow(items,title){
-  if(!items.length)return;let index=0,paused=false,timer;const mo=modal(`<section class="slideshow"><button class="btn alt sm" id="slide-close">Close</button><div class="slide-stage" id="slide-stage" role="button" tabindex="0" aria-label="Pause or resume slideshow"></div><div class="row"><button class="btn alt sm" id="slide-prev">Previous</button><span id="slide-count"></span><button class="btn alt sm" id="slide-next">Next</button></div><h2 id="slide-title"></h2><p class="muted">${esc(title)} · tap the picture to pause or resume</p></section>`,{onClose:()=>clearInterval(timer)});const stage=$("#slide-stage",mo);const show=async()=>{const m=items[index],n=noteOf(m);$("#slide-title",mo).textContent=m.caption||n?.title||fmtDate(m.taken_at);$("#slide-count",mo).textContent=`${index+1} of ${items.length}`;if(m.kind==="photo"&&m.storage_path){try{const src=await fileUrl(m.storage_path);stage.innerHTML=`<img src="${src}" alt="${esc(m.caption||n?.title||"Shared memory")}">`}catch{stage.textContent="This photo could not be opened."}}else if(m.kind==="video"&&m.storage_path){try{const src=await signedUrl(m.storage_path);stage.innerHTML=`<video src="${src}" controls playsinline></video>`}catch{stage.textContent="This video could not be opened."}}else stage.innerHTML=`<blockquote>${esc(n?.body||m.caption||"A memory to keep")}</blockquote>`};const step=d=>{index=(index+d+items.length)%items.length;show()};$("#slide-close",mo).onclick=()=>mo.close();$("#slide-prev",mo).onclick=()=>step(-1);$("#slide-next",mo).onclick=()=>step(1);stage.onclick=()=>{paused=!paused;stage.classList.toggle("paused",paused)};show();timer=setInterval(()=>{if(!paused)step(1)},4000);
-}
-function renderShared(v){
-  const f=friendFor(S.activeConnection);
-  if(!f){
-    const key=S.friends.map(x=>x.connection_id).sort().join(",");
-    if(key&&S.chatPreviewKey!==key&&!S.chatPreviewLoading){S.chatPreviewLoading=true;rest("GET","messages",`?select=id,connection_id,sender_id,body,created_at,read_at&connection_id=in.(${key})&order=created_at.desc&limit=500`).then(rows=>{S.messages=rows;S.chatPreviewKey=key}).catch(()=>{S.chatPreviewKey=key}).finally(()=>{S.chatPreviewLoading=false;if(S.tab==="shared"&&!S.activeConnection)render()})}
-    const messageFor=x=>S.messages.filter(m=>m.connection_id===x.connection_id).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at))[0]||S.pendingMessages.filter(m=>m.connection_id===x.connection_id).sort((a,b)=>new Date(b.queued_at)-new Date(a.queued_at))[0]||null;
-    const friendRows=S.friends.map(x=>{const last=messageFor(x),unread=S.messages.filter(m=>m.connection_id===x.connection_id&&m.sender_id!==uid()&&!m.read_at).length,name=x.profile?.display_name||"Friend",preview=last?(last.body||"Shared a memory"):(S.memories.some(m=>(m.shares||[]).some(s=>s.connection_id===x.connection_id))?"Your shared moments are here":"Start a private chat");return {x,last,unread,name,preview}}).filter(r=>`${r.name} ${r.preview}`.toLowerCase().includes((S.chatSearch||"").trim().toLowerCase()));
-    const rows=friendRows.map(({x,last,unread,name,preview})=>`<button class="chat-list-row" data-friend="${x.connection_id}">${friendAvatar(x)}<span class="chat-list-copy"><span class="chat-list-top"><b>${esc(name)}</b><time>${last?new Date(last.created_at||last.queued_at).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"}):""}</time></span><span class="chat-list-bottom"><span class="chat-list-preview">${last&&last.sender_id===uid()?`<b>You:</b> `:""}${esc(preview)}</span>${unread?`<span class="chat-unread">${unread>99?"99+":unread}</span>`:""}</span></span><span class="chat-list-chevron" aria-hidden="true">›</span></button>`).join("");
-    const stories=S.friends.map(x=>`<button class="chat-story" data-friend="${x.connection_id}">${friendAvatar(x)}<span>${esc(x.profile?.display_name||"Friend")}</span></button>`).join("");
-    v.innerHTML=`<header class="chats-header"><div class="chats-heading"><h1>Chats</h1><div class="chats-actions"><button class="iconbtn" id="chat-search-focus" aria-label="Search chats">${icon("search")}</button><button class="iconbtn chat-invite" id="add-friend" aria-label="Add a friend">${icon("user")}</button></div></div><label class="chat-search"><span class="sr-only">Search conversations</span>${icon("search")}<input id="chat-search-input" type="search" placeholder="Search friends or messages" value="${esc(S.chatSearch||"")}"></label>${stories?`<div class="chat-stories" aria-label="Your friends">${stories}</div>`:""}</header><main class="chats-sheet">${banner()}<div class="chats-sheet-top"><h2>Your conversations</h2><span>${S.friends.length} ${S.friends.length===1?"friend":"friends"}</span></div>${rows?`<section class="chat-list" aria-label="Chats">${rows}</section>`:`<div class="chat-empty-state">${emptyArt("shared")}<h2>${S.chatSearch?"No chats found":"Your chats start here"}</h2><p>${S.chatSearch?"Try another name or message.":"Every conversation stays private between you and one friend."}</p>${S.friends.length?"":`<button class="btn" id="add-friend-empty">Add a friend</button>`}</div>`}${S.invitations.length?`<button class="chat-invite-note" data-go-profile><span>${icon("user")}</span><b>${S.invitations.length} friend request${S.invitations.length===1?"":"s"}</b><span>Review ›</span></button>`:""}</main>`;
-    const add=()=>{S.tab="profile";render();};$("#add-friend",v)?.addEventListener("click",add);$("#add-friend-empty",v)?.addEventListener("click",add);$('[data-go-profile]',v)?.addEventListener("click",add);
-    const search=$("#chat-search-input",v);search.oninput=()=>{S.chatSearch=search.value;const at=search.selectionStart;renderShared(v);const next=$("#chat-search-input",v);next.focus();next.setSelectionRange(at,at)};$("#chat-search-focus",v).onclick=()=>search.focus();
-    $$('[data-friend]',v).forEach(b=>b.onclick=()=>{S.activeConnection=b.dataset.friend;S.friendTab="chat";render();});return;
-  }
-  const label=esc(f.profile?.display_name||"Friend");
-  if(S.friendTab==="chat"){
-    const chatItems=[...S.messages.filter(m=>m.connection_id===f.connection_id),...S.pendingMessages.filter(m=>m.connection_id===f.connection_id).map(m=>({...m,sender_id:uid(),created_at:m.queued_at,queued:true}))].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
-    v.innerHTML=`<header class="friend-chat-head"><button class="chat-back" id="friends-back" aria-label="Back to chats">‹</button><div class="chat-head-person">${friendAvatar(f)}<span><b>${label}</b><small>Private one-to-one chat</small></span></div><button class="chat-space-button" id="open-shared"><span aria-hidden="true">♡</span> Our space</button><button class="btn ghost sm" id="download-chat">Download chat</button></header><main class="chat-page"><div class="chat-thread" id="chat-thread" aria-live="polite" aria-label="Conversation with ${label}">${chatRowsMarkup(chatItems)||`<div class="chat-empty-state"><div class="chat-empty-doodle" aria-hidden="true">♡　✧　⌁</div><h3>Say hello to ${label}</h3><p>Only you two can see this chat.</p></div>`}</div><form id="chat-form" class="chat-compose"><button type="button" class="chat-attach-button" id="chat-memory" aria-label="Send a memory">＋</button><textarea id="chat-text" maxlength="2000" rows="1" placeholder="Message ${label}" aria-label="Message ${label}"></textarea><button class="chat-send-button" id="chat-send" type="submit" aria-label="Send message">${icon("send")}</button></form><p class="muted chat-privacy">Private to you and ${label}. Not end-to-end encrypted.</p></main>`;
-    const thread=$("#chat-thread",v);thread.scrollTop=thread.scrollHeight;
-    $("#friends-back",v).onclick=()=>{S.activeConnection=null;store.set("memory.chatRoute",null);render()};$("#open-shared",v).onclick=()=>{store.set("memory.chatRoute",null);S.friendTab="shared";render()};
-    $("#download-chat",v).onclick=()=>downloadChat(f.connection_id,friendName(f.connection_id)).catch(e=>toast(nice(e)));
-    const form=$("#chat-form",v),input=$("#chat-text",v),send=$("#chat-send",v);let quotedId=null;const keepChatOpen=()=>{S.tab="shared";S.activeConnection=f.connection_id;S.friendTab="chat";store.set("memory.chatRoute",JSON.stringify({user:uid(),connection:f.connection_id}))};const wireQuotes=root=>$$("[data-quote-message]",root).forEach(b=>b.onclick=()=>{quotedId=b.dataset.quoteMessage;const m=S.messages.find(x=>x.id===quotedId);input.placeholder=`Replying to: ${(m?.body||"").slice(0,90)}`;input.focus()});wireQuotes(thread);wireReactions(thread,f.connection_id);$("[data-chat-memory]",thread).forEach(b=>b.onclick=()=>openMemory(b.dataset.chatMemory));form.onsubmit=async e=>{e.preventDefault();e.stopPropagation();const body=input.value.trim();if(!body)return;send.disabled=true;keepChatOpen();try{if(!navigator.onLine)throw new ApiError(0,"offline");const created=await rest("POST","messages","",{connection_id:f.connection_id,sender_id:uid(),body,quoted_message_id:quotedId},"return=representation");if(Array.isArray(created)&&created.length)S.messages=[...S.messages,...created];input.value="";quotedId=null;input.placeholder=`Message ${label}`;keepChatOpen();render()}catch(err){if(!navigator.onLine||err.status===0){try{await queueChatMessage(f.connection_id,body);S.pendingMessages=await DB.all("messages");input.value="";keepChatOpen();toast("Message queued. It will send when you are back online.");await flushChatQueue();keepChatOpen();render()}catch{keepChatOpen();toast("Could not save this message on this device.");send.disabled=false}}else{keepChatOpen();toast(nice(err));send.disabled=false}}};
-    $$('[data-delete-message]',v).forEach(b=>b.onclick=async()=>{const id=b.dataset.deleteMessage;if(!await confirmBox("Delete this message for both of you?","Delete message",true))return;try{await rest("DELETE","messages",`?id=eq.${id}&sender_id=eq.${uid()}`);await load(true);S.activeConnection=f.connection_id;S.friendTab="chat";render()}catch(err){toast(nice(err))}});
-    $("#chat-memory",v).onclick=()=>{S.tab="add";S.activeConnection=f.connection_id;S.chatAttachConnection=f.connection_id;S.shareTargets=[f.connection_id];render()};
-    const refresh=async()=>{try{const rows=await rest("GET","messages",`?select=id,connection_id,sender_id,body,created_at,read_at,quoted_message_id,quoted_message:messages!quoted_message_id(id,body,sender_id)&connection_id=eq.${f.connection_id}&order=created_at.asc&limit=250`);const ids=rows.map(m=>m.id),reactions=[];for(let i=0;i<ids.length;i+=50)reactions.push(...await rest("GET","message_reactions",`?select=message_id,user_id,emoji&message_id=in.(${ids.slice(i,i+50).join(",")})`));const oldReactions=S.reactions.filter(r=>!ids.includes(r.message_id));const changed=JSON.stringify(rows)!==JSON.stringify(S.messages.filter(m=>m.connection_id===f.connection_id))||JSON.stringify(reactions)!==JSON.stringify(S.reactions.filter(r=>ids.includes(r.message_id)));if(changed){const old=S.messages.filter(m=>m.connection_id!==f.connection_id);S.messages=[...old,...rows];S.reactions=[...oldReactions,...reactions];const pos=thread.scrollTop,nearBottom=thread.scrollHeight-thread.clientHeight-pos<100;thread.innerHTML=chatRowsMarkup(rows)||`<div class="empty chat-empty"><h3>Say hello to ${label}</h3><p>Only the two of you can see this chat.</p></div>`;wireQuotes(thread);wireReactions(thread,f.connection_id);$("[data-chat-memory]",thread).forEach(b=>b.onclick=()=>openMemory(b.dataset.chatMemory));if(nearBottom)thread.scrollTop=thread.scrollHeight;const incoming=rows.some(m=>m.sender_id!==uid()&&!m.read_at);if(incoming)rpc("mark_messages_read",{p_connection:f.connection_id}).then(()=>load(true)).catch(()=>{});}}catch{}};
-    refresh();S.messageTimer=setInterval(refresh,5000);return;
-  }
-  const shared=mems().filter(m=>!m.chat_only&&(m.shares||[]).some(s=>s.connection_id===f.connection_id));
-  const visible=shared.filter(m=>S.friendFilter==="all"||(S.friendFilter==="from"&&!isMine(m))||(S.friendFilter==="mine"&&isMine(m)));
-  v.innerHTML=`<div class="friend-chat-head"><button class="btn alt sm" id="friends-back">‹ Friends</button><div>${friendAvatar(f)}<h2>You &amp; ${label}</h2></div><button class="btn alt sm" id="open-chat">Chat</button></div><div class="chips"><button class="chip ${S.friendFilter==="all"?"on":""}" data-ff="all">All</button><button class="chip ${S.friendFilter==="from"?"on":""}" data-ff="from">From ${label}</button><button class="chip ${S.friendFilter==="mine"?"on":""}" data-ff="mine">From me</button></div><button class="btn sm" id="share-something">Share something with ${label}</button>${visible.length?`<button class="btn alt sm" id="play-slideshow">▶ Play slideshow</button><div class="grid">${visible.map(m=>card(m,`<span class="who-added">${isMine(m)?"You":"From "+label}</span>`)).join("")}</div>`:`<div class="empty"><h3>Nothing shared yet</h3><p>Share a memory just with ${label}, or say hello in chat.</p></div>`}`;
-  $("#friends-back",v).onclick=()=>{S.activeConnection=null;render()};$("#open-chat",v).onclick=()=>{S.friendTab="chat";render()};$("#share-something",v).onclick=()=>{S.tab="add";S.shareTargets=[f.connection_id];render()};$("#play-slideshow",v)?.addEventListener("click",()=>openSlideshow(visible,friendName(f.connection_id)));$$('[data-ff]',v).forEach(b=>b.onclick=()=>{S.friendFilter=b.dataset.ff;render()});wireCards(v);
-}
-
-/* ============ add ============ */
-function queueHtml(){
-  if (!S.jobs.length && !S.pendingNotes.length) return `<p class="muted">Nothing is waiting. Everything is saved.</p>`;
-  return `<div class="list">${S.jobs.map(j => {
-    const p = Math.round((Q.prog[j.id] || 0) * 100), st = j.status === "uploading" ? `Uploading ${p}%` : j.status === "failed" ? "Failed" : "Waiting";
-    return `<div class="item" style="cursor:default"><span class="grow"><b>${esc(j.name)}</b><span class="muted">${fmtBytes(j.size)} · ${st}${j.error ? " · " + esc(j.error) : ""}</span>${j.status === "uploading" ? `<div class="bar"><div style="width:${p}%"></div></div>` : ""}</span>
-      ${j.status === "failed" ? `<button class="btn alt sm" data-qa="retry:${j.id}">Retry</button>` : ""}${j.status !== "uploading" ? `<button class="btn danger sm" data-qa="drop:${j.id}" aria-label="Remove ${esc(j.name)}">Remove</button>` : ""}</div>`;
-  }).join("")}${S.pendingNotes.map(n => `<div class="item" style="cursor:default">${icon("book","notice-icon")}<span class="grow"><b>${esc(n.title || "Untitled note")}</b><span class="muted">${n.error ? "Not synced yet. Try again when online." : "Saved on this phone, waiting to sync"}</span></span></div>`).join("")}</div>`;
-}
-function updateQueueUI(){
-  $$(".qbox").forEach(b => b.innerHTML = queueHtml());
-  const waiting = S.jobs.length + S.pendingNotes.length, bn = $$("[data-open=queue] b");
-  bn.forEach(b => b.textContent = `${waiting} waiting to upload`);
-}
-Q.onChange = updateQueueUI;
-const flushNow = async () => { while (Q.running) await sleep(150); await flush(); };
-
-function sharePickerMarkup(selected=[]){
-  const picked=new Set(selected||[]);
-  return `<details class="share-picker"><summary>Who can see this? <span class="muted" data-share-summary>${picked.size?`Shared with ${picked.size}`:"Only you"}</span></summary>${S.friends.length?`<div class="share-picker-tools"><button type="button" class="btn alt sm" data-select-all> Select all</button><button type="button" class="btn ghost sm" data-select-none>Clear</button></div><div class="share-picker-list">${S.friends.map(f=>`<label class="check share-target-row">${friendAvatar(f)}<input type="checkbox" data-share-target="${f.connection_id}" ${picked.has(f.connection_id)?"checked":""}><span>${esc(f.profile?.display_name||"Friend")}</span></label>`).join("")}</div>`:`<p class="muted">Add your first friend to share a memory.</p>`}<p class="privacy-hint">Nothing is shared unless you select a person.</p></details>`;
-}
-function wireSharePicker(root, initial=[]){
-  const update=()=>{S.shareTargets=$$('[data-share-target]:checked',root).map(e=>e.dataset.shareTarget);const el=$('[data-share-summary]',root);if(el)el.textContent=S.shareTargets.length?`Shared with ${S.shareTargets.length}`:"Only you";};
-  $$('[data-share-target]',root).forEach(e=>e.onchange=update);
-  root.querySelector('[data-select-all]')?.addEventListener('click',()=>{$$('[data-share-target]',root).forEach(e=>e.checked=true);update()});
-  root.querySelector('[data-select-none]')?.addEventListener('click',()=>{$$('[data-share-target]',root).forEach(e=>e.checked=false);update()});
-  S.shareTargets=[...(initial||[])];update();
-}
-function renderAdd(v){
-  const dailyQuestions=["What made you smile today?","Who made today easier for you?","What is one tiny moment you want to remember?","What are you looking forward to?","What did you learn about yourself today?"],dailyQuestion=dailyQuestions[Math.floor(Date.now()/864e5)%dailyQuestions.length];
-  v.innerHTML = `<section class="add-hero" aria-hidden="true"><svg viewBox="0 0 390 230" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="memorySky" x2="0" y2="1"><stop stop-color="#88B9E5"/><stop offset="1" stop-color="#F3A9A0"/></linearGradient></defs><rect width="390" height="230" fill="url(#memorySky)"/><circle cx="92" cy="102" r="44" fill="#FFF0B7"/><path d="M0 178h390v52H0z" fill="#533963"/><path d="M0 169h62v-28h44v28h42v-57h54v57h48v-41h42v41h98v61H0z" fill="#533963"/><path d="M84 168v-27m0-54 22 22-22 22-22-22z" fill="#B02E66"/><path d="M85 108q-8 22-1 34" fill="none" stroke="#2B1B2E" stroke-width="2"/><path d="M238 165V48m0-30 35 35-35 35-35-35z" fill="#E4567E"/><path d="M238 88q-18 42 0 78" fill="none" stroke="#7443BD" stroke-width="2"/><path d="M322 170v-92m0-32 28 28-28 28-28-28z" fill="#3986B8"/><path d="M322 102q18 33 0 68" fill="none" stroke="#17619A" stroke-width="2"/><g fill="#FFE9B8"><path d="M38 163h11v14H38zM174 142h12v15h-12zM274 153h12v13h-12zM355 160h12v12h-12z"/></g></svg></section><main class="add-sheet"><div class="add-title-row"><div><span class="eyebrow">Keep it close</span><h1>${S.chatAttachConnection?"Send a memory":"New memory"}</h1></div><button type="button" class="iconbtn" data-add-cancel aria-label="Close">×</button></div>${S.chatAttachConnection?`<p class="muted">This photo will be shared with ${esc(friendName(S.chatAttachConnection))} and kept out of your Home memories.</p>`:""}
-  <div class="add-kind-tabs" role="tablist" aria-label="Memory type"><button type="button" class="on" data-add-kind="photo" role="tab" aria-selected="true">${icon("photo")} Photo</button><button type="button" data-add-kind="video" role="tab" aria-selected="false">${icon("play")} Video</button>${S.chatAttachConnection?"":`<button type="button" data-add-kind="note" role="tab" aria-selected="false">${icon("book")} Note</button>`}</div>
-  <div class="card add-card"><label class="drop-zone" for="files"><input id="files" class="drop-input" type="file" accept="image/*" ${S.chatAttachConnection?"":"multiple"}><span class="drop-icon">${icon("upload")}</span><b>Choose ${S.chatAttachConnection?"a photo":"photos"}</b><span class="muted">Select moments from your device</span></label>
-  <div class="preview-strip" id="previews" aria-live="polite"></div>
-  <label for="cap">Caption</label><textarea id="cap" rows="2" maxlength="2000" placeholder="Add a little note about this moment"></textarea>
-  <label for="loc">Location (optional)</label><div class="field-icon">${icon("pin")}<input id="loc" autocomplete="off" placeholder="Where was this?" /></div>
-  <label for="date">Date <span class="muted">(optional)</span></label><input id="date" type="date">
-  ${sharePickerMarkup(S.shareTargets)}
-  <label class="check"><input type="checkbox" id="small" ${S.chatAttachConnection?"checked":""}> ${S.chatAttachConnection?"Send small · resize photo for chat":"Save space: make very large photos smaller"}</label>
-  <p class="muted" style="margin:0 0 8px">Off by default: photos are kept exactly as they are. Videos are never changed. Each file can be up to 50 MB.</p>
-  <button class="btn" id="up">Save memories</button><div class="qbox" style="margin-top:12px" aria-live="polite"></div></div>
-  ${store.get("memory.dailyQuestion")!=="off"?`<button class="card note-invite daily-question" id="daily-question"><span class="note-invite-icon">✦</span><span><b>Today's question</b><small>${esc(dailyQuestion)}</small></span><span class="chevron">›</span></button>`:""}
-  <button class="card note-invite" id="nn"><span class="note-invite-icon">${icon("book")}</span><span><b>Write a note</b><small>A diary page, saved as you write.</small></span><span class="chevron">›</span></button></main>`;
-  $("#nn").onclick = () => openNote(null);
-  $("#daily-question")?.addEventListener("click",()=>openNote({kind:"note",local:true,notes:{title:dailyQuestion,body:""}}));
-  wireSharePicker(v,S.shareTargets);
-  const fileInput = $("#files"), previewBox = $("#previews"), saveButton = $("#up"), dropZone=$(".drop-zone",v);let previewUrls=[];
-  $$('[data-add-kind]',v).forEach(tab=>tab.onclick=()=>{const type=tab.dataset.addKind;if(type==="note"){openNote(null);return}$$('[data-add-kind]',v).forEach(x=>{x.classList.toggle("on",x===tab);x.setAttribute("aria-selected",String(x===tab))});fileInput.accept=type==="video"?"video/*":"image/*";dropZone.querySelector("b").textContent=`Choose ${S.chatAttachConnection?"a photo":type==="video"?"videos":"photos"}`});
-  $('[data-add-cancel]',v).onclick=()=>{S.chatAttachConnection=null;S.shareTargets=[];S.tab="home";render()};
-  const drawPreviews = () => {
-    previewUrls.forEach(URL.revokeObjectURL);previewUrls=[];
-    previewBox.innerHTML = [...fileInput.files].map((f,i) => {const u=f.type.startsWith("image/")?URL.createObjectURL(f):null;if(u)previewUrls.push(u);return `<div class="preview-tile"><span class="preview-thumb">${u ? `<img src="${u}" alt="Selected photo ${i+1}">` : icon("play")}</span><button class="preview-remove" type="button" data-remove-file="${i}" aria-label="Remove ${esc(f.name)}">×</button><span class="preview-name">${esc(f.name)}</span></div>`}).join("");
-    previewBox.classList.toggle("visible",fileInput.files.length>0);
-    saveButton.textContent = fileInput.files.length ? `Save ${fileInput.files.length} ${fileInput.files.length===1?"memory":"memories"}` : "Save memories";
-    $$("[data-remove-file]",previewBox).forEach(b=>b.onclick=()=>{const dt=new DataTransfer();[...fileInput.files].forEach((f,i)=>{if(i!==Number(b.dataset.removeFile))dt.items.add(f)});fileInput.files=dt.files;drawPreviews()});
-  };
-  fileInput.onchange = drawPreviews;
-  ["dragenter","dragover"].forEach(type=>dropZone.addEventListener(type,e=>{e.preventDefault();dropZone.classList.add("dragging")}));
-  ["dragleave","drop"].forEach(type=>dropZone.addEventListener(type,e=>{e.preventDefault();dropZone.classList.remove("dragging")}));
-  dropZone.addEventListener("drop",e=>{const dt=new DataTransfer();[...e.dataTransfer.files].filter(f=>f.type.startsWith("image/")||f.type.startsWith("video/")).forEach(f=>dt.items.add(f));fileInput.files=dt.files;drawPreviews()});
-  $("#up").onclick = async () => {
-    const files = [...$("#files").files]; if (!files.length) return toast("Choose photos or videos first");const hadMemories=mems().some(isMine),attachmentIds=[];
-    const btn = $("#up"); btn.disabled = true; let ok = 0; const bad = [];
-    const date = $("#date").value, small = $("#small").checked, targets=[...(S.shareTargets||[])];
-    for (const orig of files) {
-      try {
-        const f = small ? await shrink(orig) : orig;
-        const job=await enqueue(f, {caption:$("#cap").value.trim(), location:S.chatAttachConnection?null:$("#loc").value.trim() || null, shareConnections:targets,chatConnectionId:S.chatAttachConnection||null,chatOnly:!!S.chatAttachConnection,
-          takenAt:date ? new Date(date + "T12:00:00").toISOString() : new Date(orig.lastModified || Date.now()).toISOString()});
-        if(S.chatAttachConnection)attachmentIds.push(job.id);ok++;
-      } catch (e) { bad.push(`${orig.name}: ${nice(e)}`); }
-    }
-    $("#files").value = ""; drawPreviews(); btn.disabled = false;S.shareTargets=[];
-    if (bad.length) { const box = document.createElement("div"); box.className = "err"; box.textContent = `${bad.length} not added:\n` + bad.join("\n"); $("#up").after(box); }
-    if (ok) { toast(`${ok} added. Uploading…`); await flushNow(); await load(true); S.chatAttachConnection=null; if (!bad.length && !S.jobs.length) { if(!hadMemories)firstMemoryMoment();else toast("All saved"); S.tab = "home"; render(); } }
-  };
-}
-
-/* ============ one memory ============ */
-async function shareMemory(id,connectionId=S.connId){ if (!connectionId) throw new Error("Choose a friend first"); await rest("POST", "shares", "?on_conflict=memory_id,connection_id", {memory_id:id, connection_id:connectionId}, "return=minimal,resolution=ignore-duplicates"); }
-async function editMemorySharing(m){
-  const before=(m.shares||[]).map(s=>s.connection_id), mo=modal(`<div class="card"><p><button class="btn alt sm" id="x">Cancel</button></p><h2>Who can see this?</h2>${sharePickerMarkup(before)}<button class="btn" id="save-sharing">Save sharing</button></div>`);
-  wireSharePicker(mo,before);$("#x",mo).onclick=()=>mo.close();
-  $("#save-sharing",mo).onclick=async()=>{const after=[...(S.shareTargets||[])],removed=before.filter(c=>!after.includes(c)),added=after.filter(c=>!before.includes(c));if(removed.length&&!await confirmBox(`${removed.map(friendName).join(", ")} will no longer see this memory or the replies about it. Any copies already saved stay with them.`,"Stop sharing",true))return;try{for(const cid of removed)undoable(`Unsharing with ${friendName(cid)}`,()=>rest("DELETE","shares",`?memory_id=eq.${m.id}&connection_id=eq.${cid}`).then(()=>load(true)),()=>toast("Sharing kept"));for(const cid of added)await shareMemory(m.id,cid);mo.close();S.shareTargets=[];await load(true);toast("Sharing updated. You can Undo for 6 seconds.")}catch(e){toast(nice(e))}};
-}
-const pickable = () => S.albums;
-
-async function openMemory(id, ctx = {}){
-  const m = memById(id); if (!m) return;
-  const mine = isMine(m), n = noteOf(m), fav = isFav(m), shared = (m.shares || []).length > 0, local = !!m.local;
-  const pinned=pinnedIds().includes(m.id);
-  const replyFriends=mine?(m.shares||[]).map(s=>friendFor(s.connection_id)).filter(Boolean):[];
-  let replyTarget=mine?(replyFriends.find(f=>f.user_id===S.replyFriendId)?.user_id||replyFriends.find(f=>f.connection_id===S.activeConnection)?.user_id||replyFriends[0]?.user_id||null):uid();S.replyFriendId=null;
-  const replyThread=()=>mine&&replyFriends.length>1?`<div class="reply-tabs">${replyFriends.map(f=>`<button class="chip ${replyTarget===f.user_id?"on":""}" data-reply-friend="${f.user_id}">${esc(f.profile?.display_name||"Friend")}</button>`).join("")}</div>`:"";
-  const replySection=shared?`<section class="reply-section"><h3>${mine?"Replies":"Replies with "+esc(S.partner||"your friend")}</h3>${replyThread()}<div class="reply-list" id="reply-list"><p class="muted">Loading replies…</p></div><div class="quick-replies">${[["❤️","Heart"],["😂","Laugh"],["🫂","Hug"],["Miss you","Miss you"],["Send more","Send more"]].map(([body,label])=>`<button class="chip" type="button" data-quick-reply="${esc(body)}">${esc(label)}</button>`).join("")}</div><form class="reply-compose" id="reply-form"><textarea id="reply-body" maxlength="1000" rows="2" placeholder="Reply to ${mine?esc(replyTarget?friendName(replyFriends.find(f=>f.user_id===replyTarget)?.connection_id):"your friend"):esc(S.partner||"your friend")}" aria-label="Write a reply"></textarea><div class="row"><small id="reply-count">0 / 1000</small><button class="btn sm" id="reply-send" disabled>Send reply</button></div></form></section>`:"";
-  const privacy = shared ? `<span class="pill shared-pill">Shared with ${mine?(m.shares||[]).map(s=>esc(friendName(s.connection_id))).join(", "):esc(S.partner||"Friend")}</span>` : `<span class="pill privacy-pill">${icon("lock")} Only you</span>`;
-  const mo = modal(`<div class="viewer-sheet"><div class="viewer-head"><button class="iconbtn" id="x" aria-label="Back">‹</button><span class="viewer-kicker">${m.kind === "note" ? "A page from your diary" : "A moment to keep"}</span><button class="iconbtn" id="more" aria-label="More options">···</button></div>
-    ${m.kind === "note" ? `<div class="card note-view"><h2>${esc(n?.title || "Untitled")}</h2><p class="muted">${fmtDate(m.taken_at)}</p><div class="diary-copy">${esc(n?.body)}</div></div>` : `<div id="media" class="media-stage shim"></div>`}
-    <section class="viewer-details"><h3 class="viewer-caption">${esc(m.kind !== "note" ? (m.caption || "A lovely moment") : "")}</h3>
-    ${(m.memory_captions || []).map(c => `<div class="quote-bubble"><span class="quote-avatar">${icon("user")}</span><p>“${esc(c.body)}”</p><small>${c.user_id === uid() ? "You" : esc(S.partner)}</small></div>`).join("")}
-    <p class="viewer-meta">${m.location ? `<span>${icon("pin")}${esc(m.location)}</span>` : ""}<span>${icon("calendar")}${fmtDate(m.taken_at)}</span></p>
-    <div class="privacy-line">${privacy}${local ? `<span class="muted">Saved on this phone. It will sync when online.</span>` : ""}${m.size_bytes ? `<span class="muted">${fmtBytes(m.size_bytes)}</span>` : ""}</div>
-    ${local ? `<div class="action-row"><button class="action-button" id="ed">${icon("book")}<span>Edit note</span></button><button class="action-button action-danger" id="del">${icon("cloud")}<span>Delete</span></button></div>` : `<div class="action-row">
-      <button class="action-button ${fav?"selected":""}" id="fav" aria-pressed="${fav}">${icon("heart")}<span>${fav ? "Favourited" : "Favourite"}</span></button>
-      <button class="action-button ${pinned?"selected":""}" id="pin" aria-pressed="${pinned}"><span aria-hidden="true">⌖</span><span>${pinned?"Unpin":"Pin to Home"}</span></button>
-      <button class="action-button" id="cap">${icon("book")}<span>${mine ? "Caption" : "My caption"}</span></button>
-      ${mine && S.friends.length ? `<button class="action-button" id="sh">${icon("shared")}<span>Who can see this?</span></button>` : ""}
-      ${!mine ? `<button class="action-button" id="save">${icon("backup")}<span>Save a copy</span></button>` : ""}
-      <button class="action-button" id="alb">${icon("book")}<span>Album</span></button>
-      ${ctx.albumId ? `<button class="action-button" id="rm">${icon("cloud")}<span>Remove</span></button>` : ""}
-      ${m.storage_path ? `<button class="action-button" id="dl">${icon("backup")}<span>${isPhone ? "Save" : "Download"}</span></button>` : ""}
-      ${mine && m.kind === "note" ? `<button class="action-button" id="ed">${icon("book")}<span>Edit</span></button>` : ""}
-      ${mine ? `<button class="action-button action-danger" id="del">${icon("cloud")}<span>Delete</span></button>` : ""}</div>`}${replySection}</section></div>`);
-  const close = () => mo.close(), act = async (fn, msg) => { try { await fn(); if (msg) toast(msg); close(); await load(true); } catch (e) { toast(nice(e)); } };
-  $("#x", mo).onclick = close;
-  $("#more", mo).onclick = () => $(".action-row",mo)?.classList.toggle("actions-open");
-  if(shared){
-    const list=$("#reply-list",mo),input=$("#reply-body",mo),send=$("#reply-send",mo),count=$("#reply-count",mo);
-    const drawReplies=async()=>{if(!replyTarget||!list)return;try{const rows=await rest("GET","replies",`?memory_id=eq.${id}&thread_user_id=eq.${replyTarget}&order=created_at.asc&limit=300`);list.innerHTML=rows.length?rows.map(r=>`<article class="reply-bubble ${r.author_id===uid()?"mine":"theirs"}"><p>${esc(r.body)}</p><small>${fmtDateTime(r.created_at)}</small>${r.author_id===uid()?`<button class="reply-delete" data-delete-reply="${r.id}" aria-label="Delete your reply">×</button>`:""}</article>`).join(""):`<p class="muted">No replies yet. Say something kind.</p>`;list.scrollTop=list.scrollHeight;$$("[data-delete-reply]",list).forEach(b=>b.onclick=async()=>{if(!await confirmBox("Delete this reply?","Delete reply",true))return;const row=b.closest(".reply-bubble");row?.remove();undoable("Reply removed",async()=>{await rest("DELETE","replies",`?id=eq.${b.dataset.deleteReply}&author_id=eq.${uid()}`);drawReplies()},drawReplies)})}catch(e){list.innerHTML=`<p class="muted">Could not load replies. Try again.</p>`}};
-    drawReplies();
-    $$('[data-reply-friend]',mo).forEach(b=>b.onclick=()=>{replyTarget=b.dataset.replyFriend;$$('[data-reply-friend]',mo).forEach(x=>x.classList.toggle("on",x===b));input.placeholder=`Replying to ${friendName(replyFriends.find(f=>f.user_id===replyTarget)?.connection_id)}`;drawReplies()});
-    const sendReply=async body=>{if(!body.trim()||!replyTarget)return;try{if(!navigator.onLine)throw new ApiError(0,"offline");await rest("POST","replies","",{memory_id:id,thread_user_id:replyTarget,author_id:uid(),body:body.trim()},"return=representation");if(input)input.value="";if(count)count.textContent="0 / 1000";if(send)send.disabled=true;await drawReplies();await load(true)}catch(e){if(!navigator.onLine||e.status===0){const item={id:uuid(),kind:"reply",memory_id:id,thread_user_id:replyTarget,body:body.trim(),queued_at:new Date().toISOString()};await DB.put("messages",item);if(input)input.value="";toast("Reply queued. It will send when you are back online.");drawReplies()}else toast(nice(e))}};
-    if(input){input.oninput=()=>{if(count)count.textContent=`${input.value.length} / 1000`;if(send)send.disabled=!input.value.trim()};$("#reply-form",mo).onsubmit=e=>{e.preventDefault();sendReply(input.value)};$$('[data-quick-reply]',mo).forEach(b=>b.onclick=()=>sendReply(b.dataset.quickReply));}
-  }
-  let lastTap = 0;
-  if (m.kind !== "note") {
-    const box = $("#media", mo), show = html => { box.classList.remove("shim"); box.innerHTML = html; };
-    (m.kind === "video" ? signedUrl(m.storage_path).then(u => show(`<video class="big" controls playsinline preload="metadata" src="${u}" aria-label="${esc(m.caption || 'Video memory')}"></video>`)) : fileUrl(m.storage_path).then(u => show(`<img class="big" src="${u}" alt="${esc(m.caption || 'Photo from ' + fmtDate(m.taken_at))}">`)))
-      .catch(() => { box.classList.remove("shim"); box.innerHTML = `<div class="media-error">${icon("cloud")}<span>Could not load this moment. Check your connection and try again.</span></div>`; });
-    if (m.kind === "photo") box.onclick = e => { const now=Date.now(); if(now-lastTap<320){ const heart=document.createElement("div");heart.className="double-heart";heart.innerHTML=icon("heart");box.append(heart);setTimeout(()=>heart.remove(),550);if(!fav)$("#fav",mo).click();}lastTap=now; };
-  }
-  const on = (sel, fn) => { const b = $(sel, mo); if (b) b.onclick = fn; };
-  on("#fav", () => act(() => fav ? rest("DELETE", "favourites", `?user_id=eq.${uid()}&memory_id=eq.${id}`) : rest("POST", "favourites", "?on_conflict=user_id,memory_id", {user_id:uid(), memory_id:id}, "return=minimal,resolution=ignore-duplicates")));
-  on("#pin",()=>{let ids=pinnedIds();if(ids.includes(id))ids=ids.filter(x=>x!==id);else if(ids.length>=6){toast("You can pin up to 6 memories. Unpin one first.");return}else ids.unshift(id);setPinnedIds(ids);close();render()});
-  on("#cap", async () => {
-    const current = mine ? m.caption : ((m.memory_captions || []).find(c => c.user_id === uid())?.body || "");
-    const t = await ask({title:mine ? "Edit caption" : "Your caption", input:"Caption", value:current, multiline:true, ok:"Save"}); if (t == null) return;
-    act(() => mine ? rest("PATCH", "memories", `?id=eq.${id}`, {caption:t.trim()}) : !t.trim() ? rest("DELETE", "memory_captions", `?memory_id=eq.${id}&user_id=eq.${uid()}`) : rest("POST", "memory_captions", "?on_conflict=memory_id,user_id", {memory_id:id, user_id:uid(), body:t.trim()}, "return=minimal,resolution=merge-duplicates"));
-  });
-  on("#sh", () => editMemorySharing(m));
-  on("#save", () => act(() => saveCopy(m), "Saved to your memories"));
-  on("#alb", async () => { const a = await pickAlbum(); if (a) { try { await rest("POST", "album_members", "?on_conflict=album_id,memory_id", {album_id:a.id, memory_id:id}, "return=minimal,resolution=ignore-duplicates"); toast(`Added to ${a.name}`); load(true); } catch (e) { toast(/policy|violates/i.test(e.message) ? "Only memories you have shared can go in a shared album." : nice(e)); } } });
-  on("#rm", () => act(() => rest("DELETE", "album_members", `?album_id=eq.${ctx.albumId}&memory_id=eq.${id}`), "Removed from album"));
-  on("#dl", async () => {
-    try {
-      const u = await fileUrl(m.storage_path), name = `memory-${id.slice(0, 8)}.${ext(m.storage_path)}`;
-      const file = new File([await (await fetch(u)).blob()], name, {type:MIME[ext(name)]});
-      if (isPhone && navigator.canShare && navigator.canShare({files:[file]})) { try { await navigator.share({files:[file]}); return; } catch (e) { if (e.name === "AbortError") return; } }
-      const a = document.createElement("a"); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove();
-    } catch (e) { toast(nice(e)); }
-  });
-  on("#ed", () => { close(); openNote(m); });
-  on("#del", async () => {
-    if (!await confirmBox("Delete this memory? It is removed from MEMORY for good. The original in your gallery is not touched.", "Delete", true)) return;
-    act(async () => { if (local) { await DB.del("notes", id); await refreshLocal(); return; } await rest("DELETE", "memories", `?id=eq.${id}`); await DB.del("notes", id); if (m.storage_path) { await removeFiles([m.storage_path]); DB.del("files", m.storage_path).catch(() => {}); } }, "Deleted");
-  });
-}
-async function saveCopy(m){
-  if (isMine(m)) return;
-  const have = await rest("GET", "saved_memories", `?user_id=eq.${uid()}&source_memory_id=eq.${m.id}`); if (have.length) return;
-  const id = uuid(), n = noteOf(m), path = m.storage_path ? `${uid()}/${id}.${ext(m.storage_path)}` : null;
-  if (path) await call("POST", "/storage/v1/object/copy", {body:{bucketId:BUCKET, sourceKey:m.storage_path, destinationKey:path}});
-  try { await rest("POST", "memories", "", {id, owner_id:uid(), kind:m.kind, caption:m.caption, storage_path:path, mime_type:m.mime_type, size_bytes:m.size_bytes, sha256:m.sha256, location:m.location, taken_at:m.taken_at}, "return=minimal"); }
-  catch (e) { if (path) await removeFiles([path]).catch(() => {}); if (e.code === "23505") throw new Error("You already have this one"); throw e; }
-  if (m.kind === "note") await rest("POST", "notes", "", {memory_id:id, title:n?.title || "", body:n?.body || "",mood:n?.mood||null}, "return=minimal");
-  await rest("POST", "saved_memories", "", {memory_id:id, user_id:uid(), source_memory_id:m.id}, "return=minimal");
-}
-
-/* ============ diary ============ */
-async function openNote(existing){
-  const id = existing?.id || uuid(), n0 = existing ? noteOf(existing) : null; let rec = await DB.get("notes", id);
-  if (!rec || !rec.dirty) rec = {id, title:n0?.title || "", body:n0?.body || "",mood:n0?.mood||null, takenAt:existing?.taken_at || new Date().toISOString(), created:!!existing && !existing.local, baseUpdated:existing?.updated_at || null, baseTitle:n0?.title || "", baseBody:n0?.body || "", share:false,shareConnections:(existing?.shares||[]).map(s=>s.connection_id), shared:(existing?.shares || []).length > 0, v:0, dirty:false};
-  let timer, syncing = Promise.resolve();
-  const mo = modal(`<section class="diary-sheet"><div class="diary-top"><button class="btn alt sm done-pill" id="x">Done</button><span class="diary-save" id="st" role="status">${rec.dirty ? "Not synced yet" : "Saved"}</span></div><div class="diary-paper">
-    <p class="muted diary-date">${fmtDate(rec.takenAt)}</p><input class="title" id="t" placeholder="A title for today" aria-label="Title" maxlength="200" value="${esc(rec.title)}"><label class="mood-control" for="mood">How are you feeling?</label><select id="mood"><option value="">Choose a mood</option>${["happy","calm","grateful","excited","tired","sad","thoughtful"].map(x=>`<option value="${x}" ${rec.mood===x?"selected":""}>${x[0].toUpperCase()+x.slice(1)}</option>`).join("")}</select>
-    <textarea class="diary" id="b" placeholder="Dear diary…" aria-label="Your note">${esc(rec.body)}</textarea>
-    <div class="diary-bottom">${sharePickerMarkup(rec.shareConnections||[])}<span class="char-count" id="cc">${rec.body.length} characters</span></div></div></section>`, {onClose:() => { clearTimeout(timer); }});
-  wireSharePicker(mo,rec.shareConnections||[]);
-  const st = t => { const e = $("#st", mo); if (e) e.textContent = t.replace("Saved ✓","Saved"); };
-  const local = async () => {
-    if (NoteMoves[rec.id]) { const r2 = await DB.get("notes", NoteMoves[rec.id]); if (r2) { rec = r2; $("#t", mo).value = r2.title; } }
-    const title = $("#t", mo).value, body = $("#b", mo).value; if (!title.trim() && !body.trim() && !rec.created) return false;
-    rec.title = title; rec.body = body;rec.mood=$("#mood",mo).value||null; rec.shareConnections=[...(S.shareTargets||[])];rec.share=rec.shareConnections.length>0; await saveNoteLocal(rec); return true;
-  };
-  const sync = () => { syncing = syncing.then(async () => {
-    const f = await DB.get("notes", rec.id); if (!f || !f.dirty) { st("Saved ✓"); return; }
-    if (!navigator.onLine) { st("Saved on this phone. It will sync when you are online."); return; }
-    st("Syncing…"); await flushNow(); const g = await DB.get("notes", NoteMoves[rec.id] || rec.id);
-    st(!g || !g.dirty ? "Saved ✓" : g.error ? "Saved on this phone. Not synced: " + g.error : "Saved on this phone. It will sync when you are online.");
-  }); return syncing; };
-  const queue = () => { clearTimeout(timer); const cc=$("#cc",mo);if(cc)cc.textContent=`${$("#b",mo).value.length} characters`;st("Saving…"); timer = setTimeout(async () => { if (await local()) { st("Saved on this phone"); sync(); } else st("Saved"); }, 700); };
-  ["#t", "#b","#mood"].forEach(s => { const el = $(s, mo); if (el) el.oninput = el.onchange = queue; });
-  $("#x", mo).onclick = async () => { clearTimeout(timer); await local(); await sync(); mo.close(); load(true); };
-  if (!isPhone) $("#b", mo).focus();
-}
-
-/* ============ albums ============ */
-const albumItems = a => (a.album_members || []).map(x => memById(x.memory_id)).filter(Boolean);
-function albumCover(a){ const c = a.cover_memory_id ? memById(a.cover_memory_id) : albumItems(a).find(m => m.kind === "photo"); return c && c.kind === "photo" ? c.storage_path : null; }
-function renderAlbums(v){
-  v.innerHTML = `<div class="hdr"><h2>Albums</h2><button class="btn sm" id="na">+ New album</button></div>${banner()}
-  ${S.albums.length ? `<div class="list" style="margin-top:12px">${S.albums.map(a => { const cov = albumCover(a);
-    return `<button class="item album-row" data-alb="${a.id}"><span class="cov" ${cov ? `data-path="${esc(cov)}"` : ""} aria-hidden="true">${cov ? "" : icon("book")}${cov?'<i class="washi-tape"></i>':""}</span><span class="grow"><b>${esc(a.name)}</b><span class="muted">${(a.album_members || []).length} memories</span></span><span class="pill ${a.connection_id?"shared-pill":"private-pill"}">${a.connection_id ? "Shared" : "Private"}</span></button>`; }).join("")}</div>`
-  : `<div class="empty">${emptyArt("album")}<h3>Your albums start here</h3><p>Bring favourite memories together in one place.</p><button class="btn empty-action" id="empty-new-album">Create an album</button></div>`}`;
-  $$("[data-alb]", v).forEach(b => b.onclick = () => openAlbum(b.dataset.alb));
-  $$(".cov[data-path]", v).forEach(c => lazy.observe(c));
-  $("#na", v).onclick = () => editAlbum(null);
-  const emptyNew=$("#empty-new-album",v);if(emptyNew)emptyNew.onclick=()=>editAlbum(null);
-}
-async function editAlbum(a){
-  const mo = modal(`<p><button class="btn alt sm" id="x">Cancel</button></p><div class="card"><h2>${a ? "Edit album" : "New album"}</h2>
-    <label for="an">Name</label><input id="an" maxlength="80" value="${esc(a?.name)}" required>
-    <label for="ad">Description (optional)</label><textarea id="ad" rows="3" maxlength="500">${esc(a?.description)}</textarea>
-    ${S.connId && !a ? `<label class="check"><input type="checkbox" id="as"> Shared album: you and ${esc(S.partner)} can both add memories you have shared</label>` : ""}
-    <div id="m" role="alert"></div><button class="btn" id="ok">Save</button></div>`);
-  $("#x", mo).onclick = () => mo.close();
-  $("#ok", mo).onclick = async () => {
-    const name = $("#an", mo).value.trim(), description = $("#ad", mo).value.trim(); if (!name) { $("#m", mo).innerHTML = `<div class="err">Give the album a name</div>`; return; }
-    try {
-      if (a) { await rest("PATCH", "albums", `?id=eq.${a.id}`, {name, description}); mo.close(); await load(true); if (modals.length) { const top = modals[modals.length - 1]; top.close(false); } openAlbum(a.id); }
-      else { const r = await rest("POST", "albums", "", {name, description, owner_id:uid(), connection_id:$("#as", mo)?.checked ? S.connId : null}, "return=representation"); mo.close(); await load(true); openAlbum(r[0].id); }
-    } catch (e) { $("#m", mo).innerHTML = `<div class="err">${esc(nice(e))}</div>`; }
-  };
-}
-async function openAlbum(id){
-  const a = S.albums.find(x => x.id === id); if (!a) return;
-  const owner = a.owner_id === uid(), items = albumItems(a), shared = !!a.connection_id;
-  const cov=albumCover(a);
-  const mo = modal(`<div class="album-page"><div class="viewer-head"><button class="iconbtn" id="x" aria-label="Back">‹</button><span></span></div><div class="album-cover ${cov?"has-cover":""}" ${cov?`data-cover-path="${esc(cov)}"`:""}>${cov?'<i class="washi-tape"></i>':icon("book")}</div><h2>${esc(a.name)}</h2><p class="muted">${esc(a.description)}</p>
-    <p class="muted">${items.length} memories · <span class="pill ${shared?"shared-pill":"private-pill"}">${shared ? "Shared album" : "Private album"}</span></p>
-    <div class="row wraprow" style="margin:10px 0 14px"><button class="btn sm" id="add">+ Add memories</button>${owner ? `<button class="btn alt sm" id="ed">Edit</button><button class="btn danger sm" id="del">Delete album</button>` : ""}</div>
-    ${items.length ? `<div class="grid">${items.map(m => card(m, `<div class="row album-tile-actions" style="margin-top:6px"><button class="btn alt sm" data-rm="${m.id}" style="flex:1">Remove</button>${owner && m.kind === "photo" ? `<button class="btn alt sm" data-cv="${m.id}" style="flex:1" ${a.cover_memory_id === m.id ? "disabled" : ""}>${a.cover_memory_id === m.id ? "Cover" : "Make cover"}</button>` : ""}</div>`)).join("")}</div>` : `<div class="empty">${emptyArt("album")}<h3>No memories in this album</h3><p>Add a few favourites to keep them together.</p></div>`}</div>`);
-  const coverEl=$(".album-cover[data-cover-path]",mo);if(coverEl){const u=await fileUrl(cov).catch(()=>null);if(u)coverEl.style.backgroundImage=`url("${u}")`;}
-  const refresh = async () => { await load(true); mo.close(); openAlbum(id); };
-  $("#x", mo).onclick = () => mo.close();
-  wireCards(mo, mid => openMemory(mid, {albumId:id}));
-  $$("[data-rm]", mo).forEach(b => b.onclick = async () => { const row=b.closest(".item");row?.remove();undoable("Removed from album",async()=>{await rest("DELETE","album_members",`?album_id=eq.${id}&memory_id=eq.${b.dataset.rm}`);refresh()},refresh); });
-  $$("[data-cv]", mo).forEach(b => b.onclick = async () => { try { await rest("PATCH", "albums", `?id=eq.${id}`, {cover_memory_id:b.dataset.cv}); refresh(); } catch (e) { toast(nice(e)); } });
-  $("#add", mo).onclick = async () => {
-    const have = new Set(items.map(m => m.id));
-    const pool = mems().filter(m => !m.local && !have.has(m.id) && (shared ? (m.shares || []).length > 0 || !isMine(m) : isMine(m) || !isMine(m)));
-    const ids = await pickMemories(pool, shared ? "Only memories you have shared can go in a shared album." : ""); if (!ids || !ids.length) return;
-    let ok = 0, bad = 0;
-    for (const mid of ids) { try { await rest("POST", "album_members", "?on_conflict=album_id,memory_id", {album_id:id, memory_id:mid}, "return=minimal,resolution=ignore-duplicates"); ok++; } catch { bad++; } }
-    toast(`${ok} added${bad ? `, ${bad} could not be added` : ""}`); refresh();
-  };
-  const ed = $("#ed", mo); if (ed) ed.onclick = () => editAlbum(a);
-  const del = $("#del", mo); if (del) del.onclick = async () => { if (await confirmBox("Delete this album? The memories inside are not deleted.", "Delete album", true)) { try { await rest("DELETE", "albums", `?id=eq.${id}`); mo.close(); await load(true); toast("Album deleted"); } catch (e) { toast(nice(e)); } } };
-}
-function pickMemories(pool, hint){
-  return new Promise(resolve => {
-    let chosen = null;
-    const mo = modal(`<p class="row"><button class="btn alt sm fit" id="x">Cancel</button><button class="btn sm fit" id="ok">Add selected</button></p><h2>Choose memories</h2><p class="muted">${esc(hint)}</p>
-      ${pool.length ? `<div class="grid">${pool.map(m => { const n = noteOf(m), label = m.caption || n?.title || fmtDate(m.taken_at);
-        const t = m.kind === "note" ? `<div class="thumb note"><b>${esc(n?.title || "Untitled")}</b></div>` : m.kind === "video" ? `<div class="thumb shim" data-vpath="${esc(m.storage_path)}"><span class="play">${icon("play")}<span>Video</span></span></div>` : `<div class="thumb shim" data-path="${esc(m.storage_path)}"></div>`;
-        return `<label class="mem" style="position:relative"><input type="checkbox" class="sr" value="${m.id}">${t}<div class="cap"><b>${esc(label)}</b><span class="muted">${fmtDate(m.taken_at)}</span></div><span class="tick" aria-hidden="true">✓</span></label>`; }).join("")}</div>` : `<div class="empty">Nothing to add right now.</div>`}`, {onClose:() => resolve(chosen)});
-    $$(".thumb[data-path],.thumb[data-vpath]", mo).forEach(t => lazy.observe(t));
-    $("#x", mo).onclick = () => mo.close();
-    $("#ok", mo).onclick = () => { chosen = $$("input:checked", mo).map(i => i.value); mo.close(); };
-  });
-}
-function pickAlbum(){
-  return new Promise(resolve => {
-    let chosen = null;
-    const mo = modal(`<p><button class="btn alt sm" id="x">Cancel</button></p><h2>Add to album</h2>
-      ${S.albums.length ? `<div class="list">${S.albums.map(a => `<button class="item" data-a="${a.id}"><span class="grow"><b>${esc(a.name)}</b><span class="muted">${a.connection_id ? "Shared" : "Private"}</span></span></button>`).join("")}</div>` : `<div class="empty">${emptyArt("album")}<h3>No albums yet</h3><p>Create an album to keep favorite moments together.</p></div>`}`, {onClose:() => resolve(chosen)});
-    $("#x", mo).onclick = () => mo.close();
-    $$("[data-a]", mo).forEach(b => b.onclick = () => { chosen = S.albums.find(a => a.id === b.dataset.a); mo.close(); });
-  });
-}
-
-/* ============ calendar ============ */
-function openCalendar(){
-  const now = new Date(); let y = now.getFullYear(), mo_ = now.getMonth(), sel = localDay(now);
-  const mo = modal(`<p><button class="btn alt sm" id="x">← Back</button></p><div id="cv"></div>`);
-  $("#x", mo).onclick = () => mo.close();
-  const draw = () => {
-    const by = {}; mems().forEach(m => (by[localDay(m.taken_at)] ||= []).push(m));
-    const first = new Date(y, mo_, 1).getDay(), days = new Date(y, mo_ + 1, 0).getDate(), today = localDay(now);
-    const cells = [...Array(first).fill(null), ...Array.from({length:days}, (_, i) => `${y}-${pad2(mo_ + 1)}-${pad2(i + 1)}`)];
-    const list = by[sel] || [], md = sel.slice(5), older = mems().filter(m => localDay(m.taken_at).slice(5) === md && localDay(m.taken_at) !== sel && !(by[sel] || []).includes(m));
-    $("#cv", mo).innerHTML = `<div class="hdr"><button class="iconbtn" id="pv" aria-label="Previous month">‹</button><h2>${new Date(y, mo_, 1).toLocaleDateString(undefined, {month:"long", year:"numeric"})}</h2><button class="iconbtn" id="nx" aria-label="Next month">›</button></div>
-    <div class="cal" style="margin:12px 0" role="grid">${["S","M","T","W","T","F","S"].map(d => `<div class="dow">${d}</div>`).join("")}${cells.map(c => c ? `<button data-d="${c}" class="${by[c] ? "has" : ""} ${c === sel ? "sel" : ""} ${c === today ? "today" : ""}" aria-label="${fmtDate(c + "T12:00:00")}${by[c] ? ", " + by[c].length + " memories" : ""}">${+c.slice(8)}${by[c] ? '<span class="dot"></span>' : ""}</button>` : `<button class="blank" tabindex="-1" aria-hidden="true"></button>`).join("")}</div>
-    <p><button class="btn alt sm" id="td">Today</button></p>
-    <h3>${fmtDate(sel + "T12:00:00")}</h3>${list.length ? `<div class="grid" style="margin-top:8px">${list.map(m => card(m)).join("")}</div>` : `<p class="muted">No memories on this day.</p>`}
-    ${older.length ? `<h3 style="margin-top:20px">On this day in other years</h3><div class="grid" style="margin-top:8px">${older.map(m => card(m)).join("")}</div>` : ""}`;
-    $("#pv", mo).onclick = () => { mo_--; if (mo_ < 0) { mo_ = 11; y--; } draw(); };
-    $("#nx", mo).onclick = () => { mo_++; if (mo_ > 11) { mo_ = 0; y++; } draw(); };
-    $("#td", mo).onclick = () => { y = now.getFullYear(); mo_ = now.getMonth(); sel = today; draw(); };
-    $$("[data-d]", mo).forEach(b => b.onclick = () => { sel = b.dataset.d; draw(); });
-    wireCards($("#cv", mo));
-  };
-  draw();
-}
-
-/* ============ notifications (inside the app) ============ */
-async function openNotifications(){
-  const text = n => {
-    const m = n.entity_id ? memById(n.entity_id) : null;
-    const from=friendName(n.connection_id)||"Your friend";
-    return n.type === "shared_memory" ? `${esc(from)} shared ${m ? "“" + esc(m.caption || noteOf(m)?.title || fmtDate(m.taken_at)) + "”" : "a memory"} with you`
-      : n.type === "reply" ? `${esc(from)} replied to a memory`
-      : n.type === "message" ? `New message from ${esc(from)}`
-      : n.type === "invitation_accepted" ? `You are now connected with ${esc(S.friends.find(f=>f.user_id===n.actor_id)?.profile?.display_name||"a friend")}` : "An album you share was updated";
-  };
-  const mo = modal(`<p class="row"><button class="btn alt sm fit" id="x">← Back</button><button class="btn alt sm fit" id="all">Mark all read</button></p><h2>Notifications</h2>
-    <p class="muted">Alerts show here while MEMORY is open. A web app cannot send alerts to a locked phone.</p>
-    <div class="list" style="margin-top:12px" id="nl"></div>`);
-  const draw = () => { $("#nl", mo).innerHTML = S.notifs.length ? S.notifs.map(n => `<button class="item ${n.read_at ? "" : "unread"}" data-n="${n.id}"><span class="grow"><b style="white-space:normal">${text(n)}</b><span class="muted">${fmtDateTime(n.created_at)}</span></span>${n.read_at ? "" : '<span class="pill">new</span>'}</button>`).join("") : `<div class="empty">Nothing yet.</div>`;
-    $$("[data-n]", mo).forEach(b => b.onclick = async () => { const n = S.notifs.find(x => x.id === b.dataset.n); if (!n.read_at) { n.read_at = new Date().toISOString(); rest("PATCH", "notifications", `?id=eq.${n.id}`, {read_at:n.read_at}).catch(() => {}); }
-      if(n.type==="message"&&n.connection_id){mo.close();S.tab="shared";S.activeConnection=n.connection_id;S.friendTab="chat";render()}
-      else if((n.type==="shared_memory"||n.type==="reply")&&memById(n.entity_id)){mo.close();S.activeConnection=n.connection_id||S.activeConnection;S.replyFriendId=n.actor_id;openMemory(n.entity_id)}else draw(); }); };
-  draw();
-  $("#x", mo).onclick = () => { mo.close(); render(); };
-  $("#all", mo).onclick = async () => { const t = new Date().toISOString(); S.notifs.forEach(n => n.read_at ||= t); draw(); try { await rest("PATCH", "notifications", `?user_id=eq.${uid()}&read_at=is.null`, {read_at:t}); } catch (e) { toast(nice(e)); } };
-}
-
-/* ============ queue, storage ============ */
-function openQueue(){
-  const mo = modal(`<p><button class="btn alt sm" id="x">← Back</button></p><h2>Waiting to upload</h2><p class="muted">Items stay here until they are safely in the cloud. They upload by themselves when you are online.</p><div class="qbox" style="margin:12px 0" aria-live="polite"></div><button class="btn" id="go">Try now</button>`);
-  $("#x", mo).onclick = () => mo.close(); updateQueueUI();
-  $("#go", mo).onclick = async () => { await DB.all("jobs").then(async js => { for (const j of js) if (j.status === "failed") { j.status = "waiting"; await DB.put("jobs", j); } }); await refreshLocal(); flush(); };
-}
-async function openStorage(){
-  const mine = mems().filter(m => isMine(m) && !m.local), bytes = k => mine.filter(m => !k || m.kind === k).reduce((s, m) => s + (+m.size_bytes || 0), 0), total = bytes();
-  const quotaGB=Number(store.get("memory.storageQuotaGB"))||1,quotaBytes=quotaGB*1024**3,cached = (await DB.all("files").catch(() => [])).reduce((s, f) => s + (f.size || 0), 0), pct = Math.min(100, total / quotaBytes * 100);
-  let persisted = null; try { persisted = await navigator.storage?.persisted?.(); } catch {}
-  const big = [...mine].filter(m => m.storage_path).sort((a, b) => b.size_bytes - a.size_bytes).slice(0, 5);
-  const mo = modal(`<p><button class="btn alt sm" id="x">← Back</button></p><h2>Storage</h2>
-    <div class="card"><h3>Your files in the cloud</h3><p style="font-size:22px;margin:6px 0"><b>${fmtBytes(total)}</b> <span class="muted">of the ${quotaGB} GB quota shown for this project</span></p>
-      <div class="bar" role="progressbar" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100"><div style="width:${pct}%"></div></div>
-      <div class="stat"><span>Photos</span><b>${fmtBytes(bytes("photo"))}</b></div><div class="stat"><span>Videos</span><b>${fmtBytes(bytes("video"))}</b></div><p class="muted">This total covers your files only; your friends' files may use the same project quota.</p><label for="quota-choice">Project storage quota</label><select id="quota-choice"><option value="1" ${quotaGB===1?"selected":""}>Free plan · 1 GB</option><option value="100" ${quotaGB===100?"selected":""}>Pro plan · 100 GB</option></select><small class="muted">Choose the plan your project owner actually enabled; this changes the estimate only.</small></div>
-    ${pct>=.7?`<div class="card"><h3>Need more space?</h3><p class="muted">The Supabase Free plan includes 1 GB. Pro includes 100 GB and is listed at US$25/month, with possible usage charges beyond its included quotas. Only the project owner can change billing. Back up first and check the current terms before upgrading.</p><a class="btn alt sm" href="https://supabase.com/pricing" target="_blank" rel="noopener">View Supabase plans</a></div>`:""}
-    ${big.length ? `<div class="card"><h3>Biggest files</h3><div class="list" style="margin-top:8px">${big.map(m => `<button class="item" data-b="${m.id}"><span class="grow"><b>${esc(m.caption || fmtDate(m.taken_at))}</b><span class="muted">${m.kind} · ${fmtDate(m.taken_at)}</span></span><b>${fmtBytes(m.size_bytes)}</b></button>`).join("")}</div></div>` : ""}
-    <div class="card"><h3>Saved on this phone</h3><p class="muted">Pictures you opened are kept here so they load fast and work offline: <b>${fmtBytes(cached)}</b>. This is only a copy. Clearing it never deletes a memory.</p>
-      <button class="btn alt" id="cc">Clear saved pictures</button>
-      <p class="muted" style="margin-top:12px">${persisted ? "✓ Your browser promises to keep this app's data." : persisted === false ? "The browser may clear this app's data when the phone is short on space. Your memories stay safe in the cloud." : ""}</p>
-      ${persisted === false && navigator.storage?.persist ? `<button class="btn alt" id="ps">Ask the browser to keep it</button>` : ""}</div>`);
-  $("#x", mo).onclick = () => mo.close();
-  $("#quota-choice",mo).onchange=e=>{store.set("memory.storageQuotaGB",e.target.value);mo.close();openStorage()};
-  $$("[data-b]", mo).forEach(b => b.onclick = () => openMemory(b.dataset.b));
-  $("#cc", mo).onclick = async () => { await DB.clear("files"); urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); toast("Cleared"); mo.close(); openStorage(); };
-  const ps = $("#ps", mo); if (ps) ps.onclick = async () => { toast(await navigator.storage.persist() ? "Done ✓" : "The browser did not agree. Installing the app to your Home Screen helps."); mo.close(); openStorage(); };
-}
-
-/* ============ backup, restore, import ============ */
-const download = (blob, name) => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
-async function verifyRemote(path, size){
-  const r = await call("HEAD", `/storage/v1/object/authenticated/${BUCKET}/${path}`, {raw:true});
-  if (r.length != null && r.length !== size) throw new Error("the cloud copy has a different size");
-}
-function openBackup(){
-  const mo = modal(`<p><button class="btn alt sm" id="x">← Back</button></p><h2>Backup &amp; restore</h2>
-    <div class="card"><h3>Back up</h3><p class="muted">Saves all <b>your</b> memories (originals and diary notes) into one ZIP file on this device. Keep it somewhere safe, like your computer or Google Drive. A big library may be too large for a phone: use a computer for that.</p>
-      <button class="btn" id="ex">Create backup ZIP</button><div class="bar" id="eb" hidden><div></div></div><p class="muted" id="es" role="status"></p>
-      ${S.backups.length ? `<p class="muted" style="margin-top:8px">Earlier backups:</p>${S.backups.map(b => `<div class="stat"><span>${fmtDateTime(b.created_at)}</span><span>${b.item_count} items · ${fmtBytes(b.total_bytes)} · ${b.status}</span></div>`).join("")}` : ""}</div>
-    <div class="card"><h3>Restore or import</h3><p class="muted">Choose a MEMORY backup ZIP, or your Snapchat “My Data” export. Files you already have are skipped, and nothing is ever deleted.</p>
-      <input id="zf" type="file" accept=".zip,application/zip"><button class="btn alt" id="an">Look inside</button><div id="plan"></div></div>`);
-  $("#x", mo).onclick = () => mo.close();
-  $("#ex", mo).onclick = async () => {
-    const btn = $("#ex", mo), bar = $("#eb", mo), st = $("#es", mo), mine = mems().filter(m => isMine(m) && !m.local); btn.disabled = true; bar.hidden = false;
-    if (!mine.length) { st.textContent = "You have no memories yet."; btn.disabled = false; bar.hidden = true; return; }
-    let status = "complete", count = 0, bytes = 0; const zip = new ZipWriter(), manifest = [], failed = [];
-    try {
-      for (let i = 0; i < mine.length; i++) {
-        const m = mine[i], n = noteOf(m); let file = null;
-        if (m.storage_path) {
-          try { const b = await fileBytes(m.storage_path); file = `media/${m.id}.${ext(m.storage_path)}`; zip.add(file, b, new Date(m.taken_at)); bytes += b.length; }
-          catch (e) { if (/ZIP/.test(e.message)) throw e; failed.push(`${m.caption || m.id}: ${nice(e)}`); status = "partial"; continue; }
-        }
-        manifest.push({file, kind:m.kind, caption:m.caption, title:n?.title, body:n?.body, location:m.location, taken_at:new Date(m.taken_at).toISOString()}); count++;
-        bar.firstChild.style.width = Math.round((i + 1) / mine.length * 100) + "%"; st.textContent = `Exporting ${i + 1} of ${mine.length}…`;
-      }
-      zip.add("manifest.json", new TextEncoder().encode(JSON.stringify({app:"MEMORY", memories:manifest}, null, 1)));
-      const blob = zip.finish(); download(blob, `memory-backup-${localDay(new Date())}.zip`);
-      st.textContent = `${count} items saved to the ZIP (${fmtBytes(blob.size)}). Check your Downloads.` + (failed.length ? `\n${failed.length} could not be included:\n` + failed.slice(0, 5).join("\n") : "");
-    } catch (e) { status = "failed"; st.textContent = "Backup failed: " + nice(e); }
-    try { await rest("POST", "backup_records", "", {item_count:count, total_bytes:bytes, status}, "return=minimal"); await load(true); } catch {}
-    btn.disabled = false; bar.hidden = true;
-  };
-  $("#an", mo).onclick = async () => {
-    const f = $("#zf", mo).files[0], box = $("#plan", mo); if (!f) return toast("Choose a ZIP file first");
-    box.innerHTML = `<p class="muted">Reading…</p>`;
-    try {
-      const z = await readZip(f), json = {};
-      for (const it of z.items.filter(i => i.name.endsWith(".json") && i.size < 50e6)) json[it.name] = new TextDecoder().decode(await zipBytes(z, it));
-      const plan = planImport(z.items, json);
-      if (plan.linksOnly) { box.innerHTML = `<div class="err">This export contains only download links. In Snapchat, request your data again and include the Memories files.</div>`; return; }
-      const skipped = Object.entries(plan.skipped);
-      box.innerHTML = `<p><b>${plan.entries.length}</b> files and <b>${plan.notes.length}</b> notes can be imported${skipped.length ? `, ${skipped.length} will be skipped` : ""}.</p>
-        ${skipped.length ? `<pre class="log">${esc(skipped.slice(0, 15).map(([k, v]) => k.split("/").pop() + ": " + v).join("\n"))}</pre>` : ""}
-        <button class="btn" id="im" ${plan.entries.length + plan.notes.length ? "" : "disabled"}>Import now</button><div class="bar" id="ib" hidden><div></div></div><pre class="log" id="il" hidden></pre>`;
-      $("#im", box).onclick = () => runImport(z, plan, box);
-    } catch (e) { box.innerHTML = `<div class="err">${esc(nice(e))}</div>`; }
-  };
-}
-async function runImport(z, plan, box){
-  const btn = $("#im", box), bar = $("#ib", box), log = $("#il", box); btn.disabled = true; bar.hidden = false; log.hidden = false;
-  const known = new Set(mems().filter(isMine).map(m => m.sha256).filter(Boolean)), failed = []; let added = 0, dup = 0;
-  for (let i = 0; i < plan.entries.length; i++) {
-    const e = plan.entries[i], name = e.item.name.split("/").pop(); log.textContent = `Importing ${i + 1} of ${plan.entries.length}: ${name}`;
-    try {
-      const bytes = await zipBytes(z, e.item), hash = await sha256(bytes);
-      if (hash && known.has(hash)) { dup++; }
-      else {
-        const id = uuid(); await enqueue(new File([bytes], name, {type:MIME[ext(name)]}), {id, takenAt:e.takenAt.toISOString(), location:e.location, caption:e.caption});
-        await flushNow(); const left = (await DB.get("jobs", id));
-        if (left) throw new Error(left.error || "not uploaded yet");
-        await verifyRemote(`${uid()}/${id}.${ext(name)}`, bytes.length);
-        if (hash) known.add(hash); added++;
-      }
-    } catch (err) { failed.push(`${name}: ${nice(err)}`); const m = e.item.name; if (S.jobs.length) { for (const j of S.jobs.filter(j => j.name === name && j.status === "failed")) await dropJob(j.id); } }
-    bar.firstChild.style.width = Math.round((i + 1) / Math.max(1, plan.entries.length) * 100) + "%";
-  }
-  const have = new Set(mems().filter(m => m.kind === "note").map(m => `${noteOf(m)?.title}\u0000${noteOf(m)?.body}`));
-  for (const n of plan.notes) {
-    if (have.has(`${n.title}\u0000${n.body}`)) continue;
-    try { await createNoteRemote(uuid(), n.title || "", n.body || "", n.taken_at); added++; } catch (err) { failed.push(`note ${n.title || ""}: ${nice(err)}`); }
-  }
-  await load(true);
-  log.textContent = `${added} imported and checked, ${dup} already there, ${failed.length} failed, ${Object.keys(plan.skipped).length} skipped.\n` + failed.slice(0, 10).join("\n") + (failed.length === 0 && added ? "\nYou may remove the originals if you wish. MEMORY never deletes them." : "");
-  bar.hidden = true; btn.disabled = false;
-}
-
-/* ============ lock ============ */
-function pinPad({title, sub = "", cancel = false, extra = null, check}){
-  return new Promise(resolve => {
-    const el = document.createElement("div"); el.className = "lock"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true");
-    let pin = "", msg = sub, busy = false;
-    const done = r => { document.removeEventListener("keydown", key, true); el.remove(); resolve(r); };
-    const submit = async () => {
-      if (busy) return; if (pin.length < 4) { msg = "Use 4 to 6 digits"; draw(); return; }
-      busy = true; const r = await check(pin); busy = false;
-      if (r.ok) return done(pin);
-      pin = ""; msg = r.message || "Try again"; el.classList.remove("pin-shake"); void el.offsetWidth; el.classList.add("pin-shake"); draw();
-    };
-    const press = k => { if (busy) return; if (k === "back") pin = pin.slice(0, -1); else if (k === "ok") return submit(); else if (pin.length < 6) pin += k; draw(); };
-    const key = e => { if (/^\d$/.test(e.key)) press(e.key); else if (e.key === "Backspace") press("back"); else if (e.key === "Enter") submit(); else if (e.key === "Escape" && cancel) done(null); };
-    const draw = () => {
-      el.innerHTML = `<div class="logo" style="margin:0 auto 8px" aria-hidden="true">${brandMark}</div><h2>${esc(title)}</h2><p class="muted" role="status" style="min-height:20px;text-align:center">${esc(msg)}</p>
-        <div class="dots" aria-label="${pin.length} digits entered">${Array.from({length:6}, (_, i) => `<i class="${i < pin.length ? "f" : ""}"></i>`).join("")}</div>
-        <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n => `<button data-k="${n}" aria-label="${n}">${n}</button>`).join("")}<button data-k="back" aria-label="Delete">⌫</button><button data-k="0" aria-label="0">0</button><button class="go" data-k="ok" aria-label="Confirm">OK</button></div>
-        ${extra ? `<button class="btn ghost" id="ex">${esc(extra.label)}</button>` : ""}${cancel ? `<button class="btn ghost" id="cx">Cancel</button>` : ""}`;
-      $$("[data-k]", el).forEach(b => b.onclick = () => press(b.dataset.k));
-      const ex = $("#ex", el); if (ex) ex.onclick = async () => { if (await extra.onClick()) done(null); };
-      const cx = $("#cx", el); if (cx) cx.onclick = () => done(null);
-    };
-    document.addEventListener("keydown", key, true); document.body.append(el); draw();
-  });
-}
-async function lockNow(){
-  if (Lock.locked || !session || !Pin.has || !crypto.subtle) return; Lock.locked = true;
-  await pinPad({title:"Enter your PIN", check:async p => {
-      const wait = +store.get("memory.pinUntil") - Date.now();
-      if (wait > 0) return {ok:false, message:`Too many tries. Wait ${Math.ceil(wait / 1000)} seconds.`};
-      if (await Pin.verify(p)) { store.set("memory.pinFail", null); store.set("memory.pinUntil", null); return {ok:true}; }
-      const f = (+store.get("memory.pinFail") || 0) + 1; store.set("memory.pinFail", String(f)); const w = Pin.lockout(f);
-      if (w) store.set("memory.pinUntil", String(Date.now() + w * 1000));
-      return {ok:false, message:w ? `Wrong PIN. Wait ${w} seconds.` : "Wrong PIN"};
-    },
-    extra:{label:"Forgot PIN? Log out", onClick:async () => { if (await confirmBox("Logging out removes the PIN and anything not yet uploaded on this phone. Your memories stay in the cloud.", "Log out", true)) { await doLogout(true); return true; } return false; }}});
-  Lock.locked = false; Lock.lastUse = Date.now(); if (session) render();
-}
-async function openSecurity(){
-  const mo = modal(`<p><button class="btn alt sm" id="x">← Back</button></p><h2>PIN lock</h2>
-    <div class="card"><p class="muted">The PIN keeps people who pick up your phone out of MEMORY. It locks after 1 minute away or 5 minutes without a touch. It is a lock for this phone, not encryption of your files.</p>
-    <p>${Pin.has ? "✓ A PIN is set on this phone." : "No PIN is set."}</p>
-    <button class="btn" id="set">${Pin.has ? "Change PIN" : "Set a PIN"}</button>${Pin.has ? `<button class="btn danger" id="rm">Remove PIN</button>` : ""}</div>`);
-  $("#x", mo).onclick = () => mo.close();
-  if (!crypto.subtle) { $("#set", mo).disabled = true; toast("The PIN needs a secure (https) page."); }
-  const newPin = async () => {
-    const first = await pinPad({title:"New PIN", sub:"4 to 6 digits", cancel:true, check:async () => ({ok:true})}); if (!first) return null;
-    const again = await pinPad({title:"Repeat the PIN", cancel:true, check:async p => p === first ? {ok:true} : {ok:false, message:"The PINs did not match"}}); return again;
-  };
-  $("#set", mo).onclick = async () => {
-    if (Pin.has) { const cur = await pinPad({title:"Current PIN", cancel:true, check:async p => await Pin.verify(p) ? {ok:true} : {ok:false, message:"Wrong PIN"}}); if (!cur) return; }
-    const p = await newPin(); if (!p) return; store.set("memory.pin", await Pin.create(p)); store.set("memory.pinFail", null); toast("PIN saved"); mo.close(); openSecurity();
-  };
-  const rm = $("#rm", mo); if (rm) rm.onclick = async () => { const cur = await pinPad({title:"Current PIN", cancel:true, check:async p => await Pin.verify(p) ? {ok:true} : {ok:false, message:"Wrong PIN"}}); if (!cur) return; store.set("memory.pin", null); toast("PIN removed"); mo.close(); openSecurity(); };
-}
-
-/* ============ profile ============ */
-function renderProfile(v){
-  clearInterval(S.inviteTimer);S.inviteCode=null;S.inviteCodeId=null;try{S.inviteCode=sessionStorage.getItem("memory.inviteCode");S.inviteCodeId=sessionStorage.getItem("memory.inviteId")}catch{}
-  const invite=S.invitations.find(x=>x.id===S.inviteCodeId)||S.invitation, inviteHasCode=!!S.inviteCode&&S.inviteCodeId===invite?.id, displayedCode=inviteHasCode?S.inviteCode.match(/.{1,4}/g).join("-"):null;
-  v.innerHTML = `<div class="profile-hero center"><div class="avatar-tile" aria-hidden="true">${icon("user")}</div><h2>${esc(S.profile?.display_name)}</h2><p class="muted">${esc(session.user.email)}</p><p class="muted">Member since ${fmtDate(session.user.created_at)}</p></div>${banner()}
-  <div class="card"><div class="hdr"><h3>Friends</h3><span class="pill">${S.friends.length} / 50</span></div><p class="muted">Each friendship stays between those two people. Sharing a memory is always your choice. Nicknames are private on this device.</p>${S.friends.length?`<div class="list">${S.friends.map(f=>`<div class="item friend-row">${friendAvatar(f)}<span class="grow"><b>${esc(friendName(f.connection_id))}</b><span class="muted">Private one-to-one connection</span></span><button class="btn alt sm" data-nickname="${f.connection_id}">Nickname</button><button class="btn danger sm" data-disconnect="${f.connection_id}">Remove friend</button></div>`).join("")}</div>`:""}<label class="check share-toggle invite-approval-toggle"><input type="checkbox" id="ask-first"><span class="toggle-ui"></span><span>Ask me first before connecting</span></label><p class="muted">Invitation codes do not expire. Anyone with a code can request to connect until you cancel it.</p><button class="btn" id="mk" ${S.friends.length>=50?"disabled":""}>Add a friend</button>
-    ${invite?`<div class="invite-code-card"><span class="eyebrow">Latest invitation code</span><div class="code">${displayedCode||"Available on the device where it was created"}</div><p class="muted">Works once, until accepted or cancelled.</p><div class="invite-actions">${displayedCode?`<button class="btn sm" id="share-invite">Share link</button><button class="btn alt sm" id="copy-link">Copy link</button><button class="btn alt sm" id="copy-code">Copy code</button><button class="btn alt sm" id="show-qr">Show QR</button>`:""}</div></div>`:""}
-    ${S.inviteRequests?.length?`<h4>Connection requests</h4><div class="list">${S.inviteRequests.map(r=>`<div class="item"><span class="grow"><b>${esc(r.requester_name)} wants to connect</b><span class="muted">Nothing is shared until you approve.</span></span><button class="btn sm" data-approve-invite="${r.invitation_id}">Approve</button><button class="btn alt sm" data-decline-invite="${r.invitation_id}">Decline</button></div>`).join("")}</div>`:""}${S.invitations.length?`<h4>Waiting for answers</h4><div class="list">${S.invitations.map(i=>`<div class="item"><span class="grow"><b>Invitation sent</b><span class="muted">${fmtDateTime(i.created_at)} · one use</span></span><button class="btn danger sm" data-cancel-invite="${i.id}">Cancel</button></div>`).join("")}</div>`:""}
-    <div class="manual-invite"><label for="ic">Have a code?</label><input id="ic" autocapitalize="characters" autocomplete="off" placeholder="XXXX-XXXX-XXXX"><button class="btn alt" id="jn">Continue</button></div></div>
-  <div class="card"><h3>Appearance</h3><label for="language-choice">Language / ભાષા / भाषा</label><select id="language-choice">${[["en","English"],["gu","ગુજરાતી"],["hi","हिन्दी"]].map(([k,l])=>`<option value="${k}" ${(store.get("memory.language")||"en")===k?"selected":""}>${l}</option>`).join("")}</select><label for="theme-choice">Colour theme</label><select id="theme-choice">${[["auto","Use device setting"],["berry","Berry"],["ocean","Ocean"],["forest","Forest"],["sunset","Sunset"],["lavender","Lavender"],["dark","Midnight"]].map(([k,l])=>`<option value="${k}" ${(store.get("memory.theme")||"berry")==k?"selected":""}>${l}</option>`).join("")}</select><label for="text-size">Text size</label><select id="text-size">${[["16","Normal · 16 px"],["18","Large · 18 px"],["20","Extra large · 20 px"],["24","Huge · 24 px"]].map(([k,l])=>`<option value="${k}" ${(store.get("memory.textSize")||"16")==k?"selected":""}>${l}</option>`).join("")}</select><p class="muted">After 10 pm, Home can gently offer Midnight.</p></div>
-  <div class="card"><h3>Special dates</h3><p class="muted">Dates stay on your profile. To celebrate your anniversary together, set the same date on both profiles.</p><label for="birth-date">Birthday (month and day only)</label><input type="date" id="birth-date" value="${S.profile?.birth_day?`2000-${esc(S.profile.birth_day)}`:""}" max="2000-12-31"><label for="anniversary-date">Our anniversary</label><input type="date" id="anniversary-date" value="${esc(S.profile?.anniversary_date||"")}" ${S.connId?"":"disabled"}><p class="muted">A birthday greeting appears only on the day. Your birth year is not collected. Anniversary confetti plays once each year.</p></div>
-  <div class="card"><h3>Notifications &amp; prompts</h3><label class="check share-toggle"><input type="checkbox" id="n1" ${S.profile?.notify_shared !== false ? "checked" : ""}><span class="toggle-ui"></span><span>When ${esc(S.partner || "my person")} shares a memory</span></label><label class="check share-toggle"><input type="checkbox" id="n2" ${S.profile?.notify_albums !== false ? "checked" : ""}><span class="toggle-ui"></span><span>When a shared album changes</span></label><label class="check share-toggle"><input type="checkbox" id="daily-enabled" ${store.get("memory.dailyQuestion")!=="off"?"checked":""}><span class="toggle-ui"></span><span>Show a kind daily question on Add</span></label><p class="muted">Updates appear in Notifications on Home.</p></div>
-  <div class="card"><h3>Your data</h3><div class="list">
-    <button class="item data-row" data-open="security">${icon("lock","data-icon")}<span class="grow"><b>PIN lock</b><span class="muted">${Pin.has ? "On" : "Off"}</span></span><span class="chevron">›</span></button>
-    <button class="item data-row" data-open="storage">${icon("storage","data-icon")}<span class="grow"><b>Storage</b><span class="muted">How much space you use</span></span><span class="chevron">›</span></button>
-    <button class="item data-row" data-open="backup">${icon("backup","data-icon")}<span class="grow"><b>Backup &amp; restore</b><span class="muted">${S.backups[0] ? "Last backup " + fmtDate(S.backups[0].created_at) : "No backup yet"}</span></span><span class="chevron">›</span></button>
-    <button class="item data-row" data-open="queue">${icon("cloud","data-icon")}<span class="grow"><b>Waiting to upload</b><span class="muted">${S.jobs.length + S.pendingNotes.length} items</span></span><span class="chevron">›</span></button></div></div>
-  <div class="card"><h3>Account</h3><button class="btn alt" id="nm">Change display name</button><button class="btn alt" id="pw">Change password</button><button class="btn" id="out">Log out</button><button class="btn danger" id="delacc" style="margin-top:16px">Delete my account</button></div>
-  <p class="muted center">Photos are private to you until you share them. They are stored privately but not end-to-end encrypted.</p>`;
-  const run = async fn => { try { await fn(); } catch (e) { toast(nice(e)); } };
-  $$('[data-nickname]',v).forEach(b=>b.onclick=async()=>{let names={};try{names=JSON.parse(store.get("memory.friend-nicknames")||"{}")}catch{};const cid=b.dataset.nickname;const name=await ask({title:"Private nickname",message:"Only you see this name on this device.",input:"Nickname (blank to clear)",value:names[cid]||"",ok:"Save"});if(name===null)return;if(name.trim())names[cid]=name.trim().slice(0,40);else delete names[cid];store.set("memory.friend-nicknames",JSON.stringify(names));render()});
-  const mk = $("#mk", v); if (mk) mk.onclick = () => run(async () => { const c = await rpc("create_invitation",{p_ask_first:$("#ask-first",v).checked}); try{sessionStorage.setItem("memory.inviteCode",c)}catch{};await load(true);const newest=S.invitations[0];if(newest){try{sessionStorage.setItem("memory.inviteId",newest.id)}catch{};S.inviteCode=c;S.inviteCodeId=newest.id;render()} });
-  const inviteUrl=()=>`${location.origin}${location.pathname}#join=${encodeURIComponent(inviteHasCode?S.inviteCode:"")}`;
-  const shareInvite=$("#share-invite",v);if(shareInvite)shareInvite.onclick=async()=>{try{if(navigator.share)await navigator.share({title:"Join me on MEMORY",text:`${S.profile?.display_name||"Your person"} invited you to MEMORY.`,url:inviteUrl()});else{await navigator.clipboard.writeText(inviteUrl());toast("Invite link copied")}}catch(e){if(e.name!=="AbortError")toast("Could not share the link. Try copying it instead.")}};
-  const copyLink=$("#copy-link",v);if(copyLink)copyLink.onclick=async()=>{try{await navigator.clipboard.writeText(inviteUrl());toast("Invite link copied")}catch{toast("Could not copy the invite link on this device")}};
-  const copyCode=$("#copy-code",v);if(copyCode)copyCode.onclick=async()=>{try{await navigator.clipboard.writeText(S.inviteCode);toast("Code copied")}catch{toast("Could not copy the code on this device")}};
-  const showQr=$("#show-qr",v);if(showQr)showQr.onclick=()=>{try{const qr=qrcode(0,"M");qr.addData(inviteUrl());qr.make();const svg=qr.createSvgTag({cellSize:6,margin:4,scalable:true});const box=modal(`<section class="qr-sheet"><h2>Scan to join MEMORY</h2><p class="muted">This QR opens your private invitation link.</p><div class="qr-code">${svg}</div><div class="code">${displayedCode}</div><button class="btn alt" id="qr-close">Done</button></section>`);$("#qr-close",box).onclick=()=>box.close()}catch{toast("Could not make the QR code. Copy the invite link instead.")}};
-  $('[data-approve-invite],[data-decline-invite]',v).forEach(b=>b.onclick=async()=>{const approve=!!b.dataset.approveInvite;try{await rpc("decide_invitation",{p_invitation:b.dataset.approveInvite||b.dataset.declineInvite,p_approve:approve});toast(approve?"Friend connected":"Request declined");await load(true);render()}catch(e){toast(nice(e))}});
-  $('[data-cancel-invite]',v).forEach(b=>b.onclick=()=>run(async()=>{if(!await confirmBox("Cancel this invitation? The link will stop working.","Cancel invitation",true))return;await rpc("cancel_invitation",{p_invitation:b.dataset.cancelInvite});if(b.dataset.cancelInvite===S.inviteCodeId){try{sessionStorage.removeItem("memory.inviteCode");sessionStorage.removeItem("memory.inviteId")}catch{}}await load(true)}));
-  const inviteInput=$("#ic",v);if(inviteInput){try{inviteInput.value=(sessionStorage.getItem(INVITE_PENDING_KEY)||"").match(/.{1,4}/g)?.join("-")||""}catch{};inviteInput.oninput=()=>{const code=inviteInput.value.replace(/[^A-Za-z0-9]/g,"").toUpperCase().slice(0,12);inviteInput.value=code.match(/.{1,4}/g)?.join("-")||""}}
-  const jn = $("#jn", v); if (jn) jn.onclick = () => run(async () => {
-    const code = $("#ic", v).value.replace(/[^A-Za-z0-9]/g,"").toUpperCase(); if (!code) return;
-    const name = await rpc("preview_invitation", {p_code:code});
-    if(name==="__TOO_MANY_TRIES__")throw new Error("Too many tries. Wait 15 minutes before trying another code.");
-    if(name==="__INVALID_CODE__")throw new Error("That code does not match or has expired. Check it with the sender.");
-    if (await ask({title:`${name} wants to connect with you`, message:"Connecting does not share anything by itself. You choose each memory you share.", ok:"Accept", cancel:"Not now"})) { const accepted=await rpc("accept_invitation", {p_code:code}); try{sessionStorage.removeItem(INVITE_PENDING_KEY);sessionStorage.removeItem(INVITE_SEEN_KEY)}catch{};toast(accepted?"Connected":"Request sent. You will connect after they approve."); await load(true); }
-    else {try{sessionStorage.setItem(INVITE_PENDING_KEY,code);sessionStorage.setItem(INVITE_SEEN_KEY,"1")}catch{};}
-  });
-  $$('[data-disconnect]',v).forEach(b=>b.onclick=()=>run(async()=>{const cid=b.dataset.disconnect,f=friendFor(cid),name=f?.profile?.display_name||"this friend";if(!f)return;const choice=await ask({title:`Remove ${name}?`,message:`Before disconnecting, download your chat with ${name}. Removing the friend clears this chat and removes access to memories shared in this connection. Your own memories are not deleted.`,ok:"Download chat and continue",cancel:"Keep friend"});if(choice!==true)return;try{await downloadChat(cid,friendName(cid));}catch(e){toast(`Chat download failed: ${nice(e)}`);return}if(await confirmBox(`Your chat download has started. Remove ${name} now? This cannot be undone.`,"Confirm removal",true)){await rpc("disconnect",{p_connection:cid});await load(true)}}));
-  const prefs = () => run(async () => { await rest("PATCH", "profiles", `?id=eq.${uid()}`, {notify_shared:$("#n1", v).checked, notify_albums:$("#n2", v).checked}); S.profile.notify_shared = $("#n1", v).checked; S.profile.notify_albums = $("#n2", v).checked; });
-  $("#n1", v).onchange = $("#n2", v).onchange = prefs;
-  const saveDate=field=>$(field,v).onchange=()=>run(async()=>{const selected=$(field,v).value||null,key=field==="#birth-date"?"birth_day":"anniversary_date",value=selected?(field==="#birth-date"?selected.slice(5):selected):null;await rest("PATCH","profiles",`?id=eq.${uid()}`,{[key]:value});S.profile[key]=value;render()});
-  saveDate("#birth-date");saveDate("#anniversary-date");
-  $("#theme-choice",v).onchange=()=>{store.set("memory.theme",$("#theme-choice",v).value);applyTheme();render()};
-  $("#language-choice",v).onchange=()=>{store.set("memory.language",$("#language-choice",v).value);render()};
-  $("#daily-enabled",v).onchange=e=>{store.set("memory.dailyQuestion",e.target.checked?"on":"off")};
-  $("#text-size",v).onchange=()=>{store.set("memory.textSize",$("#text-size",v).value);applyTheme();render()};
-  $("#nm", v).onclick = () => run(async () => { const t = await ask({title:"Display name", input:"Your name", value:S.profile?.display_name || "", ok:"Save"}); if (t?.trim()) { await rest("PATCH", "profiles", `?id=eq.${uid()}`, {display_name:t.trim().slice(0, 60)}); await load(true); } });
-  $("#pw", v).onclick = () => run(async () => { const t = await ask({title:"New password", message:"At least 8 characters, with a letter and a number.", input:"New password", type:"password", ok:"Change"}); if (!t) return; if (t.length < 8 || !/[A-Za-z]/.test(t) || !/[0-9]/.test(t)) throw new Error("Use at least 8 characters with a letter and a number"); await call("PUT", "/auth/v1/user", {body:{password:t}}); toast("Password changed"); });
-  $("#out", v).onclick = () => run(async () => {
-    const waiting = S.jobs.length + S.pendingNotes.length;
-    if (await confirmBox(waiting ? `${waiting} items are not uploaded yet. Logging out removes them from this phone.` : "Log out of MEMORY on this phone?", "Log out", !!waiting)) await doLogout();
-  });
-  $("#delacc", v).onclick = () => run(deleteAccount);
-}
-async function doLogout(skipServer){
-  if (!skipServer) { try { await call("POST", "/auth/v1/logout?scope=local"); } catch {} }
-  setSession(null); store.set("memory.pin", null); store.set("memory.pinFail", null); store.set("memory.pinUntil", null);
-  try{sessionStorage.removeItem("memory.inviteCode")}catch{}
-  await DB.clear(); Object.assign(S, {memories:[], albums:[], notifs:[], backups:[], profile:null, partner:null, partnerProfile:null, connId:null, invitation:null, inviteCode:null, jobs:[], pendingNotes:[], tab:"home"});
-  urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); signed.clear(); Lock.locked = false; modals.slice().forEach(m => m.close(true)); $$(".lock,.dlg").forEach(e => e.remove()); render();
-}
-async function deleteAccount(){
-  const t = await ask({title:"Delete my account", message:`This permanently deletes your account and everything you saved: ${mems().filter(m => isMine(m) && !m.local).length} memories, albums and files. Your partner keeps copies they saved themselves. It cannot be undone.\n\nMake a backup first if you want to keep anything. Type DELETE to confirm.`, input:"Type DELETE", ok:"Delete everything", danger:true});
-  if (t !== "DELETE") { if (t != null) toast("Not deleted: you did not type DELETE"); return; }
-  toast("Deleting…");
-  const paths = (await fetchAll("memories", `?select=storage_path&owner_id=eq.${uid()}&storage_path=not.is.null&order=id.asc`)).map(r => r.storage_path);
-  for (let i = 0; i < paths.length; i += 100) await removeFiles(paths.slice(i, i + 100));
-  await rpc("delete_my_account"); store.set("memory.email", null); await doLogout(true); toast("Your account was deleted");
-}
-
-/* ============ start ============ */
-async function startApp(){
-  restoreChatRoute();render(); await load(); if(justSignedUp){await showIntro();justSignedUp=false;} await resumeInviteLink(); try { navigator.storage?.persist?.(); } catch {}
-  flush();
-}
-async function completeGoogleCallback(){
-  const callback = new URL(location.href);
-  const code = callback.searchParams.get("code");
-  const providerError = callback.searchParams.get("error_description") || callback.searchParams.get("error");
-  if (!code && !providerError) return;
-  let verifier = null;
-  try { verifier = sessionStorage.getItem("memory.pkce.verifier"); sessionStorage.removeItem("memory.pkce.verifier"); } catch {}
-  callback.searchParams.delete("code");
-  callback.searchParams.delete("error");
-  callback.searchParams.delete("error_description");
-  callback.searchParams.delete("error_code");
-  history.replaceState(null, "", callback.pathname + callback.search + callback.hash);
-  try {
-    if (providerError) throw new Error(providerError);
-    if (!verifier) throw new Error("Google sign-in could not be resumed in this browser tab. Please try again.");
-    const j = await call("POST", "/auth/v1/token?grant_type=pkce", {
-      auth:false,
-      body:{auth_code:code, code_verifier:verifier},
-    });
-    setSession(toSession(j));
-    store.set("memory.email", j.user.email || "");
-  } catch (e) {
-    oauthCallbackError = nice(e);
-  }
-}
-async function boot(){
-  if("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("./sw.js?v=memorychatroute20261225",{scope:"./"}).catch(()=>{});
-  captureInviteLink();
-  await completeGoogleCallback();
-  await refreshLocal().catch(() => {});
-  if (session) { if (Pin.has && crypto.subtle) { Lock.locked = false; lockNow(); } render(); await load(); await resumeInviteLink(); flush(); try { navigator.storage?.persist?.(); } catch {} }
-  else render();
-}
-window.addEventListener("online", () => { S.offline = false; flush(); load(true); });
-window.addEventListener("offline", () => { S.offline = true; if (session && !$(".modal")) render(); });
-["pointerdown", "keydown", "touchstart"].forEach(ev => document.addEventListener(ev, () => { Lock.lastUse = Date.now(); }, {passive:true, capture:true}));
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "hidden") { Lock.hiddenAt = Date.now(); return; }
-  if (!session) return;
-  if (Pin.has && Lock.hiddenAt && Date.now() - Lock.hiddenAt > 60000) lockNow();
-  load(true); flush();
+/* Supabase-backed account and invitation actions. */
+async function disconnectFriend(name,block=false){const id=S.friendIds[name];if(!id)throw new Error('Please refresh and try again.');const mine=await rest('connection_members',`?select=connection_id&user_id=eq.${currentUserId()}`),theirs=await rest('connection_members',`?select=connection_id,user_id&user_id=eq.${id}`),mineIds=new Set(mine.map(x=>x.connection_id)),link=theirs.find(x=>mineIds.has(x.connection_id));if(link)await rpc('disconnect',{p_connection:link.connection_id});if(block)await rpc('block_user',{p_user:id});await loadAccount();await loadUserData()}
+async function putFavourite(memoryId,on){if(on)await rest('favourites','',{method:'POST',body:{memory_id:memoryId},headers:{Prefer:'resolution=ignore-duplicates,return=minimal'}});else await rest('favourites',`?user_id=eq.${currentUserId()}&memory_id=eq.${memoryId}`,{method:'DELETE'})}
+async function storeMemory(){const note=add.type==='note',caption=add.x.trim(),kind=note?'note':add.kind||'photo';if(note&&!caption)throw new Error(t('caption'));if(!note&&!add.blob)throw new Error(t('pickOne'));const id=uid(),taken_at=new Date().toISOString();let path=null;if(!note){if(add.blob.size>50*1024*1024)throw new Error('Choose a file under 50 MB.');const ext=kind==='video'?(add.blob.type==='video/quicktime'?'mov':'mp4'):add.blob.type==='image/png'?'png':add.blob.type==='image/webp'?'webp':'jpg';path=`${currentUserId()}/${id}.${ext}`;const up=await sb(`/storage/v1/object/memories/${path.split('/').map(encodeURIComponent).join('/')}`,{method:'POST',headers:{'content-type':add.blob.type||'image/jpeg','x-upsert':'true'},body:add.blob,raw:true});if(!up.ok)throw new SBError(up.status,'Could not upload your photo.')}try{await rest('memories','',{method:'POST',body:{id,kind,caption:note?'':caption,mood:add.mood||null,storage_path:path,mime_type:add.blob?.type||null,size_bytes:add.blob?.size||0,taken_at},headers:{Prefer:'return=minimal'}});if(note)await rest('notes','',{method:'POST',body:{memory_id:id,title:caption.slice(0,200),body:caption},headers:{Prefer:'return=minimal'}});const selected=S.friends.filter(n=>add.with[n]).map(n=>S.connIds[n]).filter(Boolean);if(selected.length)await rest('shares','',{method:'POST',body:selected.map(connection_id=>({memory_id:id,connection_id})),headers:{Prefer:'resolution=ignore-duplicates,return=minimal'}})}catch(e){if(path)await sb(`/storage/v1/object/memories/${path.split('/').map(encodeURIComponent).join('/')}`,{method:'DELETE'}).catch(()=>{});throw e}return id}
+async function setMessageReaction(m,emoji){const own=`?message_id=eq.${m.i}&user_id=eq.${currentUserId()}`;if(m.react===emoji){await rest('message_reactions',own,{method:'DELETE'});m.react=''}else{await rest('message_reactions',own,{method:'DELETE'});await rest('message_reactions','',{method:'POST',body:{message_id:m.i,user_id:currentUserId(),emoji},headers:{Prefer:'return=minimal'}});m.react=emoji}}
+Object.assign(A,{
+ googleauth:async()=>{try{await beginGoogle()}catch(e){toast(errText(e))}},
+ install:async()=>{if(deferredInstall){try{await deferredInstall.prompt();deferredInstall=null}catch{}}else sheet(`<h2>Install MEMORY</h2><p class="muted">Open this website in Safari, tap Share, then choose “Add to Home Screen”. On Android, open the browser menu and choose “Install app”.</p><button class="btn pri wide" data-a="close">OK</button>`)},
+ theme:async v=>{const old=S.theme;S.theme=v;save();render();try{await rest('profiles',`?id=eq.${currentUserId()}`,{method:'PATCH',body:{theme:v},headers:{Prefer:'return=minimal'}})}catch(e){S.theme=old;save();render();toast(errText(e))}},
+ size:async v=>{const old=S.size;S.size=+v;save();render();try{await rest('profiles',`?id=eq.${currentUserId()}`,{method:'PATCH',body:{text_size:S.size},headers:{Prefer:'return=minimal'}})}catch(e){S.size=old;save();render();toast(errText(e))}},
+ motion:async()=>{const old=S.reducedMotion;S.reducedMotion=!old;save();try{await rest('profiles',`?id=eq.${currentUserId()}`,{method:'PATCH',body:{reduced_motion:S.reducedMotion},headers:{Prefer:'return=minimal'}});render()}catch(e){S.reducedMotion=old;save();toast(errText(e))}},
+ alertsgo:async()=>{if(!VAPID_PUBLIC_KEY)return toast('Push setup is not finished yet.');if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window))return toast('This browser does not support push alerts.');const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone;if(/iPhone|iPad|iPod/i.test(navigator.userAgent)&&!installed)return toast('First add MEMORY to your Home Screen from Safari, then turn alerts on there.');try{const permission=await Notification.requestPermission();if(permission!=='granted')return toast(t('alertsBlocked'));const reg=await navigator.serviceWorker.ready;const raw=VAPID_PUBLIC_KEY.replace(/-/g,'+').replace(/_/g,'/'),key=Uint8Array.from(atob(raw+'='.repeat((4-raw.length%4)%4)),c=>c.charCodeAt(0));const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});const j=sub.toJSON();await rest('push_subscriptions','?on_conflict=endpoint',{method:'POST',body:{user_id:currentUserId(),endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth},headers:{Prefer:'resolution=merge-duplicates,return=minimal'}});shut();toast(t('alertsDone'))}catch(e){toast(errText(e))}},
+ signupgo:async()=>{const n=$('#su-n').value.trim(),e=$('#su-e').value.trim(),p=$('#su-p').value;auth.n=n;auth.e=e;let bad=false;const set=(id,m)=>{$(id).textContent=m;if(m)bad=true};set('#e-n',n?'':t('nameNeed'));set('#e-e',/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)?'':t('emailBad'));set('#e-p',p.length>=8?'':t('passShort'));if(bad)return;const b=$('[data-a="signupgo"]');if(b)b.disabled=true;try{const j=await sb('/auth/v1/signup',{method:'POST',auth:false,body:{email:e,password:p,data:{display_name:n}}});S.email=e;if(j.access_token){authStore({access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(j.expires_in||3600)*1000,user:j.user});await loadSignedIn()}else{toast('Check your email to confirm your account, then sign in.');go('signin')}}catch(err){$('#e-p').textContent=errText(err)}finally{if(b)b.disabled=false}},
+ signingo:async()=>{const e=($('#si-e')?.value||auth.e||S.email||'').trim(),p=$('#si-p')?.value||'';if(!e){$('#e-s').textContent=t('emailBad');return}if(!p){$('#e-s').textContent=t('passShort');return}const b=$('[data-a="signingo"]');if(b)b.disabled=true;try{const j=await sb('/auth/v1/token?grant_type=password',{method:'POST',auth:false,body:{email:e,password:p}});authStore({access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(j.expires_in||3600)*1000,user:j.user});S.email=e;auth={};await loadSignedIn()}catch(err){$('#e-s').textContent=errText(err)}finally{if(b)b.disabled=false}},
+ forgotgo:async()=>{const email=$('#fp')?.value?.trim();if(!email){toast(t('emailBad'));return}try{await sb('/auth/v1/recover',{method:'POST',auth:false,body:{email,redirect_to:location.origin+location.pathname}});shut();toast(t('forgotDone'))}catch(e){toast(errText(e))}},
+ signout:()=>signOutRemote(),
+ deldo:async()=>{if($('#delconf')?.value.trim().toUpperCase()!=='DELETE')return;const b=$('#delgo');if(b)b.disabled=true;try{await sb('/functions/v1/delete-account',{method:'POST',body:{}});authStore(null);S=seed();save();shut();R={v:'welcome'};render();toast('Your account and files were deleted.')}catch(e){toast(errText(e));if(b)b.disabled=false}},
+ open:async n=>{go('chat',n);const incoming=(S.chats[n]||[]).filter(m=>!m.me&&!m.seen).map(m=>({message_id:m.i,user_id:currentUserId()}));if(incoming.length)try{await rest('message_reads','',{method:'POST',body:incoming,headers:{Prefer:'resolution=ignore-duplicates,return=minimal'}})}catch{}const unread=S.notifications.filter(x=>x.type==='message'&&!x.read_at),ids=unread.filter(x=>S.chats[n]?.some(m=>m.i===x.entity_id)).map(x=>x.id);if(ids.length)try{await rest('notifications',`?id=in.(${ids.join(',')})&user_id=eq.${currentUserId()}`,{method:'PATCH',body:{read_at:new Date().toISOString()},headers:{Prefer:'return=minimal'}})}catch{}try{await loadUserData();await loadChatMeta();render()}catch{}},
+ newcode:async()=>{try{const c=await rpc('create_invitation',{p_ask_first:S.ask});const code=String(c).replaceAll('"','');await loadAccount();const item=S.codes[0];if(item){const map=readJson('memory.invite.codes',{});map[item.id]=code;localStorage.setItem('memory.invite.codes',JSON.stringify(map));item.c=code;item.visible=true}render();if(navigator.clipboard)navigator.clipboard.writeText(code).then(()=>toast(t('codeCopied')),()=>toast(code));else toast(code)}catch(e){toast(errText(e))}},
+ cancelcode:async v=>{const item=S.codes[+v];if(!item?.id)return toast('This code is not available on this device.');try{await rpc('cancel_invitation',{p_id:item.id});const map=readJson('memory.invite.codes',{});delete map[item.id];localStorage.setItem('memory.invite.codes',JSON.stringify(map));S.codes.splice(+v,1);render();toast(t('codeCancelled'))}catch(e){toast(errText(e))}},
+ ask:async()=>{try{S.ask=!S.ask;await rest('profiles',`?id=eq.${currentUserId()}`,{method:'PATCH',body:{invite_approval:S.ask},headers:{Prefer:'return=minimal'}});render()}catch(e){S.ask=!S.ask;toast(errText(e))}},
+ join:async()=>{const raw=(($('#join')||{}).value||'').toUpperCase().replace(/[^A-Z0-9]/g,''),err=$('#joinerr');if(!/^[A-HJ-NP-Z2-9]{12}$/.test(raw)){err.textContent=t('badCode');return}err.textContent='';await joinPreview(raw.replace(/(.{4})(?=.)/g,'$1-'))},
+ joindo:async v=>{try{await rpc('accept_invitation',{p_code:String(v).replaceAll('-','')});shut();await loadAccount();render();toast(S.friends.includes(invitePreviewName)?t('connected',invitePreviewName):t('reqSent'));}catch(e){toast(e.code==='wrong_code_locked'||String(e.message).includes('wrong_code_locked')?t('tooMany'):errText(e))}},
+ approve:async n=>{const id=S.requestIds[n];if(!id)return toast('Please refresh and try again.');try{await rpc('decide_invitation',{p_invitation:id,p_approve:true});shut();await loadAccount();render();toast(t('connected',n))}catch(e){toast(errText(e))}},
+ declinereq:async n=>{const id=S.requestIds[n];if(!id)return toast('Please refresh and try again.');try{await rpc('decide_invitation',{p_invitation:id,p_approve:false});shut();await loadAccount();render()}catch(e){toast(errText(e))}},
+ blockreq:async n=>{const user=S.requesterUsers?.[n],id=S.requestIds[n];try{if(user)await rpc('block_user',{p_user:user});else if(id)await rpc('decide_invitation',{p_invitation:id,p_approve:false});S.requests=S.requests.filter(r=>r.n!==n);delete S.requestIds[n];shut();render();toast(t('blockedN',n))}catch(e){toast(errText(e))}},
+ doremove:async n=>{try{await disconnectFriend(n);shut();render();toast(t('remove'))}catch(e){toast(errText(e))}},
+ doblock:async n=>{try{await disconnectFriend(n,true);shut();go('chats')}catch(e){toast(errText(e))}},
+ savephoto:async()=>{if(!ph?.img)return;try{const sc=ph.base*ph.zoom,c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,512,512);x.drawImage(ph.img,-ph.ox/sc,-ph.oy/sc,220/sc,220/sc,0,0,512,512);const blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.85));await uploadAvatar(blob);if(ph.src.startsWith('blob:'))URL.revokeObjectURL(ph.src);ph=null;shut();render();toast(t('photoSaved'))}catch(e){toast(errText(e))}},
+ rmphoto:async()=>{try{await removeAvatar();ph=null;shut();render();toast(t('photoRemoved'))}catch(e){toast(errText(e))}},
+ onl:async()=>{const old=S.online;S.online=!old;try{await rest('profiles',`?id=eq.${currentUserId()}`,{method:'PATCH',body:{show_online:S.online},headers:{Prefer:'return=minimal'}});render()}catch(e){S.online=old;toast(errText(e))}},
+ typsw:async()=>{const old=S.typingOn;S.typingOn=!old;try{await rest('profiles',`?id=eq.${currentUserId()}`,{method:'PATCH',body:{typing_seen:S.typingOn},headers:{Prefer:'return=minimal'}});render()}catch(e){S.typingOn=old;toast(errText(e))}},
+ fav:async()=>{const m=mem();if(!m)return;try{await putFavourite(m.i,!m.fav);m.fav=!m.fav;render();memSheet()}catch(e){toast(errText(e))}},
+ share:async n=>{const m=mem();if(!m||m.ownerId!==currentUserId())return;const addShare=!m.with.includes(n),connection_id=S.connIds[n];if(!connection_id)return toast('Please refresh and try again.');if(addShare){try{await rest('shares','',{method:'POST',body:{memory_id:m.i,connection_id},headers:{Prefer:'resolution=ignore-duplicates,return=minimal'}});m.with.push(n);render();memSheet()}catch(e){toast(errText(e))}}else{try{await rest('shares',`?memory_id=eq.${m.i}&connection_id=eq.${connection_id}`,{method:'DELETE'});m.with=m.with.filter(x=>x!==n);render();memSheet();toast(t('unshared',n),async()=>{try{await rest('shares','',{method:'POST',body:{memory_id:m.i,connection_id},headers:{Prefer:'resolution=ignore-duplicates,return=minimal'}});m.with.push(n);render();if(O?.mem)memSheet()}catch(e){toast(errText(e))}})}catch(e){toast(errText(e))}}},
+ sendrep:async()=>{const x=$('#rep')?.value.trim();if(!x)return;const m=mem(),n=O.tab,thread_user_id=m.ownerId===currentUserId()?S.friendIds[n]:currentUserId();try{await rest('replies','',{method:'POST',body:{memory_id:m.i,thread_user_id,author_id:currentUserId(),body:x},headers:{Prefer:'return=minimal'}});(m.rep[n]??=[]).push({id:uid(),me:true,x,at:now()});memSheet()}catch(e){toast(errText(e))}},
+ delmem:async()=>{const m=mem();if(!m||m.ownerId!==currentUserId())return;try{await rest('memories',`?id=eq.${m.i}`,{method:'DELETE'});if(m.storagePath)await sb(`/storage/v1/object/memories/${m.storagePath.split('/').map(encodeURIComponent).join('/')}`,{method:'DELETE'}).catch(()=>{});S.mems=S.mems.filter(x=>x.i!==m.i);shut();render();toast(t('deleted'))}catch(e){toast(errText(e))}},
+ savemem:async()=>{const b=$('[data-a="savemem"]');if(b)b.disabled=true;try{await storeMemory();add={type:'photo',src:'',blob:null,x:'',mood:'',with:{}};await loadUserData();filter='all';go('home');toast(t('saved'))}catch(e){toast(errText(e))}finally{if(b)b.disabled=false}},
+ keep:async v=>{const m=msg(v);if(!m?.storagePath)return toast(t('saved'));try{const id=uid(),ext=m.audio?'m4a':'jpg',path=`${currentUserId()}/${id}.${ext}`;await sb('/storage/v1/object/copy',{method:'POST',body:{bucketId:'memories',sourceKey:m.storagePath,destinationKey:path}});await rest('memories','',{method:'POST',body:{id,kind:m.audio?'photo':'photo',caption:m.x||'',storage_path:path,mime_type:m.audio?'audio/mp4':'image/jpeg',size_bytes:0,taken_at:new Date().toISOString()},headers:{Prefer:'return=minimal'}});await loadUserData();toast(t('saved'))}catch(e){toast(errText(e))}},
+ react:async emoji=>{const m=O?.m;if(!m)return;try{await setMessageReaction(m,emoji);m.r=m.react;shut();render()}catch(e){toast(errText(e))}},
+ star:async()=>{const m=O?.m;if(!m)return;try{if(m.star)await rest('message_stars',`?message_id=eq.${m.i}&user_id=eq.${currentUserId()}`,{method:'DELETE'});else await rest('message_stars','',{method:'POST',body:{message_id:m.i},headers:{Prefer:'resolution=ignore-duplicates,return=minimal'}});m.star=!m.star;shut();render()}catch(e){toast(errText(e))}},
+ delme:async()=>{const m=O?.m;if(!m)return;try{await rest('message_hidden','',{method:'POST',body:{message_id:m.i,user_id:currentUserId()},headers:{Prefer:'resolution=ignore-duplicates,return=minimal'}});S.chats[R.n]=S.chats[R.n].filter(x=>x.i!==m.i);shut();render()}catch(e){toast(errText(e))}},
+ delboth:async()=>{const m=O?.m;if(!m?.me)return;try{await rest('messages',`?id=eq.${m.i}`,{method:'PATCH',body:{body:'',storage_path:null,deleted_at:new Date().toISOString()},headers:{Prefer:'return=minimal'}});if(m.storagePath)await sb(`/storage/v1/object/memories/${m.storagePath.split('/').map(encodeURIComponent).join('/')}`,{method:'DELETE'}).catch(()=>{});m.x='Message removed';m.src='';m.audio='';m.deletedAt=new Date().toISOString();shut();render()}catch(e){toast(errText(e))}},
+ wall:async color=>{const connection_id=S.connIds[R.n];if(!connection_id)return;try{S.wall[R.n]=color||'';await rest('chat_settings','',{method:'POST',body:{user_id:currentUserId(),connection_id,wallpaper:S.wall[R.n]},headers:{Prefer:'resolution=merge-duplicates,return=minimal'}});render()}catch(e){toast(errText(e))}},
+ record:async()=>{if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return toast('Voice recording is not supported in this browser.');try{const stream=await navigator.mediaDevices.getUserMedia({audio:true}),parts=[],rec=new MediaRecorder(stream);voiceRecorder={rec,stream,parts,friend:R.n};rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};rec.onstop=()=>{stream.getTracks().forEach(x=>x.stop());const file=new Blob(parts,{type:rec.mimeType||'audio/webm'}),n=voiceRecorder.friend;voiceRecorder=null;shut();if(file.size)sendOrQueue(n,{file,kind:'audio'}).catch(e=>toast(errText(e)))};rec.start();sheet(`<h2>Recording voice note…</h2><p class="muted">Your microphone is recording. Tap stop when you are done.</p><button class="btn pri wide" data-a="stopvoice">Stop and send</button><button class="btn soft wide" data-a="cancelvoice">Cancel</button>`)}catch(e){toast('Please allow microphone access to record a voice note.')}},
+ stopvoice:()=>voiceRecorder?.rec.stop(),cancelvoice:()=>{if(voiceRecorder){voiceRecorder.rec.onstop=null;voiceRecorder.stream.getTracks().forEach(x=>x.stop());voiceRecorder=null}shut()},
+ newalbum:()=>sheet(`<h2>New album</h2><input id="alname" class="field" maxlength="80" placeholder="Album name" aria-label="Album name"><label class="muted" for="alwith">Share with</label><select id="alwith" class="field"><option value="">Only me</option>${S.friends.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select><button class="btn pri wide" data-a="savealbum">Create album</button><button class="btn soft wide" data-a="close">${t('cancel')}</button>`),
+ savealbum:async()=>{const name=$('#alname')?.value.trim(),friend=$('#alwith')?.value,connection_id=friend?S.connIds[friend]:null;if(!name)return toast('Enter an album name.');try{const rows=await rest('albums','',{method:'POST',body:{name,connection_id,owner_id:currentUserId()},headers:{Prefer:'return=representation'}});S.albums.unshift(rows[0]);shut();render()}catch(e){toast(errText(e))}},
+ openalbum:v=>{const a=S.albums.find(x=>x.id===v);if(!a)return;const ids=(a.album_members||[]).map(x=>x.memory_id),items=S.mems.filter(x=>ids.includes(x.i));sheet(`<div class="row"><h2 class="grow">${esc(a.name)}</h2><button class="ib soft" data-a="close" aria-label="${t('close')}">${ic('close')}</button></div><div class="grid">${items.map(m=>`<button class="tile ${m.note?'note':''}" data-a="mem" data-v="${m.i}">${m.note?esc(m.x):`<span class="fill">${media(m)}</span>`}</button>`).join('')||'<p class="muted">No memories in this album yet.</p>'}</div>`)},
+ albumadd:()=>{const m=mem();if(!m)return;sheet(`<h2>Add to album</h2>${S.albums.map(a=>`<button class="chatrow" data-a="choosealbum" data-v="${a.id}">${esc(a.name)}</button>`).join('')||'<p class="muted">Create an album first.</p>'}<button class="btn soft wide" data-a="close">${t('cancel')}</button>`)},
+ choosealbum:async v=>{const m=mem();if(!m)return;try{await rest('album_members','',{method:'POST',body:{album_id:v,memory_id:m.i,added_by:currentUserId()},headers:{Prefer:'resolution=ignore-duplicates,return=minimal'}});await loadUserData();shut();toast('Added to album.')}catch(e){toast(errText(e))}},
+ testconn:async()=>{sheet(`<h2>${t('testConn')}</h2><div class="col" style="align-items:center;gap:12px;padding:10px"><span id="tc" class="muted">${t('connChecking')}</span></div>`);try{await sb('/auth/v1/health',{auth:false});const e=$('#tc');if(e)e.textContent='✓ '+t('connOk')}catch(err){const e=$('#tc');if(e)e.textContent=errText(err)}}
 });
-setInterval(() => {
-  if (!session || Lock.locked) return;
-  if (Pin.has && Date.now() - Lock.lastUse > 5 * 60000) { lockNow(); return; }
-  if (document.visibilityState === "visible") { flush(); if (!$(".modal") && !isTyping()) load(true); }
-}, 60000);
-boot();
 
+function delMsg(){const m=O.m,n=R.n,l=S.chats[n],i=l.indexOf(m);l.splice(i,1);save();shut();render();toast(t('deleted'),()=>{if(S.chats[n]){S.chats[n].splice(i,0,m);save();refresh(n)}})}
+
+Object.assign(A,{
+ key:async v=>{if(v==='⌫')pinbuf=pinbuf.slice(0,-1);else if(pinbuf.length<4)pinbuf+=v;if(pinbuf.length===4){const entered=pinbuf;pinbuf='';if(R.setting){S.pin=await hashPin(entered);save();go('profile');return toast('✓ '+t('pin'))}if(await verifyPin(entered,S.pin))return go('home');toast(t('wrong'))}render()},
+ remove:v=>sheet(`<h2>${t('removeQ',v)}</h2><p class="muted">${t('removeTxt')}</p><button class="btn soft wide" data-a="downloadchat" data-v="${esc(v)}">Download this chat</button><button class="btn pri wide" data-a="doremove" data-v="${esc(v)}">${t('remove')}</button><button class="btn soft wide" data-a="close">${t('cancel')}</button>`),
+ memreact:async emoji=>{const m=mem();if(!m)return;try{if(m.myReaction===emoji){await rest('memory_reactions',`?memory_id=eq.${m.i}&user_id=eq.${currentUserId()}`,{method:'DELETE'});m.reactions=(m.reactions||[]).filter(x=>x.userId!==currentUserId());m.myReaction=''}else{await rest('memory_reactions','?on_conflict=memory_id,user_id',{method:'POST',body:{memory_id:m.i,user_id:currentUserId(),emoji},headers:{Prefer:'resolution=merge-duplicates,return=minimal'}});const old=(m.reactions||[]).find(x=>x.userId===currentUserId());if(old)old.emoji=emoji;else(m.reactions??=[]).push({userId:currentUserId(),emoji});m.myReaction=emoji}memSheet()}catch(e){toast(errText(e))}},
+ downloadchat:async v=>{try{const messages=(S.chats[v]||[]).map(m=>({id:m.i,from:m.me?'Me':v,text:m.x||'',kind:m.kind||'text',created_at:new Date(m.at).toISOString(),edited:!!m.ed,deleted:!!m.deletedAt,reply_to:m.re||null,reaction:m.react||'',starred:!!m.star})),zip=new MemoryZip.ZipWriter();for(const m of S.chats[v]||[]){if(!m.storagePath||m.deletedAt)continue;try{const res=await sb(`/storage/v1/object/authenticated/memories/${m.storagePath.split('/').map(encodeURIComponent).join('/')}`,{raw:true});if(!res.ok)continue;const data=new Uint8Array(await res.arrayBuffer()),file=`media/${m.i}.${m.storagePath.split('.').pop()}`;zip.add(file,data);messages.find(x=>x.id===m.i).file=file}catch{}}zip.add('chat.json',new TextEncoder().encode(JSON.stringify({app:'MEMORY',friend:v,exported_at:new Date().toISOString(),messages},null,2)));downloadFile(zip.finish(),`memory-chat-${v.replace(/[^a-z0-9_-]/gi,'-')}-${new Date().toISOString().slice(0,10)}.zip`);shut();toast('Chat download saved on this device.')}catch(e){toast(errText(e))}},
+ backup:()=>sheet(`<div class="row"><h2 class="grow">Backup and restore</h2><button class="ib soft" data-a="close" aria-label="Close">${ic('close')}</button></div><p class="muted">Create a MEMORY backup ZIP, or choose a MEMORY backup or Snapchat “My Data” export. Supported photos, videos and notes are added; existing media is skipped.</p><button class="btn pri wide" data-a="backupmake">Create backup ZIP</button><button class="btn soft wide" data-a="backupchoose">Choose a backup ZIP</button><div id="backupstatus" class="muted" role="status"></div>`),
+ backupmake:async()=>{const b=$('[data-a="backupmake"]');if(b)b.disabled=true;try{const r=await createBackup(),e=$('#backupstatus');if(e)e.textContent=`Backup saved: ${r.count} memories, ${(r.bytes/1048576).toFixed(1)} MB.${r.failed?` ${r.failed} file(s) could not be included.`:''}`}catch(e){const x=$('#backupstatus');if(x)x.textContent=errText(e)}finally{if(b)b.disabled=false}},
+ backupchoose:()=>$('#pickBackup').click(),
+ restorebackup:async()=>{const b=$('[data-a="restorebackup"]');if(b)b.disabled=true;try{const r=await importBackup();shut();toast(`Restore finished: ${r.added} added, ${r.dupes} duplicates skipped, ${r.failed.length+r.skipped} skipped.`)}catch(e){toast(errText(e))}finally{if(b)b.disabled=false}}
+});
+async function inspectBackup(file){try{if(file.size>512*1024*1024)throw Error('Choose a ZIP under 512 MB.');const zip=await MemoryZip.read(file),metadata={};for(const item of zip.items.filter(x=>x.name.toLowerCase().endsWith('.json'))){try{metadata[item.name]=new TextDecoder().decode(await MemoryZip.bytes(zip,item))}catch{}}const plan=MemoryZip.plan(zip.items,metadata);if(!plan.media.length&&!plan.notes.length)throw Error(zip.items.some(x=>/memories_history\.json$/i.test(x.name))?'This Snapchat export has no Memories media files. Request your data again and include the Memories files.':'No supported photos, videos or notes were found in this ZIP.');pendingImport={...plan,zip};sheet(`<div class="row"><h2 class="grow">Restore backup</h2><button class="ib soft" data-a="close" aria-label="Close">${ic('close')}</button></div><p class="muted">Found ${plan.media.length} photo or video file(s) and ${plan.notes.length} note(s). Existing matching media will be skipped. Restore them to this account?</p>${plan.skipped.length?`<p class="muted">${plan.skipped.length} unsupported item(s) will be skipped.</p>`:''}<button class="btn pri wide" data-a="restorebackup">Restore to my account</button><button class="btn soft wide" data-a="close">Cancel</button>`)}catch(e){toast(errText(e))}}
+
+/* ---------- events ---------- */
+let held=null,drag=null,swallow=false,lastTap={i:0,at:0};
+document.addEventListener('click',e=>{if(swallow){swallow=false;return}const el=e.target.closest('[data-a]');if(el){A[el.dataset.a](el.dataset.v,el,e);return}
+const b=e.target.closest('[data-m]');if(b){const i=String(b.dataset.m);if(lastTap.i===i&&now()-lastTap.at<350){const m=msg(i);if(m)setMessageReaction(m,'❤️').then(()=>{m.r=m.react;render()}).catch(err=>toast(errText(err)));burst('❤️',e.clientX,e.clientY);bigHeart();lastTap={i:'',at:0}}else lastTap={i,at:now()}}});
+document.addEventListener('pointerdown',e=>{swallow=false;const b=e.target.closest('#msgs [data-m]');if(!b||e.target.closest('[data-a]'))return;drag={b,x:e.clientX,y:e.clientY,dx:0};held=setTimeout(()=>{swallow=true;const m=msg(b.dataset.m);drag=null;if(m)actions(m)},500)});
+document.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)>10||Math.abs(dy)>10)clearTimeout(held);if(dx>0&&Math.abs(dx)>Math.abs(dy)){drag.dx=Math.min(dx,80);drag.b.style.transform=`translateX(${drag.dx}px)`}});
+const up=()=>{clearTimeout(held);if(!drag)return;const d=drag;drag=null;d.b.style.transform='';if(d.dx>55){swallow=true;replyTo=msg(d.b.dataset.m);editing=null;render();$('#box').focus()}};
+document.addEventListener('pointerup',up);document.addEventListener('pointercancel',()=>{clearTimeout(held);if(drag){drag.b.style.transform='';drag=null}});
+document.addEventListener('contextmenu',e=>{const b=e.target.closest('#msgs [data-m]');if(b){e.preventDefault();clearTimeout(held);drag=null;const m=msg(b.dataset.m);if(m)actions(m)}});
+let nameSaveTimer=null;
+document.addEventListener('input',e=>{const el=e.target;if(el.id==='box'){draft[R.n]=el.value;try{localStorage.setItem('memory.chat.drafts',JSON.stringify(draft))}catch{}}else if(el.id==='q'){q=el.value;$('#rows').innerHTML=chatRows()}else if(el.id==='cap'){add.x=el.value}else if(el.id==='nm'){S.name=el.value;clearTimeout(nameSaveTimer);nameSaveTimer=setTimeout(async()=>{const display_name=el.value.trim();if(!display_name||!currentUserId())return;try{await rest('profiles',`?id=eq.${currentUserId()}`,{method:'PATCH',body:{display_name},headers:{Prefer:'return=minimal'}})}catch(err){toast(errText(err))}},650)}else if(el.id==='zoom'&&ph){const o=ph.base*ph.zoom,cx=(110-ph.ox)/o,cy=(110-ph.oy)/o;ph.zoom=+el.value;const n=ph.base*ph.zoom;ph.ox=110-cx*n;ph.oy=110-cy*n;markDirty();placeCrop()}else if(el.id==='delconf'){$('#delgo').disabled=el.value.trim().toUpperCase()!=='DELETE'}});
+let typingTimer=null;document.addEventListener('input',e=>{if(e.target.id!=='box'||R.v!=='chat')return;setPresence(R.n,true);clearTimeout(typingTimer);typingTimer=setTimeout(()=>setPresence(R.n,false),3000)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')shut();if(e.key!=='Enter'||e.isComposing)return;const id=e.target.id;if(id==='box'&&!e.shiftKey){e.preventDefault();send()}else if(id==='rep')A.sendrep();else if(e.target.dataset&&e.target.dataset.m){const m=msg(e.target.dataset.m);if(m)actions(m)}});
+$('#pickImg').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const where=imgFor,n=R.n;if(f.type.startsWith('video/')){if(f.size>50*1024*1024)return toast('Choose a video under 50 MB.');if(where==='add'){if(add.src?.startsWith('blob:'))URL.revokeObjectURL(add.src);add.src=URL.createObjectURL(f);add.blob=f;add.kind='video';render()}else{shut();sendOrQueue(n,{file:f,kind:'video'}).catch(err=>toast(errText(err)))}return}const url=URL.createObjectURL(f),img=new Image();
+img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);c.toBlob(blob=>{if(!blob)return toast('That picture could not be prepared.');const src=URL.createObjectURL(blob);if(where==='add'){if(add.src?.startsWith('blob:'))URL.revokeObjectURL(add.src);add.src=src;add.blob=blob;add.kind='photo';add.art='';render()}else sendOrQueue(n,{file:blob,kind:'photo'}).catch(err=>toast(errText(err)))},'image/jpeg',.82)};
+img.onerror=()=>toast('That picture could not be opened');img.src=url});
+$('#pickAud').addEventListener('change',e=>{const f=e.target.files[0],n=R.n;e.target.value='';if(!f)return;if(f.size>50*1024*1024)return toast('Choose an audio file under 50 MB.');shut();sendOrQueue(n,{file:f,kind:'audio'}).catch(err=>toast(errText(err)))});
+
+/* ---------- photo stack swipe ---------- */
+let flick=null;
+document.addEventListener('pointerdown',e=>{const c=e.target.closest('.pc.p0');if(c)flick={c,x:e.clientX,y:e.clientY,dx:0}});
+document.addEventListener('pointermove',e=>{if(!flick)return;const dx=e.clientX-flick.x;if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(e.clientY-flick.y))return;flick.dx=dx;swallow=true;flick.c.style.transition='none';flick.c.style.transform=`translateX(${dx}px) rotate(${dx/18}deg)`});
+const drop=cancel=>{if(!flick)return;const f=flick;flick=null;f.c.style.transition='';if(!cancel&&Math.abs(f.dx)>80){f.c.style.transform=`translateX(${f.dx>0?480:-480}px) rotate(${f.dx>0?24:-24}deg)`;f.c.style.opacity=0;setTimeout(()=>{deckI++;const d=document.querySelector('#deck');if(d)d.innerHTML=deck()},260)}else f.c.style.transform=''};
+document.addEventListener('pointerup',()=>drop(false));document.addEventListener('pointercancel',()=>drop(true));
+$('#pickAvatar').addEventListener('change',pickedAvatar);$('#pickAvatarCam').addEventListener('change',pickedAvatar);
+$('#pickBackup').addEventListener('change',e=>{const f=e.target.files?.[0];e.target.value='';if(f)inspectBackup(f)});
+document.addEventListener('dragstart',e=>e.preventDefault());
+
+/* ---------- start ---------- */
+function start(){boot()}
+start({});

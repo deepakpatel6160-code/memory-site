@@ -1,14 +1,24 @@
 # MEMORY website
 
-This folder is the complete static website. Keep the files and `icons/` and `js/` folders together when hosting it on GitHub Pages or another HTTPS host.
+This static site now uses the approved `ui/` screens from the supplied MEMORY ZIP. It keeps the original English design and connects account, friends, sharing, albums, chat, notes and storage to the existing Supabase project.
 
-The invitation QR is generated on the device with the locally bundled `qrcode-generator` library. The invitation code stays in the URL fragment (`#join=...`) and is not sent to a QR service.
+The public site uses only the publishable Supabase key. Never add a service-role key to website files.
 
-Before using this version, apply project migrations 001–013 in order to the connected Supabase project. Friends, replies and chat require 009; note moods require 010; offline retry, push subscription storage and invitation approval require 011–012; chat reactions require 013. Migrations 009–013 have been applied to the live Supabase project. The site uses only the publishable client key; never put a service-role key in website files.
+## Live project prerequisites
 
-Birthday settings save only month and day. Anniversary celebrations appear when both connected profiles have the same anniversary date. Chat messages are server-stored and are not end-to-end encrypted. Offline text messages and replies queue locally and retry when online. Small photo attachments are supported through the chat's plus button. Chats include per-day separators, quoted previews and five emoji reactions. Before removing a friend, the site offers a chat export and asks for a separate final confirmation. Push subscription storage is present, but actual push delivery still needs VAPID keys, an Edge Function and database webhooks.
+Migrations 001–013 belong to the existing project and were previously applied. Do not rerun them. The supplied design UI needs `supabase/migrations/014_ui_adapter.sql` applied once before replacing the live site. This migration adapts the existing schema for media messages, message read/star/hide data, chat presence/settings and memory reactions. Back up the database first and verify the migration history before applying it.
 
-## Design update
-The default visual theme is Berry, with Midnight as the designed dark theme. The UI uses a plum header and floating bottom navigation, responsive cards and a quiet patterned chat background. Inter and Poppins are bundled in `fonts/` so those fonts load offline. Gujarati and Devanagari use installed Noto/system fallbacks.
+The Google provider is enabled in Supabase Auth. The UI uses the site's current origin as its OAuth redirect, so the deployed site URL must be present in Supabase's allowed redirect URLs.
 
-The site remains connected to the real Supabase project and does not contain sample friend or memory data. Push delivery still needs VAPID keys, the `send-push` Edge Function and database webhooks. Voice notes and calls are not available.
+Push delivery needs the supplied `send-push` Edge Function, owner-generated VAPID keys and database webhooks. Account deletion needs the supplied `delete-account` Edge Function. These functions are source only until deployed. Keep all private function keys in Supabase secrets.
+
+## Files
+
+- `index.html`, `app.js`, `styles.css`, `fonts.css`, `fonts/`, and `qrcode.js`: static app and original UI.
+- `supabase/migrations/014_ui_adapter.sql`: database adapter for the supplied UI.
+- `supabase/functions/`: push and account-deletion function source.
+- `tools/generate-vapid.html`: creates push keys in the browser on your computer.
+
+## Verification
+
+JavaScript syntax checks pass. The local UI preview opened and showed the MEMORY welcome screen without browser console errors. The backup ZIP helper round-trip passed. Full SQL/RLS and authenticated end-to-end tests have not run: this environment has no local PostgreSQL or Playwright installation, and migration 014 has not been applied to the live Supabase project.

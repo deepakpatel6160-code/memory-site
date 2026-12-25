@@ -1,0 +1,5 @@
+Before the new UI can replace the current live site, apply `supabase/migrations/014_ui_adapter.sql` once in the existing Supabase project. Migrations 001–013 were already applied; do not rerun them. Back up first and check the migration history.
+
+Google sign-in is in the app and the Google provider is enabled. Check the published site URL under Supabase Auth allowed redirect URLs.
+
+Push and delete-account Edge Functions are included as source, but still need deployment. Push also needs owner-generated VAPID keys and database webhooks.

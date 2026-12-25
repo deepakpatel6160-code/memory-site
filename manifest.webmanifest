@@ -1,1 +1,13 @@
-{"name":"MEMORY — Your moments, forever","short_name":"MEMORY","description":"A private memory book for your photos, videos and diary.","start_url":"./","scope":"./","display":"standalone","background_color":"#FFF8EF","theme_color":"#FFF8EF","icons":[{"src":"./icons/memory.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"},{"src":"./icons/memory-1024.png","sizes":"1024x1024","type":"image/png","purpose":"any maskable"}]}
+{
+  "name": "MEMORY",
+  "short_name": "memory",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2A1336",
+  "theme_color": "#2A1336",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
