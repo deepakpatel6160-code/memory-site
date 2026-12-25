@@ -8,16 +8,21 @@
 - The account deletion and push Edge Function source is included.
 - The database adapter is `supabase/migrations/014_ui_adapter.sql`.
 
-## Still required before this is the live website
+## Completed in Supabase
 
-1. Apply migration 014 in the existing Supabase project. Migrations 001–013 were previously applied; do not rerun them.
-2. Deploy `send-push` and `delete-account` to Supabase. Push alerts additionally need owner-generated VAPID keys, Supabase secrets, and database webhooks. `config.js` needs the VAPID public key for browser subscriptions.
-3. Confirm the production site URL is in Supabase Auth's allowed redirect URLs, then publish the branch to the website's production branch.
-4. Run signed-in checks against the live project, including Google sign-in, media upload, send/reply, and deletion. These checks cannot pass until items 1–3 are complete.
+- Migration 014 ran successfully in the existing MEMORY project on 2026-12-25.
+- `send-push` and `delete-account` are deployed as Edge Functions.
+- Google sign-in is enabled, and the production GitHub Pages URL is already allowed as an Auth redirect.
+
+## Still required before all features are live
+
+1. Finish push alerts: generate VAPID keys, save the values in Supabase secrets, set the public key in `config.js`, and create the notification webhook. The function's JWT verification remains enabled; configure the webhook with an accepted Authorization header and the shared webhook secret.
+2. Publish the branch to the website's production branch.
+3. Run signed-in checks against the live project, including Google sign-in, media upload, chat send/reply, and account deletion.
 
 ## Checks run here
 
 - `node --check` passes for `app.js`, `backup.js`, and `sw.js`.
 - The supplied UI preview opened without browser console errors.
 - Backup ZIP creation and restore round-trip passed.
-- The live database migration and authenticated flows have not been run from this environment; it has no Supabase admin session or credential.
+- Migration 014 was run successfully in the Supabase dashboard. Signed-in end-to-end checks still need to run after the production site update.

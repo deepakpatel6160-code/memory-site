@@ -6,11 +6,11 @@ The public site uses only the publishable Supabase key. Never add a service-role
 
 ## Live project prerequisites
 
-Migrations 001–013 belong to the existing project and were previously applied. Do not rerun them. The supplied design UI needs `supabase/migrations/014_ui_adapter.sql` applied once before replacing the live site. This migration adapts the existing schema for media messages, message read/star/hide data, chat presence/settings and memory reactions. Back up the database first and verify the migration history before applying it.
+Migrations 001–013 belong to the existing project and were previously applied. Do not rerun them. Migration 014 was applied in the existing Supabase project on 2026-12-25. It adapts the live schema for media messages, message read/star/hide data, chat presence/settings and memory reactions.
 
 The Google provider is enabled in Supabase Auth. The UI uses the site's current origin as its OAuth redirect, so the deployed site URL must be present in Supabase's allowed redirect URLs.
 
-Push delivery needs the supplied `send-push` Edge Function, owner-generated VAPID keys and database webhooks. Account deletion needs the supplied `delete-account` Edge Function. These functions are source only until deployed. Keep all private function keys in Supabase secrets.
+The `send-push` and `delete-account` Edge Functions are deployed. Push delivery still needs owner-generated VAPID keys, Supabase secrets, a webhook, and the public VAPID key added to `config.js`. Keep all private function keys in Supabase secrets.
 
 ## Files
 
