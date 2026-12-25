@@ -8,9 +8,9 @@ The public site uses only the publishable Supabase key. Never add a service-role
 
 Migrations 001–013 belong to the existing project and were previously applied. Do not rerun them. Migration 014 was applied in the existing Supabase project on 2026-12-25. It adapts the live schema for media messages, message read/star/hide data, chat presence/settings and memory reactions.
 
-The Google provider is enabled in Supabase Auth. The UI uses the site's current origin as its OAuth redirect, so the deployed site URL must be present in Supabase's allowed redirect URLs.
+The Google provider is enabled in Supabase Auth, and the production GitHub Pages URL is in the allowed redirect URLs.
 
-The `send-push` and `delete-account` Edge Functions are deployed. Push delivery still needs owner-generated VAPID keys, Supabase secrets, a webhook, and the public VAPID key added to `config.js`. Keep all private function keys in Supabase secrets.
+The site is published from GitHub `main`. The `send-push` and `delete-account` Edge Functions are deployed. Push delivery still needs owner-generated VAPID keys, Supabase secrets, a webhook, and the public VAPID key added to `config.js`. Keep all private function keys in Supabase secrets.
 
 ## Files
 
@@ -21,4 +21,4 @@ The `send-push` and `delete-account` Edge Functions are deployed. Push delivery 
 
 ## Verification
 
-JavaScript syntax checks pass. The local UI preview opened and showed the MEMORY welcome screen without browser console errors. The backup ZIP helper round-trip passed. Full SQL/RLS and authenticated end-to-end tests have not run: this environment has no local PostgreSQL or Playwright installation, and migration 014 has not been applied to the live Supabase project.
+JavaScript syntax checks pass. The local UI preview opened and showed the MEMORY welcome screen without browser console errors. The live home and chat composer load. The backup ZIP helper round-trip passed. Full authenticated end-to-end tests have not run.

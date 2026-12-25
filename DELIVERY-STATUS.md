@@ -13,16 +13,16 @@
 - Migration 014 ran successfully in the existing MEMORY project on 2026-12-25.
 - `send-push` and `delete-account` are deployed as Edge Functions.
 - Google sign-in is enabled, and the production GitHub Pages URL is already allowed as an Auth redirect.
+- The updated site is published from GitHub `main`; the live home and chat screen load.
 
 ## Still required before all features are live
 
 1. Finish push alerts: generate VAPID keys, save the values in Supabase secrets, set the public key in `config.js`, and create the notification webhook. The function's JWT verification remains enabled; configure the webhook with an accepted Authorization header and the shared webhook secret.
-2. Publish the branch to the website's production branch.
-3. Run signed-in checks against the live project, including Google sign-in, media upload, chat send/reply, and account deletion.
+2. Run signed-in checks against the live project, including Google sign-in, media upload, chat send/reply, and account deletion. A test chat message was not sent during this check.
 
 ## Checks run here
 
 - `node --check` passes for `app.js`, `backup.js`, and `sw.js`.
 - The supplied UI preview opened without browser console errors.
 - Backup ZIP creation and restore round-trip passed.
-- Migration 014 was run successfully in the Supabase dashboard. Signed-in end-to-end checks still need to run after the production site update.
+- Migration 014 was run successfully in the Supabase dashboard. Signed-in end-to-end checks remain outstanding.
