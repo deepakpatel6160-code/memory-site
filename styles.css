@@ -220,3 +220,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .viewer-caption{margin:0;text-align:center;overflow-wrap:anywhere;font-size:.9rem;max-height:20%;overflow:auto}
 .viewer-retry{padding:0 16px;font-size:.8rem}
 .story-v .fill video{object-fit:contain}
+#splash{animation:away .45s 1.85s ease-in forwards}
+#splash .splash-orbit{width:130px;height:130px}
+#splash .splash-orbit::before,#splash .splash-orbit::after{display:none}
+#splash .splash-heart{overflow:visible;filter:drop-shadow(0 0 14px #ff8fb177)}
+#splash .splash-heart path{stroke-dasharray:1;stroke-dashoffset:1;animation:heart-draw 1.4s cubic-bezier(.45,0,.2,1) .15s both}
+@keyframes heart-draw{to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){#splash{display:none}}
