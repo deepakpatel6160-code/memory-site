@@ -131,7 +131,7 @@ return `<div class="scr"><div class="scroll"><header class="hero col"><div class
 <div class="seg" role="tablist">${['chats','friends'].map(x=>`<button role="tab" aria-selected="${seg===x}" data-a="seg" data-v="${x}">${t(x)}${x==='friends'&&S.requests.length?'<span class="dot"></span>':''}</button>`).join('')}</div>
 ${fr?'':`<input id="q" class="field" style="border:0;color:var(--text)" placeholder="${t('search')}" aria-label="${t('search')}" value="${esc(q)}">`}</header>
 <div class="sheet col">${fr?friendsBody():`<div id="rows">${chatRows()}</div><div class="muted center">${ic('lock',15)} ${t('only2')}</div>`}</div></div>${nav('chats')}</div>`},
-chat(){const n=R.n,list=S.chats[n]||[],w=S.wall[n]||'';
+chat(){const n=R.n,list=chatDisplayMessages(n),w=S.wall[n]||'';
 return `<div class="scr" style="${w?`background:linear-gradient(${w}33,${w}11),var(--page)`:''}">
 <header class="row" style="padding:12px;background:var(--card);border-radius:0 0 26px 26px;box-shadow:0 8px 22px rgba(60,20,70,.12);z-index:2"><button class="ib" data-a="go" data-v="chats" aria-label="Back">${ic('back')}</button>${av(n,44)}<div class="grow"><h2>${n}</h2><div id="typ" style="font-size:.72rem;font-weight:600;color:var(--primary)">${typing[n]?t('typing'):onlineNow[n]?'Online':''}</div></div><button class="btn pri" data-a="space" data-v="${n}">${ic('heart',17)}${t('space')}</button></header>
 <div class="msgs" id="msgs">${list.map((m,i)=>`${i===0||new Date(m.at).toDateString()!==new Date(list[i-1].at).toDateString()?`<div class="muted center" style="padding:12px 0 4px;font-size:.75rem">${dayLabel(m.at)}</div>`:``}${bubble(n,m)}`).join('')}${typing[n]?`<div class="m them dots" aria-label="${t('typing')}"><i></i><i></i><i></i></div>`:''}</div>
@@ -264,7 +264,7 @@ const time=a=>now()-a<864e5?new Date(a).toLocaleTimeString([],{hour:'numeric',mi
 const dayLabel=a=>{const d=new Date(a),today=new Date();if(d.toDateString()===today.toDateString())return 'Today';const y=new Date(today);y.setDate(y.getDate()-1);return d.toDateString()===y.toDateString()?'Yesterday':d.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric',year:d.getFullYear()===today.getFullYear()?undefined:'numeric'})};
 function bubble(n,m){const q=m.re&&(S.chats[n]||[]).find(x=>x.i===m.re);
 const body=m.audio?`<div class="row"><button class="ib pri" style="width:44px;height:44px" data-a="play" data-v="${m.i}" aria-label="Play">${ic('play',16,true)}</button><svg width="130" height="28" viewBox="0 0 130 28" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true">${[3,7,11,5,3,8,12,6,3,9,5,2,10,7,3,6,4,2].map((h,i)=>`<path d="M${4+i*7} ${14-h}v${2*h}"/>`).join('')}</svg></div>`:(m.art||m.src)?`${media(m).replace('<svg width="100%" height="100%"','<svg width="220" height="160"')}<button style="min-height:44px;width:100%;font-weight:600;font-size:.78rem" data-a="keep" data-v="${m.i}">♡ ${t('saveOur')}</button>`:'';
-return `<div class="m ${m.me?'me':'them'} ${m.r?'has':''} ${now()-m.at<900?'pop':''}" data-m="${m.i}" tabindex="0">${q?`<div class="quote">${esc(preview(q))}</div>`:''}${body}${m.x?`<div>${esc(m.x)}</div>`:''}<div class="meta">${m.star?'★ ':''}${m.ed?t('edit')+' · ':''}${time(m.at)}${m.me?(m.seen===false?' ✓':' ✓✓'):''}</div>${m.r?`<span class="react">${m.r}</span>`:''}</div>`}
+return `<div class="m ${m.me?'me':'them'} ${m.r?'has':''} ${now()-m.at<900?'pop':''}" data-m="${m.i}" tabindex="0">${q?`<div class="quote">${esc(preview(q))}</div>`:''}${body}${m.x?`<div>${esc(m.x)}</div>`:''}<div class="meta">${m.star?'★ ':''}${m.ed?t('edit')+' · ':''}${time(m.at)}${m.sending?' · Sending…':m.pending?' · Queued':m.me?(m.seen===false?' ✓':' ✓✓'):''}</div>${m.r?`<span class="react">${m.r}</span>`:''}</div>`}
 
 /* ---------- celebrations ---------- */
 const calm=()=>!!S.reducedMotion||matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -276,9 +276,9 @@ const bigHeart=()=>{if(!calm())add1('big','','❤️')};
 const $=s=>document.querySelector(s),app=$('#app'),over=$('#over');
 let lastView='';
 function theme(){const v=TH[S.theme]||TH.Berry,r=document.documentElement.style;['page','card','text','muted','primary','end','on','bubble','hero'].forEach((k,i)=>r.setProperty('--'+k,v[i]));r.fontSize=S.size+'px';document.documentElement.lang=S.lang}
-function render(){theme();const key=R.v+(R.n||''),old=$('.scroll'),top=old&&key===lastView?old.scrollTop:0;
+function render(){theme();const key=R.v+(R.n||''),old=$('.scroll'),top=old&&key===lastView?old.scrollTop:0,box=$('#box'),focusBox=box&&document.activeElement===box&&key===lastView,selection=focusBox?[box.selectionStart,box.selectionEnd]:null;
 app.innerHTML=SC[R.v]();const scr=$('.scr');if(key!==lastView&&scr)scr.classList.add('enter');lastView=key;
-const sc=$('.scroll');if(sc)sc.scrollTop=top;const ms=$('#msgs');if(ms)ms.scrollTop=ms.scrollHeight}
+const sc=$('.scroll');if(sc)sc.scrollTop=top;const ms=$('#msgs');if(ms)ms.scrollTop=ms.scrollHeight;const nextBox=$('#box');if(focusBox&&nextBox){nextBox.focus({preventScroll:true});nextBox.setSelectionRange(...selection)}}
 function go(v,n){if(R.v==='chat'&&R.n&&!(v==='chat'&&n===R.n))setPresence(R.n,false,true);R={v,n};if(v==='chat'&&n)setPresence(n,false);O=null;over.innerHTML='';replyTo=editing=null;if(v==='chat'){delete S.unread[n];save()}render()}
 function sheet(html){over.innerHTML=`<div class="veil" data-a="veil"><div class="drawer col" role="dialog" aria-modal="true">${html}</div></div>`;const b=over.querySelector('button,input');if(b)b.focus({preventScroll:true})}
 const shut=()=>{over.innerHTML='';O=null;clearTimeout(stTimer)};
@@ -289,13 +289,45 @@ function burst(e,x,y){const p=$('#phone').getBoundingClientRect();for(let i=0;i<
 /* ---------- chat ---------- */
 function push(n,m){(S.chats[n]=S.chats[n]||[]).push(Object.assign({i:uid(),at:now()},m));save()}
 const ChatQueue=(()=>{let dbp;async function db(){return dbp||=new Promise((resolve,reject)=>{const req=indexedDB.open('memory-chat-queue',1);req.onupgradeneeded=()=>req.result.createObjectStore('outbox',{keyPath:'id'});req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}return{async all(){const d=await db();return new Promise((r,j)=>{const x=d.transaction('outbox','readonly').objectStore('outbox').getAll();x.onsuccess=()=>r(x.result||[]);x.onerror=()=>j(x.error)})},async put(v){const d=await db();return new Promise((r,j)=>{const x=d.transaction('outbox','readwrite').objectStore('outbox').put(v);x.onsuccess=()=>r();x.onerror=()=>j(x.error)})},async del(id){const d=await db();return new Promise((r,j)=>{const x=d.transaction('outbox','readwrite').objectStore('outbox').delete(id);x.onsuccess=()=>r();x.onerror=()=>j(x.error)})}}})();
-async function sendMsg(n,m,fromQueue=false){const connection_id=S.connIds[n];if(!connection_id)throw new Error('This chat is not connected. Refresh and try again.');const id=m.id||uid(),quote_id=m.quote_id||replyTo?.i||m.re||null;let kind=m.kind||'text',body=m.x||'',storage_path=null;if(body.length>2000)throw new Error('Messages can be up to 2,000 characters.');if(m.file){const ext=kind==='audio'?(m.file.type.includes('webm')?'webm':m.file.type.includes('mpeg')?'mp3':'m4a'):kind==='video'?(m.file.type==='video/quicktime'?'mov':'mp4'):'jpg';storage_path=`${currentUserId()}/${id}.${ext}`;const up=await sb(`/storage/v1/object/memories/${storage_path.split('/').map(encodeURIComponent).join('/')}`,{method:'POST',headers:{'content-type':m.file.type||(kind==='audio'?'audio/mp4':kind==='video'?'video/mp4':'image/jpeg'),'x-upsert':'true'},body:m.file,raw:true});if(!up.ok)throw new SBError(up.status,'Could not upload this message')}try{await rest('messages','?on_conflict=id',{method:'POST',body:{id,connection_id,sender_id:currentUserId(),kind,body,storage_path,quote_id},headers:{Prefer:'resolution=ignore-duplicates,return=minimal'}})}catch(e){if(storage_path)sb(`/storage/v1/object/memories/${storage_path.split('/').map(encodeURIComponent).join('/')}`,{method:'DELETE'}).catch(()=>{});throw e}const src=storage_path?await signedAvatar(storage_path):'',existing=(S.chats[n]||[]).find(x=>x.i===id),out={i:id,me:true,seen:false,senderId:currentUserId(),connectionId:connection_id,x:body,src,storagePath:storage_path,audio:kind==='audio'?src:'',kind,at:existing?.at||now(),re:quote_id,ed:false,pending:false};if(existing)Object.assign(existing,out);else(S.chats[n]??=[]).push(out);if(fromQueue)await ChatQueue.del(id);replyTo=null;await setPresence(n,false);render()}
-async function queueOutgoing(n,m){const id=m.id||uid(),connection_id=S.connIds[n];if(!connection_id)throw new Error('This chat is not connected.');const quote_id=m.quote_id||replyTo?.i||m.re||null,item={id,userId:currentUserId(),friend:n,connection_id,quote_id,kind:m.kind||'text',body:m.x||'',file:m.file||null,created_at:now()};await ChatQueue.put(item);(S.chats[n]??=[]).push({i:id,me:true,seen:false,senderId:currentUserId(),connectionId:connection_id,x:item.body,at:item.created_at,re:quote_id,pending:true,kind:item.kind});replyTo=null;render();toast(t('offlineB'))}
+async function sendMsg(n,m,fromQueue=false){const connection_id=S.connIds[n];if(!connection_id)throw new Error('This chat is not connected. Refresh and try again.');const id=m.id||uid(),quote_id=Object.prototype.hasOwnProperty.call(m,'quote_id')?m.quote_id:(replyTo?.i||m.re||null);let kind=m.kind||'text',body=m.x||'',storage_path=null;if(body.length>2000)throw new Error('Messages can be up to 2,000 characters.');if(m.file){const ext=kind==='audio'?(m.file.type.includes('webm')?'webm':m.file.type.includes('mpeg')?'mp3':'m4a'):kind==='video'?(m.file.type==='video/quicktime'?'mov':'mp4'):'jpg';storage_path=`${currentUserId()}/${id}.${ext}`;const up=await sb(`/storage/v1/object/memories/${storage_path.split('/').map(encodeURIComponent).join('/')}`,{method:'POST',headers:{'content-type':m.file.type||(kind==='audio'?'audio/mp4':kind==='video'?'video/mp4':'image/jpeg'),'x-upsert':'true'},body:m.file,raw:true});if(!up.ok)throw new SBError(up.status,'Could not upload this message')}try{await rest('messages','?on_conflict=id',{method:'POST',body:{id,connection_id,sender_id:currentUserId(),kind,body,storage_path,quote_id},headers:{Prefer:'resolution=ignore-duplicates,return=minimal'}})}catch(e){if(storage_path)sb(`/storage/v1/object/memories/${storage_path.split('/').map(encodeURIComponent).join('/')}`,{method:'DELETE'}).catch(()=>{});throw e}const src=storage_path?await signedAvatar(storage_path):'',existing=(S.chats[n]||[]).find(x=>x.i===id),out={i:id,me:true,seen:false,senderId:currentUserId(),connectionId:connection_id,x:body,src,storagePath:storage_path,audio:kind==='audio'?src:'',kind,at:existing?.at||now(),re:quote_id,ed:false,pending:false};if(existing)Object.assign(existing,out);else(S.chats[n]??=[]).push(out);if(fromQueue)await ChatQueue.del(id);if(replyTo?.i===quote_id)replyTo=null;render();setPresence(n,false).catch(()=>{})}
+async function queueOutgoing(n,m){const id=m.id||uid(),connection_id=S.connIds[n];if(!connection_id)throw new Error('This chat is not connected.');const quote_id=Object.prototype.hasOwnProperty.call(m,'quote_id')?m.quote_id:(replyTo?.i||m.re||null),item={id,userId:currentUserId(),friend:n,connection_id,quote_id,kind:m.kind||'text',body:m.x||'',file:m.file||null,created_at:now()};await ChatQueue.put(item);(S.chats[n]??=[]).push({i:id,me:true,seen:false,senderId:currentUserId(),connectionId:connection_id,x:item.body,at:item.created_at,re:quote_id,pending:true,kind:item.kind});replyTo=null;render();toast(t('offlineB'))}
 async function sendOrQueue(n,m){try{await sendMsg(n,m);return true}catch(e){if(e.status===0||e.status===408||e.status>=500){try{await queueOutgoing(n,m);return true}catch{toast('Could not save this message for sending. Please try again.')}}else toast(errText(e));return false}}
 async function flushChatQueue(){if(!session||!navigator.onLine)return;for(const item of await ChatQueue.all()){if(item.userId!==currentUserId())continue;try{await sendMsg(item.friend,{id:item.id,kind:item.kind,x:item.body,file:item.file,quote_id:item.quote_id},true)}catch(e){if(e.status===0||e.status===408||e.status>=500)break;await ChatQueue.del(item.id);const m=(S.chats[item.friend]||[]).find(x=>x.i===item.id);if(m)m.failed=true}}}
 function refresh(n){if(R.v==='chat'&&R.n===n){const f=document.activeElement&&document.activeElement.id==='box';render();if(f)$('#box').focus({preventScroll:true})}else if(R.v==='chats'){const r=$('#rows');if(r)r.innerHTML=chatRows()}}
-const sendsInProgress=new Set();
-async function send(){const b=$('#box'),n=R.n;if(!b||sendsInProgress.has(n))return;const x=b.value.trim();if(!x)return;sendsInProgress.add(n);draft[n]='';try{localStorage.setItem('memory.chat.drafts',JSON.stringify(draft))}catch{}try{if(editing){const target=editing;await rest('messages',`?id=eq.${target.i}`,{method:'PATCH',body:{body:x,edited_at:new Date().toISOString()},headers:{Prefer:'return=minimal'}});target.x=x;target.ed=true;editing=null;render()}else if(!await sendOrQueue(n,{x})){draft[n]=x;try{localStorage.setItem('memory.chat.drafts',JSON.stringify(draft))}catch{}}}catch(e){toast(errText(e));draft[n]=x;try{localStorage.setItem('memory.chat.drafts',JSON.stringify(draft))}catch{}}finally{sendsInProgress.delete(n)}if(R.n===n&&$('#box'))$('#box').focus({preventScroll:true})}
+const sendingMessages=new Map();
+function chatDisplayMessages(n){
+ const list=[...(S.chats[n]||[])];
+ for(const item of sendingMessages.values())if(item.friend===n&&!list.some(m=>m.i===item.message.i))list.push(item.message);
+ return list.sort((a,b)=>a.at-b.at);
+}
+async function send(){
+ const b=$('#box'),n=R.n;if(!b)return;
+ const x=b.value.trim();if(!x)return;
+ if(x.length>2000){toast('Messages can be up to 2,000 characters.');return}
+ const target=editing,quote_id=replyTo?.i||null,id=uid();
+ draft[n]='';try{localStorage.setItem('memory.chat.drafts',JSON.stringify(draft))}catch{}
+ if(!target){
+  const message={i:id,me:true,seen:false,x,at:now(),kind:'text',re:quote_id,pending:true,sending:true};
+  sendingMessages.set(id,{friend:n,message});replyTo=null;
+  b.value='';render();$('#box')?.focus({preventScroll:true});
+ }
+ try{
+  if(target){
+   await rest('messages',`?id=eq.${target.i}`,{method:'PATCH',body:{body:x,edited_at:new Date().toISOString()},headers:{Prefer:'return=minimal'}});
+   target.x=x;target.ed=true;if(editing===target)editing=null;
+  }else if(!await sendOrQueue(n,{id,x,quote_id})){
+   draft[n]=draft[n]?x+'\n'+draft[n]:x;
+   try{localStorage.setItem('memory.chat.drafts',JSON.stringify(draft))}catch{}
+  }
+ }catch(e){
+  toast(errText(e));draft[n]=draft[n]?x+'\n'+draft[n]:x;
+  try{localStorage.setItem('memory.chat.drafts',JSON.stringify(draft))}catch{}
+ }finally{
+  sendingMessages.delete(id);
+  if(R.v==='chat'&&R.n===n)render();
+ }
+}
+
 const msg=i=>(S.chats[R.n]||[]).find(m=>m.i===String(i));
 function actions(m){O={m};const can=m.me&&m.x&&now()-m.at<9e5;
 sheet(`<div class="row" style="justify-content:space-between">${['❤️','😂','😮','🥺','👍','🔥'].map(e=>`<button class="ib soft" style="font-size:22px" data-a="react" data-v="${e}" aria-label="React ${e}">${e}</button>`).join('')}</div>
