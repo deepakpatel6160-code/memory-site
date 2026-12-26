@@ -251,9 +251,10 @@ async function boot(){if(/^\d{4}$/.test(S.pin||'')){try{S.pin=await hashPin(S.pi
 
 const hi=()=>{const h=new Date().getHours();return h<12?'morn':h<17?'aft':'eve'};
 let deckI=0;
-function deck(){const today=new Date(),l=S.mems.filter(m=>{const d=new Date(m.at);return d.getFullYear()<today.getFullYear()&&d.getMonth()===today.getMonth()&&d.getDate()===today.getDate()}).sort((a,b)=>b.at-a.at);if(!l.length)return `<div class="col" style="align-items:center;text-align:center;padding:14px"><div style="width:115px;height:84px;border-radius:18px;overflow:hidden">${ART.kites()}</div><span class="muted">Your throwbacks will show here when a memory returns on this date.</span></div>`;
+function deck(){const l=S.mems.filter(m=>!m.note).sort((a,b)=>b.at-a.at);if(!l.length)return `<p class="muted">Your photo memories will appear here.</p>`;
 return [2,1,0].filter(k=>k<l.length).map(k=>{const m=l[(deckI+k)%l.length],who=m.from||m.with[0]||'Me',yrs=Math.floor((now()-m.at)/31536e6);
-return `<button class="pc p${k}" ${k?'tabindex="-1" aria-hidden="true"':'data-a="mem"'} data-v="${m.i}"><span class="art"><span class="fill">${media(m)}</span></span><span class="row">${av(who,34)}<span class="grow"><b class="one" style="display:block;font:600 .88rem var(--head)">${esc(m.x||t('photo'))}</b><span class="muted">${yrs>=2?t('ago'):time(m.at)}</span></span></span></button>`}).join('')}
+return `<button class="pc p${k}" ${k?'tabindex="-1" aria-hidden="true"':'data-a="mem"'} data-v="${m.i}"><span class="art"><span class="fill">${media(m)}</span></span><span class="row">${av(who,34)}<span class="grow"><b class="one" style="display:block;font:600 .88rem var(--head)">${esc(m.x||t('photo'))}</b><span class="muted">${yrs>=2?'From '+yrs+' years ago':time(m.at)}</span></span></span></button>`}).join('')}
+
 const shared=n=>S.mems.filter(m=>m.from===n||m.with.includes(n));
 const preview=m=>m.x||(m.audio?'🎤 Voice note':m.kind==='video'?'🎞 Video':m.art||m.src?'📷 '+t('photo'):'');
 function chatRows(){return S.friends.filter(n=>n.toLowerCase().includes(q.toLowerCase())||(S.chats[n]||[]).some(m=>(m.x||'').toLowerCase().includes(q.toLowerCase()))).sort((a,b)=>last(b)-last(a)).map(n=>{const l=S.chats[n]||[],m=l[l.length-1],u=S.unread[n];
