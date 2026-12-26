@@ -201,3 +201,22 @@ button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-height:570px){.welcome-art{height:clamp(90px,25vh,160px)}.welcome-brand{padding-top:0}.welcome-actions{gap:5px}.welcome-privacy{font-size:.62rem}}
 @media(prefers-reduced-motion:reduce){.welcome-art,#splash .splash-orbit img{animation:none}}
 #phone{overflow:clip}
+.memory-preview,.chat-media-preview{position:relative;display:block;overflow:hidden;border-radius:20px;background:var(--bubble);width:100%}
+.memory-preview{height:260px;flex:none}
+.memory-preview>img,.memory-preview .video-preview,.memory-preview video,.chat-media-preview>img,.chat-media-preview .video-preview,.chat-media-preview video{display:block;width:100%;height:100%;object-fit:cover}
+.chat-media-preview{width:min(230px,100%);min-height:110px;max-height:210px}
+.chat-media-preview>img,.chat-media-preview video{max-height:210px;object-fit:contain}
+.video-preview{position:relative;display:block;width:100%;height:100%;overflow:hidden}
+.video-preview video{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.video-play,.expand-media{position:absolute;display:grid;place-items:center;border-radius:50%;color:#fff;background:#271536b8;box-shadow:0 3px 12px #160a2466}
+.video-play{left:50%;top:50%;transform:translate(-50%,-50%);width:42px;height:42px;padding-left:3px}
+.expand-media{right:10px;bottom:10px;width:30px;height:30px;font-size:18px}
+.media-unavailable{display:grid;place-items:center;min-height:100px;height:100%;padding:18px;color:var(--muted);background:var(--bubble);font-size:.85rem;text-align:center}
+.media-viewer{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;background:#170d21;color:#fff;gap:12px;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+.media-viewer header{display:flex;align-items:center;gap:12px;width:100%;font:600 1rem var(--head)}
+.viewer-close,.viewer-retry{display:grid;place-items:center;min-width:44px;min-height:44px;border-radius:24px;background:#ffffff18;color:#fff}
+.viewer-stage{width:100%;flex:1;min-height:0;display:grid;place-items:center}
+.viewer-stage img,.viewer-stage video,.viewer-stage svg{display:block;width:100%;height:100%;min-height:0;object-fit:contain}
+.viewer-caption{margin:0;text-align:center;overflow-wrap:anywhere;font-size:.9rem;max-height:20%;overflow:auto}
+.viewer-retry{padding:0 16px;font-size:.8rem}
+.story-v .fill video{object-fit:contain}
