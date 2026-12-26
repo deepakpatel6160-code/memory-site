@@ -252,7 +252,7 @@ ${fr?'':`<input id="q" class="field" style="border:0;color:var(--text)" placehol
 <div class="sheet col">${fr?friendsBody():`<div id="rows">${chatRows()}</div><div class="muted center">${ic('lock',15)} ${t('only2')}</div>`}</div></div>${nav('chats')}</div>`},
 chat(){const n=R.n,list=chatDisplayMessages(n),w=S.wall[n]||'';
 return `<div class="scr" style="${w?`background:linear-gradient(${w}33,${w}11),var(--page)`:''}">
-<header class="row" style="padding:12px;background:var(--card);border-radius:0 0 26px 26px;box-shadow:0 8px 22px rgba(60,20,70,.12);z-index:2"><button class="ib" data-a="backnav" aria-label="Back">${ic('back')}</button>${av(n,44)}<div class="grow"><h2>${n}</h2><div id="typ" style="font-size:.72rem;font-weight:600;color:var(--primary)">${typing[n]?t('typing'):onlineNow[n]?'Online':''}</div></div><button class="ib soft" data-a="chatfind" aria-label="Search this chat">${ic('search',19)}</button><button class="btn pri" data-a="space" data-v="${n}">${ic('heart',17)}${t('space')}</button></header>
+<header class="row" style="padding:12px;background:var(--card);border-radius:0 0 26px 26px;box-shadow:0 8px 22px rgba(60,20,70,.12);z-index:2"><button class="ib" data-a="backnav" aria-label="Back">${ic('back')}</button>${av(n,44)}<div class="grow"><h2>${n}</h2><div id="typ" style="font-size:.88rem;font-weight:600;color:var(--primary)">${typing[n]?t('typing'):onlineNow[n]?'Online':''}</div></div><button class="ib soft" data-a="chatfind" aria-label="Search this chat">${ic('search',19)}</button><button class="btn pri" data-a="space" data-v="${n}">${ic('heart',17)}${t('space')}</button></header>
 ${chatFindBar()}
 <div class="msgs" id="msgs">${list.map((m,i)=>`${i===0||new Date(m.at).toDateString()!==new Date(list[i-1].at).toDateString()?`<div class="muted center" style="padding:12px 0 4px;font-size:.75rem">${dayLabel(m.at)}</div>`:``}${bubble(n,m)}`).join('')}${typing[n]?`<div class="m them dots" aria-label="${t('typing')}"><i></i><i></i><i></i></div>`:''}</div>
 <button id="chat-latest" class="chat-latest" data-a="chatlatest" hidden>↓ New messages</button>
@@ -798,7 +798,7 @@ document.addEventListener('scroll',e=>{const s=e.target;if(s.id==='msgs'){const 
 /* ---------- start ---------- */
 function start(){
  const splash=$('#splash'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
- let ready=false,started=0,done=false,queued=false,timer=0,hideTimer=0,hiddenAt=0,duration=3250;
+ let ready=false,started=0,done=false,queued=false,timer=0,hideTimer=0,hiddenAt=0,duration=2000;
  function finish(){
   if(done||splash.classList.contains('launch-complete')||!ready||!started||document.hidden)return;
   clearTimeout(timer);timer=setTimeout(()=>{
@@ -808,7 +808,7 @@ function start(){
  }
  function play(resume=false){
   if(document.hidden||queued||started)return;
-  queued=true;duration=reduced.matches?450:resume?1700:3250;
+  queued=true;duration=reduced.matches?450:resume?1400:2000;
   splash.style.display='';splash.classList.remove('launch-playing','launch-complete','launch-resume');
   if(resume)splash.classList.add('launch-resume');
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
