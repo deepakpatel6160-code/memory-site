@@ -177,7 +177,35 @@ async function loadUserData(){if(!session)return;const me=currentUserId(),prefs=
  S.albums=albums;S.notifications=notifications;S.chats={};S.unread={};if(connIds.length){const [messages,settings]=await Promise.all([rest('messages',`?select=id,connection_id,sender_id,kind,body,storage_path,quote_id,created_at,edited_at,deleted_at,message_reactions(user_id,emoji),message_stars(user_id)&connection_id=in.(${connIds.join(',')})&order=created_at.asc`),rest('chat_settings',`?select=user_id,connection_id,wallpaper,muted,hide_previews&user_id=eq.${me}&connection_id=in.(${connIds.join(',')})`)]);for(const st of settings){const n=S.friends.find(x=>S.connIds[x]===st.connection_id);if(n)S.wall[n]=st.wallpaper||''}for(const row of messages){const otherId=connToFriend[row.connection_id],n=S.friends.find(x=>S.friendIds[x]===otherId);if(!n)continue;let src='';if(row.storage_path)try{src=await signedAvatar(row.storage_path)}catch{}const quote=messages.find(x=>x.id===row.quote_id);(S.chats[n]??=[]).push({i:row.id,me:row.sender_id===me,senderId:row.sender_id,connectionId:row.connection_id,x:row.deleted_at?'Message removed':row.kind==='text'?row.body:row.body,src,storagePath:row.storage_path,kind:row.kind,audio:row.kind==='audio'?src:'',at:new Date(row.created_at).getTime(),re:quote?.id,quoteText:quote?.body,ed:!!row.edited_at,deletedAt:row.deleted_at,r:row.message_reactions?.[0]?.emoji||'',react:row.message_reactions?.[0]?.emoji||'',star:!!row.message_stars?.some(s=>s.user_id===me)})}const hidden=await rest('message_hidden',`?select=message_id&user_id=eq.${me}`);const hiddenIds=new Set(hidden.map(h=>h.message_id));for(const n of S.friends)S.chats[n]=(S.chats[n]||[]).filter(m=>!hiddenIds.has(m.i));const incoming=S.notifications.filter(n=>n.type==='message'&&!n.read_at);for(const no of incoming){const m=messages.find(x=>x.id===no.entity_id);if(!m)continue;const friend=S.friends.find(n=>S.connIds[n]===connToFriend[m.connection_id]);if(friend)S.unread[friend]=(S.unread[friend]||0)+1}}
 }
 async function loadChatMeta(){if(!session)return;const me=currentUserId(),ids=Object.values(S.chats).flat().map(m=>m.i),connections=Object.values(S.connIds),friendIds=Object.values(S.friendIds);if(ids.length){const outgoing=Object.values(S.chats).flat().filter(m=>m.me).slice(-100);for(let i=0;i<outgoing.length;i+=50){const batch=outgoing.slice(i,i+50);if(!batch.length)continue;const reads=await rest('message_reads',`?select=message_id,user_id&message_id=in.(${batch.map(m=>m.i).join(',')})`);applyReadReceipts(reads)}}if(connections.length){const [presence,prefs]=await Promise.all([rest('chat_presence',`?select=user_id,connection_id,typing,online,updated_at&connection_id=in.(${connections.join(',')})`),rest('profiles',`?select=id,typing_seen,show_online&id=in.(${friendIds.join(',')})`)]);const pref=Object.fromEntries(prefs.map(x=>[x.id,x.typing_seen]));const onlinePref=Object.fromEntries(prefs.map(x=>[x.id,x.show_online]));for(const n of S.friends){const p=presence.find(x=>x.connection_id===S.connIds[n]&&x.user_id===S.friendIds[n]);typing[n]=!!(pref[S.friendIds[n]]!==false&&p?.typing&&Date.now()-new Date(p.updated_at).getTime()<15000);onlineNow[n]=!!(onlinePref[S.friendIds[n]]&&p?.online&&Date.now()-new Date(p.updated_at).getTime()<25000)}}}
-let presenceWriteAt=0;async function setPresence(name,isTyping,leaving=false){const connection_id=S.connIds[name];if(!session||!connection_id)return;const nowAt=Date.now();if(isTyping&&nowAt-presenceWriteAt<1200)return;presenceWriteAt=nowAt;try{await rest('chat_presence','',{method:'POST',body:{user_id:currentUserId(),connection_id,typing:leaving?false:isTyping,online:leaving?false:!!S.online,updated_at:new Date().toISOString()},headers:{Prefer:'resolution=merge-duplicates,return=minimal'}})}catch{}}
+const presenceWriteTimes=new Map(),presenceWriteChains=new Map();
+async function setPresence(name,isTyping,leaving=false){
+ const connection_id=S.connIds[name],me=currentUserId();if(!session||!connection_id||!me||isTyping&&S.typingOn===false)return;
+ const nowAt=Date.now(),last=presenceWriteTimes.get(connection_id)||0;
+ if(isTyping&&nowAt-last<900)return;
+ presenceWriteTimes.set(connection_id,nowAt);
+ const previous=presenceWriteChains.get(connection_id)||Promise.resolve();
+ const task=previous.catch(()=>{}).then(()=>rest('chat_presence','',{method:'POST',body:{user_id:me,connection_id,typing:leaving?false:isTyping,online:leaving?false:!!S.online,updated_at:new Date().toISOString()},headers:{Prefer:'resolution=merge-duplicates,return=minimal'}}));
+ presenceWriteChains.set(connection_id,task);
+ try{await task}catch{}finally{if(presenceWriteChains.get(connection_id)===task)presenceWriteChains.delete(connection_id)}
+}
+let livePresenceBusy=false;
+async function refreshLivePresence(){
+ if(!session||document.hidden||R.v!=='chat'||livePresenceBusy)return;
+ const name=R.n,connection_id=S.connIds[name],friend_id=S.friendIds[name];if(!connection_id||!friend_id)return;
+ livePresenceBusy=true;
+ try{
+  const [rows,prefs]=await Promise.all([
+   rest('chat_presence',`?select=user_id,typing,online,updated_at&connection_id=eq.${connection_id}&user_id=eq.${friend_id}`),
+   rest('profiles',`?select=typing_seen,show_online&id=eq.${friend_id}`)
+  ]);
+  if(R.v!=='chat'||R.n!==name)return;
+  const p=rows[0],pref=prefs[0],fresh=p&&Date.now()-new Date(p.updated_at).getTime()<12000;
+  const was=!!typing[name],next=!!(pref?.typing_seen!==false&&fresh&&p.typing);
+  typing[name]=next;onlineNow[name]=!!(pref?.show_online&&fresh&&p.online);
+  if(was!==next){const label=$('#typ');if(label)label.textContent=next?t('typing'):onlineNow[name]?'Online':'';refreshFocusedChat()}
+ }catch{}finally{livePresenceBusy=false}
+}
+setInterval(()=>{if(R.v==='chat')refreshLivePresence().catch(()=>{})},1800);
 const mediaPath=m=>m.storagePath||'';
 const media=m=>{
  const path=mediaPath(m),attr=path?` data-media-path="${esc(path)}"`:'';
@@ -403,7 +431,7 @@ function stickerArt(st){
 let stickerTab='all',recentStickers=readJson('memory.stickers.recent',[]);
 function stickerPicker(tab='all'){
  stickerTab=tab;const list=tab==='recent'?recentStickers.map(id=>STICKERS.find(s=>s[0]===id)).filter(Boolean):STICKERS;
- sheet(`<div class="row"><h2 class="grow">Stickers</h2><button class="ib soft" data-a="close" aria-label="Close">${ic('close')}</button></div>
+ sheet(`<div class="row"><h2 class="grow">Stickers</h2><button class="ib soft" data-a="close" aria-label="Close">${ic('close')}</button></div><p class="muted" style="margin:0">You can also paste an image sticker from your phone keyboard.</p>
  <div class="chips"><button class="chip" data-a="stickertab" data-v="all" aria-pressed="${tab==='all'}">All</button><button class="chip" data-a="stickertab" data-v="recent" aria-pressed="${tab==='recent'}">Recent</button></div>
  <div class="sticker-grid">${list.map(st=>`<button class="sticker-option" data-a="stickerpick" data-v="${st[0]}" aria-label="Send ${esc(st[1])} sticker">${stickerArt(st)}<span>${esc(st[1])}</span></button>`).join('')||'<p class="muted">Your recently used stickers will appear here.</p>'}</div>`);
 }
@@ -749,6 +777,13 @@ document.addEventListener('contextmenu',e=>{const b=e.target.closest('#msgs [dat
 let nameSaveTimer=null;
 document.addEventListener('input',e=>{const el=e.target;if(el.id==='box'){draft[R.n]=el.value;try{localStorage.setItem('memory.chat.drafts',JSON.stringify(draft))}catch{}}else if(el.id==='q'){q=el.value;$('#rows').innerHTML=chatRows()}else if(el.id==='cap'){add.x=el.value}else if(el.id==='nm'){S.name=el.value;clearTimeout(nameSaveTimer);nameSaveTimer=setTimeout(async()=>{const display_name=el.value.trim();if(!display_name||!currentUserId())return;try{await rest('profiles',`?id=eq.${currentUserId()}`,{method:'PATCH',body:{display_name},headers:{Prefer:'return=minimal'}})}catch(err){toast(errText(err))}},650)}else if(el.id==='zoom'&&ph){const o=ph.base*ph.zoom,cx=(110-ph.ox)/o,cy=(110-ph.oy)/o;ph.zoom=+el.value;const n=ph.base*ph.zoom;ph.ox=110-cx*n;ph.oy=110-cy*n;markDirty();placeCrop()}else if(el.id==='delconf'){$('#delgo').disabled=el.value.trim().toUpperCase()!=='DELETE'}});
 let typingTimer=null;document.addEventListener('input',e=>{if(e.target.id!=='box'||R.v!=='chat')return;setPresence(R.n,true);clearTimeout(typingTimer);typingTimer=setTimeout(()=>setPresence(R.n,false),3000)});
+document.addEventListener('paste',e=>{
+ const box=e.target.closest?.('#box');if(!box||R.v!=='chat')return;
+ const item=[...(e.clipboardData?.items||[])].find(x=>x.kind==='file'&&x.type.startsWith('image/'));
+ const file=item?.getAsFile();if(!file)return;
+ e.preventDefault();const n=R.n;shut();toast('Sending sticker from keyboard…');
+ sendOrQueue(n,{file,kind:'photo'}).catch(err=>toast(errText(err)));
+});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')shut();if(e.key!=='Enter'||e.isComposing)return;const id=e.target.id;if(id==='box'&&!e.shiftKey){e.preventDefault();send()}else if(id==='rep')A.sendrep();else if(e.target.dataset&&e.target.dataset.m){const m=msg(e.target.dataset.m);if(m)actions(m)}});
 $('#pickImg').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const where=imgFor,n=R.n;if(f.type.startsWith('video/')){if(f.size>50*1024*1024)return toast('Choose a video under 50 MB.');if(where==='add'){if(add.src?.startsWith('blob:'))URL.revokeObjectURL(add.src);add.src=URL.createObjectURL(f);add.blob=f;add.kind='video';render()}else{shut();sendOrQueue(n,{file:f,kind:'video'}).catch(err=>toast(errText(err)))}return}const url=URL.createObjectURL(f),img=new Image();
 img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);c.toBlob(blob=>{if(!blob)return toast('That picture could not be prepared.');const src=URL.createObjectURL(blob);if(where==='add'){if(add.src?.startsWith('blob:'))URL.revokeObjectURL(add.src);add.src=src;add.blob=blob;add.kind='photo';add.art='';render()}else sendOrQueue(n,{file:blob,kind:'photo'}).catch(err=>toast(errText(err)))},'image/jpeg',.82)};
