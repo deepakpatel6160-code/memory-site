@@ -126,7 +126,7 @@ function tile(m){const tag=m.from?`<span class="tag">${esc(t('from',m.from))}</s
 return `<button class="tile ${m.note?'note':''}" data-a="mem" data-v="${m.i}">${tag}${m.note?`<span class="tape"></span><span style="display:block;margin-top:14px">${esc(m.x)}</span>`:`<span class="fill">${mediaPreview(m)}</span>${m.x?`<span class="cap">${m.mood||''} ${esc(m.x)}</span>`:''}`}</button>`}
 const SC={
 welcome(){return `<div class="scr welcome-screen">
-<header class="welcome-brand"><img src="icon.svg" alt="" width="40" height="40"><span>memory</span><small>PRIVATE SPACE</small></header>
+<header class="welcome-brand"><img src="mark.svg" alt="" width="40" height="40"><span>memory</span><small>PRIVATE SPACE</small></header>
 <div class="slides welcome-slides" id="slides">${[1,2,3].map(n=>`<section class="slide welcome-slide">
 <img class="welcome-art" src="welcome-${n}.svg" alt="" width="360" height="310">
 <div class="welcome-copy"><div class="welcome-kicker">0${n} / 03</div><h1>${t('h'+n)}</h1></div></section>`).join('')}</div>
