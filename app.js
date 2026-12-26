@@ -48,7 +48,7 @@ const back={long:`<path d="M22 46q0-34 28-34t28 34v36H22z" fill="${hr}"/>`,bob:`
 const front=st==='curly'?[[33,32],[39,23],[50,20],[61,23],[67,32]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="9" fill="${hr}"/>`).join(''):`<path d="M29 42q-1-25 22-25t21 24q-10-10-19-13q-9 11-24 14z" fill="${hr}"/>`;
 return `<span class="av" style="width:${s}px;height:${s}px">${svg('0 0 100 100',`<rect width="100" height="100" fill="${bg}"/>${back}<path d="M16 100q2-30 34-30t34 30z" fill="${cl}"/><path d="M43 58h14v14q-7 7-14 0z" fill="${sk}"/><ellipse cx="50" cy="45" rx="21" ry="23" fill="${sk}"/>${front}<circle cx="41" cy="45" r="2.6" fill="#2A1630"/><circle cx="59" cy="45" r="2.6" fill="#2A1630"/><path d="M42 55q8 8 16 0" fill="none" stroke="#7A2E3E" stroke-width="2.6" stroke-linecap="round"/>`)}</span>`}
 const ring=(n,s)=>`<span class="ring"><span>${av(n,s)}</span></span>`;
-const IC={home:'M3 11l9-8l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',chat:'M21 12a8 8 0 0 1-11.6 7.1L4 20l1.3-4.6A8 8 0 1 1 21 12z',plus:'M12 5v14M5 12h14',album:'M4 7h16v13H4zM7 3.500h10M4 17l5-5l4 4l3-3l4 4',user:'M12 4a4 4 0 1 0 .01 0M4 21c1-6 15-6 16 0',bell:'M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0',back:'M15 5l-7 7l7 7',close:'M6 6l12 12M18 6L6 18',invite:'M9 4a4 4 0 1 0 .01 0M2 21c1-6 13-6 14 0M19 8v6M16 11h6',send:'M4 12l16-8l-6 16l-3-7z',mic:'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3',image:'M4 5h16v14H4zM4 16l5-5l4 4l3-3l4 4M9 9h.01',heart:'M12 20C2 13 4 5 9 5q2 0 3 2q1-2 3-2c5 0 7 8-3 15z',play:'M7 4l13 8l-13 8z',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',lock:'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',check:'M5 12l5 5l9-10'};
+const IC={search:'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15 15l5 5',home:'M3 11l9-8l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',chat:'M21 12a8 8 0 0 1-11.6 7.1L4 20l1.3-4.6A8 8 0 1 1 21 12z',plus:'M12 5v14M5 12h14',album:'M4 7h16v13H4zM7 3.500h10M4 17l5-5l4 4l3-3l4 4',user:'M12 4a4 4 0 1 0 .01 0M4 21c1-6 15-6 16 0',bell:'M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0',back:'M15 5l-7 7l7 7',close:'M6 6l12 12M18 6L6 18',invite:'M9 4a4 4 0 1 0 .01 0M2 21c1-6 13-6 14 0M19 8v6M16 11h6',send:'M4 12l16-8l-6 16l-3-7z',mic:'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3',image:'M4 5h16v14H4zM4 16l5-5l4 4l3-3l4 4M9 9h.01',heart:'M12 20C2 13 4 5 9 5q2 0 3 2q1-2 3-2c5 0 7 8-3 15z',play:'M7 4l13 8l-13 8z',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',lock:'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',check:'M5 12l5 5l9-10'};
 Object.assign(IC,{camera:'M3 9a2 2 0 0 1 2-2h2l1.500-2h7L17 7h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 10a3.500 3.500 0 1 0 .01 0',share:'M12 15V3M8 7l4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6',qr:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2M14 18h2v2h4v-4',shield:'M12 3l8 3v6c0 5-3.5 8-8 9c-4.500-1-8-4-8-9V6z',globe:'M12 3a9 9 0 1 0 .01 0M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',cloud:'M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4.500 4.500 0 0 1 0 9z',search:'M11 4a7 7 0 1 0 .01 0M16 16l5 5',logout:'M10 4H5v16h5M15 8l4 4l-4 4M9 12h10',info:'M12 3a9 9 0 1 0 .01 0M12 11v6M12 7.500h.01',copy:'M9 9h11v11H9zM5 15V4h11'});
 const ic=(n,s=22,fill)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="${fill?'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -96,11 +96,25 @@ async function removeAvatar(){const old=S.avatarPath;await rest('profiles',`?id=
 async function loadAccount(){if(!session)return;const me=currentUserId();S.email=session.user?.email||S.email||'';const [profiles,members,invites]=await Promise.all([rest('profiles',`?id=eq.${me}&select=id,display_name,avatar_path,invite_approval,show_online,typing_seen`),rest('connection_members',`?select=connection_id,user_id,slot&user_id=eq.${me}`),rest('invitations',`?select=id,created_at,status,expires_at,approval_status&inviter_id=eq.${me}&status=eq.pending&approval_status=eq.none&order=created_at.desc`)]);const reqs=await rpc('list_invitation_requests');const p=profiles[0];if(!p)throw new Error('Your profile was not created in Supabase. Check the on_new_user trigger.');const meta=session.user?.user_metadata||{},fallback=meta.display_name||meta.full_name||meta.name||S.email.split('@')[0]||'Me';S.name=p.display_name==='Me'?String(fallback).slice(0,60):p.display_name;if(S.name!==p.display_name)await rest('profiles',`?id=eq.${me}`,{method:'PATCH',body:{display_name:S.name},headers:{Prefer:'return=minimal'}});S.avatarPath=p.avatar_path;S.ask=p.invite_approval!==false;S.online=!!p.show_online;S.typingOn=p.typing_seen!==false;S.friends=[];S.friendIds={};S.since={};S.requests=[];S.requestIds={};S.requesterUsers={};const conns=[...new Set(members.map(x=>x.connection_id))];if(conns.length){const [allMembers,connections]=await Promise.all([rest('connection_members',`?select=connection_id,user_id&connection_id=in.(${conns.join(',')})`),rest('connections',`?select=id,created_at&id=in.(${conns.join(',')})`)]);const ids=allMembers.filter(x=>x.user_id!==me).map(x=>x.user_id);const friends=ids.length?await rest('profiles',`?select=id,display_name,avatar_path&id=in.(${ids.join(',')})`):[];const byId=Object.fromEntries(friends.map(x=>[x.id,x]));for(const link of allMembers.filter(x=>x.user_id!==me)){const profile=byId[link.user_id];if(!profile)continue;let name=profile.display_name||'Friend';if(S.friendIds[name])name=`${name} · ${link.user_id.slice(0,4)}`;S.friends.push(name);S.friendIds[name]=link.user_id;S.since[name]=new Date(connections.find(c=>c.id===link.connection_id)?.created_at||Date.now()).getTime();try{PHOTOS[name]=await signedAvatar(profile.avatar_path)}catch{PHOTOS[name]=''}}}S.requests=reqs.map(r=>({n:r.requester_name||'Friend',id:r.invitation_id,at:new Date(r.requested_at).getTime()}));S.requestIds=Object.fromEntries(S.requests.map(r=>[r.n,r.id]));S.requesterUsers=Object.fromEntries(S.requests.map((r,i)=>[r.n,reqs[i]?.requester_id]));const localCodes=readJson('memory.invite.codes',{});S.codes=invites.map(i=>({id:i.id,c:localCodes[i.id]||maskc('XXXXXXXXXXXX'),at:new Date(i.created_at).getTime(),visible:!!localCodes[i.id]}));if(S.avatarPath)try{S.avatar=await signedAvatar(S.avatarPath)}catch{S.avatar=''}else S.avatar='';}
 async function authExchangeCode(){const u=new URL(location.href),code=u.searchParams.get('code');if(!code)return false;const verifier=sessionStorage.getItem('memory.pkce');if(!verifier)throw new Error('Google sign-in could not be completed. Start again.');const j=await sb('/auth/v1/token?grant_type=pkce',{method:'POST',auth:false,body:{auth_code:code,code_verifier:verifier}});sessionStorage.removeItem('memory.pkce');authStore({access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(j.expires_in||3600)*1000,user:j.user});u.searchParams.delete('code');history.replaceState(null,'',u.pathname+u.search+u.hash);return true}
 async function beginGoogle(){const verifier=[...crypto.getRandomValues(new Uint8Array(48))].map(x=>x.toString(16).padStart(2,'0')).join('');const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));const challenge=btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');sessionStorage.setItem('memory.pkce',verifier);if(pendingJoin)localStorage.setItem('memory.pending.join',pendingJoin);const redirect=location.origin+location.pathname;const u=new URL(SB_URL+'/auth/v1/authorize');u.searchParams.set('provider','google');u.searchParams.set('redirect_to',redirect);u.searchParams.set('code_challenge',challenge);u.searchParams.set('code_challenge_method','s256');location.assign(u.toString())}
-async function loadSignedIn(){if(!session){R={v:'welcome'};render();return}try{await refreshAuth();await loadAccount();await loadUserData();await loadChatMeta();S.intro=true;R={v:S.pin?'lock':'home'};history.replaceState({memoryNav:'home'},'');render();startSync();const joined=localStorage.getItem('memory.pending.join');if(joined){localStorage.removeItem('memory.pending.join');pendingJoin=joined;joinPreview(joined)}}catch(e){R={v:'signin'};render();const out=$('#e-s');if(out)out.textContent=errText(e)}}
+let needsInitialRefresh=false,accountLoading=false;
+async function loadSignedIn(){
+ if(!session){R={v:'welcome'};render();return}
+ try{
+  await refreshAuth();
+  accountLoading=true;S.name='';S.avatar='';S.avatarPath=null;S.mems=[];S.chats={};S.friends=[];S.friendIds={};S.connIds={};S.albums=[];S.notifications=[];S.requests=[];S.unread={};S.intro=true;R={v:S.pin?'lock':'home'};history.replaceState({memoryNav:'home'},'');render();
+  try{
+   await loadAccount();await loadUserData();await loadChatMeta();accountLoading=false;
+   if(R.v==='chat')refreshFocusedChat();else render();
+   const joined=localStorage.getItem('memory.pending.join');
+   if(joined&&R.v==='home'){localStorage.removeItem('memory.pending.join');pendingJoin=joined;joinPreview(joined)}
+  }catch(e){accountLoading=false;needsInitialRefresh=true;if(R.v==='home')render();toast('Could not load all memories yet. Retrying in the background.')}
+  finally{startSync()}
+ }catch(e){R={v:'signin'};render();const out=$('#e-s');if(out)out.textContent=errText(e)}
+}
 function refreshFocusedChat(){
  const n=R.n,box=$('#msgs');if(R.v!=='chat'||!box)return;
  const atBottom=box.scrollHeight-box.clientHeight-box.scrollTop<70;
- const existing=new Set([...box.querySelectorAll('[data-m]')].map(e=>e.dataset.m));
+ const existing=new Set([...box.querySelectorAll('[data-m]')].map(e=>e.dataset.m));let added=false;
  box.querySelector('.dots')?.remove();
  const list=chatDisplayMessages(n);
  for(let i=0;i<list.length;i++){
@@ -111,11 +125,11 @@ function refreshFocusedChat(){
   }
   if(i===0||new Date(m.at).toDateString()!==new Date(list[i-1].at).toDateString())
    box.insertAdjacentHTML('beforeend',`<div class="muted center" style="padding:12px 0 4px;font-size:.75rem">${dayLabel(m.at)}</div>`);
-  box.insertAdjacentHTML('beforeend',bubble(n,m));existing.add(m.i);
+  box.insertAdjacentHTML('beforeend',bubble(n,m));existing.add(m.i);added=true;
  }
  if(typing[n])box.insertAdjacentHTML('beforeend',`<div class="m them dots" aria-label="${t('typing')}"><i></i><i></i><i></i></div>`);
  const typ=$('#typ');if(typ)typ.textContent=typing[n]?t('typing'):onlineNow[n]?'Online':'';
- if(atBottom)box.scrollTop=box.scrollHeight;
+ if(atBottom)box.scrollTop=box.scrollHeight;else if(added){const latest=$('#chat-latest');if(latest)latest.hidden=false}
 }
 const markedReads=new Set();let readWriteBusy=false,receiptReadBusy=false;
 const receiptText=m=>m.seen===true?'Seen ✓✓':'Sent ✓';
@@ -153,7 +167,7 @@ async function refreshVisibleReceipts(){
 }
 setInterval(()=>{markVisibleChatRead().catch(()=>{});refreshVisibleReceipts().catch(()=>{})},3000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){markVisibleChatRead().catch(()=>{});refreshVisibleReceipts().catch(()=>{})}});
-let syncTimer=null,syncBusy=false,deferredInstall=null;function startSync(){if(syncTimer)return;flushChatQueue().catch(()=>{});syncTimer=setInterval(async()=>{if(!session||document.hidden||syncBusy)return;syncBusy=true;try{await flushChatQueue();if(R.v==='chat'&&S.online)await setPresence(R.n,false);await loadAccount();await loadUserData();await loadChatMeta();if(R.v==='chat'){if(document.activeElement?.id==='box'||$('#msgs video'))refreshFocusedChat();else render();markVisibleChatRead().catch(()=>{})}else if(R.v==='chats'){const r=$('#rows');if(r)r.innerHTML=chatRows()}}catch{}finally{syncBusy=false}},10000)}
+let syncTimer=null,syncBusy=false,deferredInstall=null;function startSync(){if(syncTimer)return;flushChatQueue().catch(()=>{});syncTimer=setInterval(async()=>{if(!session||document.hidden||syncBusy)return;syncBusy=true;try{await flushChatQueue();if(R.v==='chat'&&S.online)await setPresence(R.n,false);await loadAccount();await loadUserData();await loadChatMeta();if(needsInitialRefresh){needsInitialRefresh=false;if(R.v==='home')render()}if(R.v==='chat'){if(['box','chatfind-input'].includes(document.activeElement?.id)||$('#msgs video')||(()=>{const m=$('#msgs');return m&&m.scrollHeight-m.clientHeight-m.scrollTop>=70})())refreshFocusedChat();else render();markVisibleChatRead().catch(()=>{})}else if(R.v==='chats'){const r=$('#rows');if(r)r.innerHTML=chatRows()}}catch{}finally{syncBusy=false}},10000)}
 let pendingImport=null;function downloadFile(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 async function createBackup(){const own=S.mems.filter(m=>m.ownerId===currentUserId()),zip=new MemoryZip.ZipWriter(),manifest=[];let bytes=0,failed=0;for(const m of own){let file=null;if(m.storagePath){try{const res=await sb(`/storage/v1/object/authenticated/memories/${m.storagePath.split('/').map(encodeURIComponent).join('/')}`,{raw:true});if(!res.ok)throw new Error('Could not download this memory for the backup.');const data=new Uint8Array(await res.arrayBuffer());const ext=m.storagePath.split('.').pop();file=`media/${m.i}.${ext}`;zip.add(file,data,new Date(m.at));bytes+=data.length}catch{failed++;continue}}manifest.push({file,kind:m.kind|| (m.note?'note':'photo'),caption:m.caption||'',title:m.note?(m.noteTitle||m.caption||''):undefined,body:m.note?m.x:undefined,taken_at:new Date(m.at).toISOString()})}zip.add('manifest.json',new TextEncoder().encode(JSON.stringify({app:'MEMORY',version:1,memories:manifest},null,1)));const blob=zip.finish();downloadFile(blob,`memory-backup-${new Date().toISOString().slice(0,10)}.zip`);try{await rest('backup_records','',{method:'POST',body:{item_count:manifest.length,total_bytes:bytes,status:failed?'partial':'complete'},headers:{Prefer:'return=minimal'}})}catch{}return{count:manifest.length,bytes:blob.size,failed}}
 async function importBackup(){if(!pendingImport)return;const plan=pendingImport,seen=new Set((await rest('memories',`?owner_id=eq.${currentUserId()}&select=sha256`)).map(x=>x.sha256).filter(Boolean));let added=0,dupes=0,failed=[];for(const entry of plan.media){try{const data=await MemoryZip.bytes(plan.zip,entry.item),hash=await crypto.subtle.digest('SHA-256',data),sha=[...new Uint8Array(hash)].map(x=>x.toString(16).padStart(2,'0')).join('');if(seen.has(sha)){dupes++;continue}const f=new File([data],entry.name,{type:entry.mime}),id=uid(),path=`${currentUserId()}/${id}.${entry.name.split('.').pop().toLowerCase()}`,up=await sb(`/storage/v1/object/memories/${path.split('/').map(encodeURIComponent).join('/')}`,{method:'POST',headers:{'content-type':entry.mime,'x-upsert':'true'},body:f,raw:true});if(!up.ok)throw new Error('Upload failed');try{await rest('memories','',{method:'POST',body:{id,kind:entry.mime.startsWith('video/')?'video':'photo',caption:entry.caption,storage_path:path,mime_type:entry.mime,size_bytes:f.size,sha256:sha,taken_at:entry.taken,location:entry.location},headers:{Prefer:'return=minimal'}})}catch(e){await sb(`/storage/v1/object/memories/${path}`,{method:'DELETE'}).catch(()=>{});throw e}seen.add(sha);added++}catch(e){failed.push(`${entry.name}: ${errText(e)}`)}}for(const n of plan.notes){try{const bytes=new TextEncoder().encode((n.title||'')+'\u0000'+(n.body||'')),hash=await crypto.subtle.digest('SHA-256',bytes),sha=[...new Uint8Array(hash)].map(x=>x.toString(16).padStart(2,'0')).join('');if(seen.has(sha)){dupes++;continue}const id=uid();await rest('memories','',{method:'POST',body:{id,kind:'note',caption:n.title||'',sha256:sha,taken_at:n.taken_at||new Date().toISOString()},headers:{Prefer:'return=minimal'}});try{await rest('notes','',{method:'POST',body:{memory_id:id,title:n.title||'',body:n.body||''},headers:{Prefer:'return=minimal'}})}catch(e){await rest('memories',`?id=eq.${id}`,{method:'DELETE'}).catch(()=>{});throw e}seen.add(sha);added++}catch(e){failed.push(`Note: ${errText(e)}`)}}pendingImport=null;await loadUserData();render();return{added,dupes,failed,skipped:plan.skipped.length}}
@@ -210,10 +224,12 @@ ${fr?'':`<input id="q" class="field" style="border:0;color:var(--text)" placehol
 <div class="sheet col">${fr?friendsBody():`<div id="rows">${chatRows()}</div><div class="muted center">${ic('lock',15)} ${t('only2')}</div>`}</div></div>${nav('chats')}</div>`},
 chat(){const n=R.n,list=chatDisplayMessages(n),w=S.wall[n]||'';
 return `<div class="scr" style="${w?`background:linear-gradient(${w}33,${w}11),var(--page)`:''}">
-<header class="row" style="padding:12px;background:var(--card);border-radius:0 0 26px 26px;box-shadow:0 8px 22px rgba(60,20,70,.12);z-index:2"><button class="ib" data-a="backnav" aria-label="Back">${ic('back')}</button>${av(n,44)}<div class="grow"><h2>${n}</h2><div id="typ" style="font-size:.72rem;font-weight:600;color:var(--primary)">${typing[n]?t('typing'):onlineNow[n]?'Online':''}</div></div><button class="btn pri" data-a="space" data-v="${n}">${ic('heart',17)}${t('space')}</button></header>
+<header class="row" style="padding:12px;background:var(--card);border-radius:0 0 26px 26px;box-shadow:0 8px 22px rgba(60,20,70,.12);z-index:2"><button class="ib" data-a="backnav" aria-label="Back">${ic('back')}</button>${av(n,44)}<div class="grow"><h2>${n}</h2><div id="typ" style="font-size:.72rem;font-weight:600;color:var(--primary)">${typing[n]?t('typing'):onlineNow[n]?'Online':''}</div></div><button class="ib soft" data-a="chatfind" aria-label="Search this chat">${ic('search',19)}</button><button class="btn pri" data-a="space" data-v="${n}">${ic('heart',17)}${t('space')}</button></header>
+${chatFindBar()}
 <div class="msgs" id="msgs">${list.map((m,i)=>`${i===0||new Date(m.at).toDateString()!==new Date(list[i-1].at).toDateString()?`<div class="muted center" style="padding:12px 0 4px;font-size:.75rem">${dayLabel(m.at)}</div>`:``}${bubble(n,m)}`).join('')}${typing[n]?`<div class="m them dots" aria-label="${t('typing')}"><i></i><i></i><i></i></div>`:''}</div>
+<button id="chat-latest" class="chat-latest" data-a="chatlatest" hidden>↓ New messages</button>
 ${replyTo||editing?`<div class="row soft" style="margin:0 14px 6px;border-radius:16px;padding:4px 4px 4px 14px;background:var(--bubble)"><div class="grow one muted">${editing?t('edit'):t('reply')}: ${esc(preview(editing||replyTo))}</div><button class="ib" data-a="noreply" aria-label="${t('cancel')}">${ic('close',18)}</button></div>`:''}
-<div class="composer"><button class="ib soft" data-a="img" data-v="chat" aria-label="${t('photo')}">${ic('image')}</button><textarea id="box" rows="1" placeholder="${t('msg')} ${n}" aria-label="${t('msg')}">${esc(draft[n]||'')}</textarea><button class="ib" data-a="voice" aria-label="Voice note">${ic('mic')}</button><button class="ib pri" data-a="send" aria-label="Send">${ic('send')}</button></div></div>`},
+<div class="composer"><button class="ib soft" data-a="img" data-v="chat" aria-label="${t('photo')}">${ic('image')}</button><textarea id="box" rows="1" placeholder="${t('msg')} ${n}" aria-label="${t('msg')}">${esc(draft[n]||'')}</textarea><button class="ib" data-a="stickers" aria-label="Stickers"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14q4 5 8 0M8.5 9h.1m6.8 0h.1" stroke-width="2.5"/></svg></button><button class="ib" data-a="voice" aria-label="Voice note">${ic('mic')}</button><button class="ib pri" data-a="send" aria-label="Send">${ic('send')}</button></div></div>`},
 add(){const names=S.friends,k=names.filter(n=>add.with[n]).length;
 return `<div class="scr"><div class="scroll"><div style="position:relative;height:250px">${add.type==='note'?`<div class="note fill" style="padding:90px 30px;font-size:1.1rem"><span class="tape" style="top:56px"></span>${esc(add.x)||t('caption')}</div>`:`<div class="fill">${add.src?(add.kind==='video'?`<video src="${esc(add.src)}" controls playsinline></video>`:`<img src="${esc(add.src)}" alt="">`):ART[add.art||'kites']()}</div>`}
 <button class="ib" style="position:absolute;left:14px;top:14px;background:#fff;color:#2A1336" data-a="go" data-v="home" aria-label="${t('close')}">${ic('close')}</button></div>
@@ -324,24 +340,82 @@ document.addEventListener('pointerup',()=>{cdrag=null});document.addEventListene
 /* ---------- opening and network ---------- */
 function net(off){$('#net').innerHTML=off?`<div class="banner">${ic('cloud',16)} ${t('offlineB')}</div>`:''}
 addEventListener('offline',()=>net(true));addEventListener('online',()=>{net(false);flushChatQueue().catch(()=>{})});addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e});
-async function boot(){if(/^\d{4}$/.test(S.pin||'')){try{S.pin=await hashPin(S.pin);save()}catch{}}if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});if(/Instagram|FBAN|FBAV|WhatsApp/i.test(navigator.userAgent))setTimeout(()=>toast('Open this page in Safari to add MEMORY to your Home Screen.'),700);const m=/#join=([A-Za-z0-9-]+)/.exec(location.hash);pendingJoin=m?m[1].toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/(.{4})(?=.)/g,'$1-'):(localStorage.getItem('memory.pending.join')||'');if(pendingJoin)localStorage.setItem('memory.pending.join',pendingJoin);if(location.hash==='#states'){R={v:'states'};render();return}if(!navigator.onLine)net(true);try{await authExchangeCode()}catch(e){auth={other:true};R={v:'signin'};render();const out=$('#e-s');if(out)out.textContent=errText(e);return}if(session){await loadSignedIn();if(pendingJoin&&R.v==='home')await joinPreview(pendingJoin)}else{R={v:'welcome'};render()}}
+async function boot(){if(/^\d{4}$/.test(S.pin||'')){try{S.pin=await hashPin(S.pin);save()}catch{}}if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});if(/Instagram|FBAN|FBAV|WhatsApp/i.test(navigator.userAgent))setTimeout(()=>toast('Open this page in Safari to add MEMORY to your Home Screen.'),700);const m=/#join=([A-Za-z0-9-]+)/.exec(location.hash);pendingJoin=m?m[1].toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/(.{4})(?=.)/g,'$1-'):(localStorage.getItem('memory.pending.join')||'');if(pendingJoin)localStorage.setItem('memory.pending.join',pendingJoin);if(location.hash==='#states'){R={v:'states'};render();return}if(!navigator.onLine)net(true);try{await authExchangeCode()}catch(e){auth={other:true};R={v:'signin'};render();const out=$('#e-s');if(out)out.textContent=errText(e);return}if(session){await loadSignedIn();}else{R={v:'welcome'};render()}}
 
 const hi=()=>{const h=new Date().getHours();return h<12?'morn':h<17?'aft':'eve'};
 let deckI=0;
-function deck(){const l=S.mems.filter(m=>!m.note).sort((a,b)=>b.at-a.at);if(!l.length)return `<p class="muted">Your photo memories will appear here.</p>`;
+function deck(){if(accountLoading)return '<div class="memory-loading" role="status"><span class="skel"></span>Loading your memories…</div>';const l=S.mems.filter(m=>!m.note).sort((a,b)=>b.at-a.at);if(!l.length)return `<p class="muted">Your photo memories will appear here.</p>`;
 return [2,1,0].filter(k=>k<l.length).map(k=>{const m=l[(deckI+k)%l.length],who=m.from||m.with[0]||'Me',yrs=Math.floor((now()-m.at)/31536e6);
 return `<button class="pc p${k}" ${k?'tabindex="-1" aria-hidden="true"':'data-a="mem"'} data-v="${m.i}"><span class="art"><span class="fill">${mediaPreview(m)}</span></span><span class="row">${av(who,34)}<span class="grow"><b class="one" style="display:block;font:600 .88rem var(--head)">${esc(m.x||t('photo'))}</b><span class="muted">${yrs>=2?'From '+yrs+' years ago':time(m.at)}</span></span></span></button>`}).join('')}
 
 const shared=n=>S.mems.filter(m=>m.from===n||m.with.includes(n));
-const preview=m=>m.x||(m.audio?'🎤 Voice note':m.kind==='video'?'🎞 Video':m.art||m.src?'📷 '+t('photo'):'');
+const STICKERS=[
+ ['smile','Happy','#FFD58A','smile','smile',''],
+ ['joy','Joy','#FFC77F','happy','open','spark'],
+ ['laugh','Laughing','#FFD385','squeeze','laugh','tear'],
+ ['wink','Wink','#FFD9A1','wink','smile','spark'],
+ ['love','In love','#FF9AB6','hearts','smile','hearts'],
+ ['kiss','Kiss','#FFB0C6','closed','kiss','hearts'],
+ ['shy','Shy','#FFC6AC','shy','small','blush'],
+ ['cool','Cool','#FFCF85','cool','smile','glasses'],
+ ['surprise','Surprised','#B9A7FF','wide','wow','spark'],
+ ['sad','Sad','#A8CBFF','sad','frown','tear'],
+ ['sleep','Sleepy','#B9B4F5','closed','small','sleep'],
+ ['grumpy','Grumpy','#FFAA91','angry','frown',''],
+ ['hug','Hug','#FFC7A4','happy','smile','hug'],
+ ['party','Party','#B9E8C7','happy','open','party'],
+ ['sparkle','Sparkle','#C7ABFF','wide','smile','spark'],
+ ['heart','Heart eyes','#FF9EBF','hearts','open','blush']
+];
+const stickerToken=id=>`[memory-sticker:${id}]`;
+function stickerFromText(x){const m=/^\[memory-sticker:([a-z]+)\]$/.exec(x||'');return m?STICKERS.find(s=>s[0]===m[1])||null:null}
+function stickerArt(st){
+ const [key,label,color,eyes,mouth,extra]=st,g=id();
+ const heart=(x,y,k=1)=>`<path transform="translate(${x} ${y}) scale(${k})" d="M0 8C-14-1-9-12 0-5 9-12 14-1 0 8Z" fill="#F65D91" stroke="#FFF2DE" stroke-width="1.5"/>`;
+ const star=(x,y,k=1)=>`<path transform="translate(${x} ${y}) scale(${k})" d="M0-9 2.5-2.5 9 0 2.5 2.5 0 9-2.5 2.5-9 0-2.5-2.5Z" fill="#FFE5A1" stroke="#FFF6D7" stroke-width="1"/>`;
+ const eye={
+  smile:'<ellipse cx="35" cy="42" rx="3.5" ry="5"/><ellipse cx="61" cy="42" rx="3.5" ry="5"/>',
+  happy:'<path d="M29 43q6-9 12 0m14 0q6-9 12 0" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>',
+  squeeze:'<path d="m30 37 9 6-9 5m36-11-9 6 9 5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>',
+  wink:'<ellipse cx="35" cy="42" rx="3.5" ry="5"/><path d="M55 44q6-8 12 0" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>',
+  closed:'<path d="M29 41q6 7 12 0m14 0q6 7 12 0" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>',
+  wide:'<ellipse cx="35" cy="41" rx="6" ry="8" fill="#fff"/><ellipse cx="61" cy="41" rx="6" ry="8" fill="#fff"/><circle cx="36" cy="42" r="3"/><circle cx="60" cy="42" r="3"/>',
+  sad:'<ellipse cx="35" cy="43" rx="3.5" ry="5"/><ellipse cx="61" cy="43" rx="3.5" ry="5"/><path d="m29 35 11-4m16 0 11 4" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>',
+  angry:'<ellipse cx="35" cy="44" rx="3.5" ry="5"/><ellipse cx="61" cy="44" rx="3.5" ry="5"/><path d="m28 33 12 5m16 0 12-5" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>',
+  shy:'<path d="M30 42q5-5 10 0m16 0q5-5 10 0" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>',
+  hearts:heart(34,40,.65)+heart(62,40,.65),cool:'<path d="M24 36h20l-2 11q-8 5-15 0zm28 0h20l-3 11q-8 5-15 0z" fill="#473052"/><path d="M43 38h10" stroke="#473052" stroke-width="3"/>'
+ }[eyes]||'';
+ const lips={smile:'<path d="M38 57q10 10 20 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+  open:'<path d="M36 55q12 7 24 0c-1 20-23 20-24 0" fill="#633452"/><path d="M41 65q7-6 14 0-7 7-14 0" fill="#F47BA5"/>',
+  laugh:'<path d="M34 54q14 8 28 0c-2 22-26 22-28 0" fill="#633452"/><path d="M38 57q10 5 20 0" stroke="#fff4e3" stroke-width="4" stroke-linecap="round"/>',
+  kiss:'<path d="m43 56 8 4-8 4m8-4h3" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+  small:'<path d="M44 59q4 3 8 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+  wow:'<ellipse cx="48" cy="61" rx="6" ry="8" fill="#633452"/>',
+  frown:'<path d="M38 64q10-10 20 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>'}[mouth];
+ const deco={spark:star(79,20,.85)+star(16,27,.65),hearts:heart(78,23,.75)+heart(15,29,.55),
+  tear:'<path d="M24 47q-9 11-1 14 9-2 1-14m48 0q-9 11-1 14 9-2 1-14" fill="#73BBFF" stroke="#E1F5FF" stroke-width="1.5"/>',
+  sleep:'<g fill="#E8D5FF" font-family="system-ui" font-weight="700"><text x="73" y="25" font-size="13">z</text><text x="81" y="15" font-size="10">z</text></g>',
+  blush:'<g fill="#F36D91" opacity=".65"><ellipse cx="24" cy="54" rx="7" ry="4"/><ellipse cx="72" cy="54" rx="7" ry="4"/></g>',
+  hug:heart(48,72,1.05)+'<path d="M24 64q1 12 15 10m33-10q-1 12-15 10" fill="none" stroke="#A76159" stroke-width="5" stroke-linecap="round"/>',
+  party:star(17,25,.8)+star(78,22,.8)+'<path d="m35 20 10-17 10 17z" fill="#E965A8" stroke="#fff2dc" stroke-width="2"/>'}[extra]||'';
+ return `<span class="sticker-art" role="img" aria-label="${esc(label)} sticker"><svg viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="${g}" x2=".25" y2="1"><stop stop-color="#FFF1CC"/><stop offset=".48" stop-color="${color}"/><stop offset="1" stop-color="${color}"/></linearGradient></defs><circle cx="48" cy="47" r="35" fill="url(#${g})" stroke="#FFF3E5" stroke-width="5"/><circle cx="48" cy="47" r="32" fill="none" stroke="#784D6E" stroke-opacity=".2" stroke-width="1.5"/><g color="#50334F" fill="#50334F">${eye}${lips}</g>${deco}</svg></span>`;
+}
+let stickerTab='all',recentStickers=readJson('memory.stickers.recent',[]);
+function stickerPicker(tab='all'){
+ stickerTab=tab;const list=tab==='recent'?recentStickers.map(id=>STICKERS.find(s=>s[0]===id)).filter(Boolean):STICKERS;
+ sheet(`<div class="row"><h2 class="grow">Stickers</h2><button class="ib soft" data-a="close" aria-label="Close">${ic('close')}</button></div>
+ <div class="chips"><button class="chip" data-a="stickertab" data-v="all" aria-pressed="${tab==='all'}">All</button><button class="chip" data-a="stickertab" data-v="recent" aria-pressed="${tab==='recent'}">Recent</button></div>
+ <div class="sticker-grid">${list.map(st=>`<button class="sticker-option" data-a="stickerpick" data-v="${st[0]}" aria-label="Send ${esc(st[1])} sticker">${stickerArt(st)}<span>${esc(st[1])}</span></button>`).join('')||'<p class="muted">Your recently used stickers will appear here.</p>'}</div>`);
+}
+const preview=m=>stickerFromText(m.x)?'🌟 Sticker':m.x||(m.audio?'🎤 Voice note':m.kind==='video'?'🎞 Video':m.art||m.src?'📷 '+t('photo'):'');
 function chatRows(){return S.friends.filter(n=>n.toLowerCase().includes(q.toLowerCase())||(S.chats[n]||[]).some(m=>(m.x||'').toLowerCase().includes(q.toLowerCase()))).sort((a,b)=>last(b)-last(a)).map(n=>{const l=S.chats[n]||[],m=l[l.length-1],u=S.unread[n];
 return `<button class="chatrow ${u?'unread':''}" data-a="open" data-v="${n}">${av(n,52)}<span class="grow col" style="gap:2px"><b style="font-family:var(--head);font-size:.95rem">${n}</b><span class="one muted">${!m?'':S.hide?t('newMsg'):(m.me?t('you')+': ':'')+esc(preview(m))}</span></span><span class="col" style="align-items:flex-end;gap:4px;font-size:11px" >${m?time(m.at):''}${u?`<span class="badge">${u}</span>`:''}</span></button>`}).join('')||`<p class="muted" style="text-align:center">${t('empty')}</p>`}
 const last=n=>{const l=S.chats[n]||[];return l.length?l[l.length-1].at:0};
 const time=a=>now()-a<864e5?new Date(a).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):new Date(a).toLocaleDateString([],{day:'numeric',month:'short'});
 const dayLabel=a=>{const d=new Date(a),today=new Date();if(d.toDateString()===today.toDateString())return 'Today';const y=new Date(today);y.setDate(y.getDate()-1);return d.toDateString()===y.toDateString()?'Yesterday':d.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric',year:d.getFullYear()===today.getFullYear()?undefined:'numeric'})};
-function bubble(n,m){const q=m.re&&(S.chats[n]||[]).find(x=>x.i===m.re);
+function bubble(n,m){const q=m.re&&(S.chats[n]||[]).find(x=>x.i===m.re);const sticker=stickerFromText(m.x);
 const body=m.audio?`<div class="row"><button class="ib pri" style="width:44px;height:44px" data-a="play" data-v="${m.i}" aria-label="Play">${ic('play',16,true)}</button><svg width="130" height="28" viewBox="0 0 130 28" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true">${[3,7,11,5,3,8,12,6,3,9,5,2,10,7,3,6,4,2].map((h,i)=>`<path d="M${4+i*7} ${14-h}v${2*h}"/>`).join('')}</svg></div>`:(m.art||m.src)?`<button class="chat-media-preview" data-a="viewchatmedia" data-v="${m.i}" aria-label="Open full size media">${mediaPreview(m)}</button><button style="min-height:44px;width:100%;font-weight:600;font-size:.78rem" data-a="keep" data-v="${m.i}">♡ ${t('saveOur')}</button>`:'';
-return `<div class="m ${m.me?'me':'them'} ${m.r?'has':''} ${now()-m.at<900?'pop':''}" data-m="${m.i}" tabindex="0">${q?`<div class="quote">${esc(preview(q))}</div>`:''}${body}${m.x?`<div>${esc(m.x)}</div>`:''}<div class="meta">${m.star?'★ ':''}${m.ed?t('edit')+' · ':''}${time(m.at)}${m.sending?' · Sending…':m.pending?' · Queued':m.me?` <span class="receipt" data-read-id="${m.i}">${receiptText(m)}</span>`:''}</div>${m.r?`<span class="react">${m.r}</span>`:''}</div>`}
+return `<div class="m ${m.me?'me':'them'} ${sticker?'sticker-message':''} ${m.r?'has':''} ${now()-m.at<900?'pop':''}" data-m="${m.i}" tabindex="0">${q?`<div class="quote">${esc(preview(q))}</div>`:''}${body}${sticker?stickerArt(sticker):m.x?`<div>${esc(m.x)}</div>`:''}<div class="meta">${m.star?'★ ':''}${m.ed?t('edit')+' · ':''}${time(m.at)}${m.sending?' · Sending…':m.pending?' · Queued':m.me?` <span class="receipt" data-read-id="${m.i}">${receiptText(m)}</span>`:''}</div>${m.r?`<span class="react">${m.r}</span>`:''}</div>`}
 
 /* ---------- celebrations ---------- */
 const calm=()=>!!S.reducedMotion||matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -351,11 +425,32 @@ const bigHeart=()=>{if(!calm())add1('big','','❤️')};
 
 /* ---------- render ---------- */
 const $=s=>document.querySelector(s),app=$('#app'),over=$('#over');
-let lastView='';
+let lastView='',chatFind={open:false,query:'',index:0};
+function chatFindBar(){
+ if(!chatFind.open)return '';
+ return `<div class="chat-find-bar"><input id="chatfind-input" aria-label="Search messages" placeholder="Search messages" value="${esc(chatFind.query)}"><span id="chatfind-count" aria-live="polite"></span><button class="ib" data-a="chatfindstep" data-v="-1" aria-label="Previous match">↑</button><button class="ib" data-a="chatfindstep" data-v="1" aria-label="Next match">↓</button><button class="ib" data-a="chatfind" aria-label="Close search">${ic('close',17)}</button></div>`;
+}
+function updateChatFind(move=0){
+ const box=$('#msgs');if(!box)return;
+ const nodes=[...box.querySelectorAll('[data-m]')],q=chatFind.query.trim().toLowerCase();
+ const matches=nodes.filter(e=>q&&e.textContent.toLowerCase().includes(q));
+ if(move&&matches.length)chatFind.index=(chatFind.index+move+matches.length)%matches.length;
+ chatFind.index=Math.min(chatFind.index,Math.max(0,matches.length-1));
+ nodes.forEach(e=>{e.classList.toggle('find-match',matches.includes(e));e.classList.toggle('find-current',e===matches[chatFind.index])});
+ const count=$('#chatfind-count');if(count)count.textContent=q?(matches.length?`${chatFind.index+1}/${matches.length}`:'0/0'):'';
+ if(q&&matches.length&&move!==0)matches[chatFind.index].scrollIntoView({block:'center',behavior:calm()?'auto':'smooth'});
+}
 function theme(){const v=TH[S.theme]||TH.Berry,r=document.documentElement.style;['page','card','text','muted','primary','end','on','bubble','hero'].forEach((k,i)=>r.setProperty('--'+k,v[i]));r.fontSize=S.size+'px';document.documentElement.lang=S.lang}
 function render(){theme();const key=R.v+(R.n||''),old=$('.scroll'),top=old&&key===lastView?old.scrollTop:0,oldMsgs=$('#msgs'),sameChat=oldMsgs&&key===lastView,oldMsgTop=sameChat?oldMsgs.scrollTop:0,atBottom=!sameChat||oldMsgs.scrollHeight-oldMsgs.clientHeight-oldMsgs.scrollTop<70,box=$('#box'),focusBox=box&&document.activeElement===box&&key===lastView,selection=focusBox?[box.selectionStart,box.selectionEnd]:null;
-app.innerHTML=SC[R.v]();const scr=$('.scr');if(key!==lastView&&scr)scr.classList.add('enter');lastView=key;
-const sc=$('.scroll');if(sc)sc.scrollTop=top;const ms=$('#msgs');if(ms)ms.scrollTop=atBottom?ms.scrollHeight:oldMsgTop;const nextBox=$('#box');if(focusBox&&nextBox){nextBox.focus({preventScroll:true});nextBox.setSelectionRange(...selection)}}
+app.innerHTML=SC[R.v]();if(!window.memoryAppReady){window.memoryAppReady=true;$('#startup-help')?.setAttribute('hidden','');dispatchEvent(new Event('memory-first-screen'))}const scr=$('.scr');if(key!==lastView&&scr)scr.classList.add('enter');lastView=key;
+const sc=$('.scroll');if(sc)sc.scrollTop=top;const ms=$('#msgs');if(ms)ms.scrollTop=atBottom?ms.scrollHeight:oldMsgTop;if(chatFind.open)updateChatFind();const nextBox=$('#box');resizeComposer(nextBox);if(focusBox&&nextBox){nextBox.focus({preventScroll:true});nextBox.setSelectionRange(...selection)}}
+function resizeComposer(box=$('#box')){
+ if(!box)return;box.style.height='auto';box.style.height=Math.min(120,Math.max(46,box.scrollHeight))+'px';
+}
+document.addEventListener('input',e=>{
+ if(e.target.id==='box')resizeComposer(e.target);
+ if(e.target.id==='chatfind-input'){chatFind.query=e.target.value;chatFind.index=0;updateChatFind();$('#msgs .find-current')?.scrollIntoView({block:'center',behavior:calm()?'auto':'smooth'})}
+});
 function recordRoute(v,n){
  if(!session)return;
  const state={memoryNav:v,n,seg};
@@ -383,7 +478,7 @@ addEventListener('popstate',e=>{
  else if(state&&SC[state]){if(e.state.seg)seg=e.state.seg;go(state,e.state.n,false)}
  else{go('home',undefined,false);history.replaceState({memoryNav:'home'},'')}
 });
-function go(v,n,record=true){if(record&&!(R.v===v&&R.n===n))recordRoute(v,n);if(R.v==='chat'&&R.n&&!(v==='chat'&&n===R.n))setPresence(R.n,false,true);R={v,n};if(v==='chat'&&n)setPresence(n,false);O=null;over.innerHTML='';replyTo=editing=null;if(v==='chat'){delete S.unread[n];save()}render();if(v==='chat')markVisibleChatRead().catch(()=>{})}
+function go(v,n,record=true){if(v!=='chat'||n!==R.n)chatFind={open:false,query:'',index:0};if(record&&!(R.v===v&&R.n===n))recordRoute(v,n);if(R.v==='chat'&&R.n&&!(v==='chat'&&n===R.n))setPresence(R.n,false,true);R={v,n};if(v==='chat'&&n)setPresence(n,false);O=null;over.innerHTML='';replyTo=editing=null;if(v==='chat'){delete S.unread[n];save()}render();if(v==='chat')markVisibleChatRead().catch(()=>{})}
 function sheet(html){over.innerHTML=`<div class="veil" data-a="veil"><div class="drawer col" role="dialog" aria-modal="true">${html}</div></div>`;const b=over.querySelector('button,input');if(b)b.focus({preventScroll:true})}
 const shut=()=>{over.innerHTML='';O=null;clearTimeout(stTimer)};
 let tstTimer;
@@ -404,27 +499,27 @@ function chatDisplayMessages(n){
  for(const item of sendingMessages.values())if(item.friend===n&&!list.some(m=>m.i===item.message.i))list.push(item.message);
  return list.sort((a,b)=>a.at-b.at);
 }
-async function send(){
+async function send(override){
  const b=$('#box'),n=R.n;if(!b)return;
- const x=b.value.trim();if(!x)return;
+ const isSticker=!!stickerFromText(override),x=isSticker?override:b.value.trim();if(!x)return;
  if(x.length>2000){toast('Messages can be up to 2,000 characters.');return}
- const target=editing,quote_id=replyTo?.i||null,id=uid();
- draft[n]='';try{localStorage.setItem('memory.chat.drafts',JSON.stringify(draft))}catch{}
+ const target=isSticker?null:editing,quote_id=replyTo?.i||null,id=uid();
+ if(!isSticker){draft[n]='';try{localStorage.setItem('memory.chat.drafts',JSON.stringify(draft))}catch{}}
  if(!target){
   const message={i:id,me:true,seen:false,x,at:now(),kind:'text',re:quote_id,pending:true,sending:true};
   sendingMessages.set(id,{friend:n,message});replyTo=null;
-  b.value='';render();$('#box')?.focus({preventScroll:true});
+  if(!isSticker)b.value='';render();if(!isSticker)$('#box')?.focus({preventScroll:true});
  }
  try{
   if(target){
    await rest('messages',`?id=eq.${target.i}`,{method:'PATCH',body:{body:x,edited_at:new Date().toISOString()},headers:{Prefer:'return=minimal'}});
    target.x=x;target.ed=true;if(editing===target)editing=null;
-  }else if(!await sendOrQueue(n,{id,x,quote_id})){
+  }else if(!await sendOrQueue(n,{id,x,quote_id})&&!isSticker){
    draft[n]=draft[n]?x+'\n'+draft[n]:x;
    try{localStorage.setItem('memory.chat.drafts',JSON.stringify(draft))}catch{}
   }
  }catch(e){
-  toast(errText(e));draft[n]=draft[n]?x+'\n'+draft[n]:x;
+  toast(errText(e));if(isSticker)return;draft[n]=draft[n]?x+'\n'+draft[n]:x;
   try{localStorage.setItem('memory.chat.drafts',JSON.stringify(draft))}catch{}
  }finally{
   sendingMessages.delete(id);
@@ -433,9 +528,9 @@ async function send(){
 }
 
 const msg=i=>(S.chats[R.n]||[]).find(m=>m.i===String(i));
-function actions(m){O={m};const can=m.me&&m.x&&now()-m.at<9e5;
+function actions(m){O={m};const can=m.me&&m.x&&!stickerFromText(m.x)&&now()-m.at<9e5;
 sheet(`<div class="row" style="justify-content:space-between">${['❤️','😂','😮','🥺','👍','🔥'].map(e=>`<button class="ib soft" style="font-size:22px" data-a="react" data-v="${e}" aria-label="React ${e}">${e}</button>`).join('')}</div>
-${[['reply',t('reply')],m.x&&['copy',t('copy')],['star',t('star')],can&&['edit',t('edit')],['delme',t('delMe')],m.me&&['delboth',t('delBoth')]].filter(Boolean).map(([a,l])=>`<button class="btn soft wide" data-a="${a}">${l}</button>`).join('')}`)}
+${[['reply',t('reply')],m.x&&!stickerFromText(m.x)&&['copy',t('copy')],['star',t('star')],can&&['edit',t('edit')],['delme',t('delMe')],m.me&&['delboth',t('delBoth')]].filter(Boolean).map(([a,l])=>`<button class="btn soft wide" data-a="${a}">${l}</button>`).join('')}`)}
 
 /* ---------- memories ---------- */
 const mem=()=>S.mems.find(m=>m.i===O.mem);
@@ -509,7 +604,13 @@ voice:()=>sheet(`<h2>Voice note</h2><p class="muted">Record a short voice note o
 audfile:()=>{const p=$('#pickAud');p.value='';p.click()},audsample:()=>{const n=R.n;shut();sendMsg(n,{audio:'chime'})},
 play:v=>{const m=msg(v);new Audio(m.audio==='chime'?CHIME:m.audio).play().catch(()=>toast('This phone could not play the sound'))},
 keep:v=>{const m=msg(v);if(S.mems.some(x=>x.key===m.i))return toast(t('saved'));S.mems.push({i:uid(),key:m.i,at:now(),x:m.x||'',art:m.art||'',src:m.src||'',with:m.me?[R.n]:[],from:m.me?'':R.n,rep:{}});save();toast(t('saved'));bigHeart()},
-send:()=>send(),noreply:()=>{if(editing)draft[R.n]='';replyTo=editing=null;render()},
+chatfind:()=>{chatFind={open:!chatFind.open,query:'',index:0};render();if(chatFind.open)$('#chatfind-input')?.focus({preventScroll:true})},
+ chatfindstep:v=>updateChatFind(Number(v)),
+ chatlatest:()=>{const m=$('#msgs');if(m)m.scrollTo({top:m.scrollHeight,behavior:calm()?'auto':'smooth'});const b=$('#chat-latest');if(b)b.hidden=true},
+ stickers:()=>{if(editing)return toast('Finish editing before sending a sticker.');stickerPicker()},
+ stickertab:v=>stickerPicker(v),
+ stickerpick:v=>{if(!STICKERS.some(s=>s[0]===v))return;recentStickers=[v,...recentStickers.filter(x=>x!==v)].slice(0,16);try{localStorage.setItem('memory.stickers.recent',JSON.stringify(recentStickers))}catch{}shut();send(stickerToken(v))},
+ send:()=>send(),noreply:()=>{if(editing)draft[R.n]='';replyTo=editing=null;render()},
 react:v=>{const m=O.m;m.r=m.r===v?'':v;save();shut();render()},
 reply:()=>{replyTo=O.m;editing=null;shut();render();$('#box').focus()},
 edit:()=>{editing=O.m;replyTo=null;draft[R.n]=O.m.x;shut();render();$('#box').focus()},
@@ -664,14 +765,14 @@ $('#pickAvatar').addEventListener('change',pickedAvatar);$('#pickAvatarCam').add
 $('#pickBackup').addEventListener('change',e=>{const f=e.target.files?.[0];e.target.value='';if(f)inspectBackup(f)});
 document.addEventListener('dragstart',e=>e.preventDefault());
 
-document.addEventListener('scroll',e=>{const s=e.target;if(s.id!=='slides'||!s.clientWidth)return;const i=Math.round(s.scrollLeft/s.clientWidth);document.querySelectorAll('.welcome-dot').forEach((b,j)=>{if(i===j)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')})},true);
+document.addEventListener('scroll',e=>{const s=e.target;if(s.id==='msgs'){const b=$('#chat-latest');if(b&&s.scrollHeight-s.clientHeight-s.scrollTop<70)b.hidden=true;return}if(s.id!=='slides'||!s.clientWidth)return;const i=Math.round(s.scrollLeft/s.clientWidth);document.querySelectorAll('.welcome-dot').forEach((b,j)=>{if(i===j)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')})},true);
 
 /* ---------- start ---------- */
 function start(){
  const splash=$('#splash'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let ready=false,started=0,done=false,queued=false,timer=0,hideTimer=0,hiddenAt=0,duration=3250;
  function finish(){
-  if(!ready||!started||document.hidden)return;
+  if(done||splash.classList.contains('launch-complete')||!ready||!started||document.hidden)return;
   clearTimeout(timer);timer=setTimeout(()=>{
    splash.classList.add('launch-complete');
    hideTimer=setTimeout(()=>{splash.style.display='none';done=true;started=0},reduced.matches?30:420);
@@ -695,6 +796,7 @@ function start(){
   else if(hiddenAt&&Date.now()-hiddenAt>300000){play(true)}
  });
  addEventListener('pageshow',e=>{if(e.persisted&&done)play(true)});
+ addEventListener('memory-first-screen',()=>{ready=true;finish()},{once:true});
  play();
  boot().then(()=>{ready=true;finish()},e=>{R={v:'welcome'};render();toast(errText(e));ready=true;finish()});
 }

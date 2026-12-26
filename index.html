@@ -11,8 +11,17 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="styles.css">
+<style>
+html,body{margin:0;background:#2A1336;color:#fff}
+#phone{background:#2A1336;height:100vh;height:100dvh}
+#splash{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#553267,#2A1336);color:#fff}
+#splash .splash-heart{width:110px;height:110px}
+#startup-help[hidden]{display:none!important}
+#startup-help{position:fixed;inset:0;z-index:100;display:grid;place-content:center;gap:16px;text-align:center;padding:24px;background:#2A1336;color:#fff;font:16px system-ui,sans-serif}
+#startup-help button{padding:12px 24px;border:0;border-radius:24px;background:#FFB1CC;color:#2A1336;font:600 16px system-ui,sans-serif}
+</style>
+<link rel="stylesheet" href="fonts.css?v=10">
+<link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
 <div id="phone"><div id="splash" aria-hidden="true">
@@ -25,14 +34,16 @@
 </div>
 <span class="splash-wordmark">memory</span><small>YOUR PRIVATE SPACE</small>
 </div><div id="net" role="status" aria-live="polite"></div><div id="app"><div class="launch-loading" role="status">Loading memory…</div></div><div id="over"></div><div id="tst" aria-live="polite"></div></div>
+<div id="startup-help" hidden role="alert"><strong>Memory is taking longer to load.</strong><span>Check your connection and try again.</span><button type="button" onclick="location.reload()">Try again</button></div>
+<script>setTimeout(function(){if(!window.memoryAppReady)document.getElementById('startup-help').hidden=false},12000)</script>
 <input type="file" id="pickImg" accept="image/*,video/mp4,video/quicktime" class="sr" aria-label="Choose a photo or video">
 <input type="file" id="pickAud" accept="audio/*" class="sr" aria-label="Choose a sound file">
 <input type="file" id="pickAvatar" accept="image/*" class="sr" aria-label="Choose a profile photo">
 <input type="file" id="pickAvatarCam" accept="image/*" capture="user" class="sr" aria-label="Take a profile photo">
 <input type="file" id="pickBackup" accept=".zip,application/zip" class="sr" aria-label="Choose a MEMORY backup ZIP">
-<script src="qrcode.js"></script>
-<script src="config.js"></script>
-<script src="backup.js"></script>
-<script src="app.js"></script>
+<script src="qrcode.js?v=10"></script>
+<script src="config.js?v=10"></script>
+<script src="backup.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
