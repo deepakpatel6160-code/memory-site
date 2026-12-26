@@ -611,5 +611,8 @@ document.addEventListener('dragstart',e=>e.preventDefault());
 document.addEventListener('scroll',e=>{const s=e.target;if(s.id!=='slides'||!s.clientWidth)return;const i=Math.round(s.scrollLeft/s.clientWidth);document.querySelectorAll('.welcome-dot').forEach((b,j)=>{if(i===j)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')})},true);
 
 /* ---------- start ---------- */
-function start(){boot()}
+function start(){
+ const started=performance.now(),finish=()=>setTimeout(()=>$('#splash')?.classList.add('launch-complete'),Math.max(0,3250-(performance.now()-started)));
+ boot().then(finish,e=>{R={v:'welcome'};render();toast(errText(e));finish()});
+}
 start({});
