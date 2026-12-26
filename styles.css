@@ -234,12 +234,12 @@ button:disabled{opacity:.45;cursor:not-allowed}
 #splash .splash-heart path{stroke-dasharray:1;stroke-dashoffset:1}
 #splash .splash-art{opacity:0;transform:translate(-50%,16px) scale(.88)}
 #splash .splash-wordmark,#splash small{opacity:0}
-#splash.launch-playing .splash-heart{animation:heart-rise 2s ease-in-out both}
+#splash.launch-playing .splash-heart{animation:heart-rise 1.65s ease-in-out both}
 #splash.launch-playing .splash-heart path{animation:heart-draw 1.3s cubic-bezier(.45,0,.2,1) .28s both}
 #splash.launch-playing .splash-dot{animation:heart-dot .55s ease-out both}
-#splash.launch-playing .splash-art{animation:art-arrive 2s ease-out both}
-#splash.launch-playing .splash-wordmark{animation:launch-text .5s 1.05s ease-out both}
-#splash.launch-playing small{animation:launch-text .5s 1.2s ease-out both}
+#splash.launch-playing .splash-art{animation:art-arrive 1.65s ease-out both}
+#splash.launch-playing .splash-wordmark{animation:launch-text .45s .9s ease-out both}
+#splash.launch-playing small{animation:launch-text .45s 1.05s ease-out both}
 #splash.launch-resume.launch-playing .splash-heart,#splash.launch-resume.launch-playing .splash-art{animation-duration:1.7s}
 #splash.launch-resume.launch-playing .splash-heart path{animation-duration:.72s;animation-delay:.1s}
 #splash.launch-resume.launch-playing .splash-wordmark,#splash.launch-resume.launch-playing small{animation-delay:.95s;animation-duration:.4s}
@@ -266,12 +266,12 @@ button:disabled{opacity:.45;cursor:not-allowed}
 }
 #splash{gap:5px;pointer-events:auto}
 #splash .splash-sequence{position:relative;width:min(310px,88vw);height:clamp(180px,42vh,300px);flex:none}
-#splash .splash-heart{position:absolute;left:50%;top:50%;width:clamp(92px,26vw,120px);height:auto;transform:translate(-50%,-50%);overflow:visible;filter:drop-shadow(0 0 14px #ff8fb177);animation:heart-rise 2s ease-in-out both}
+#splash .splash-heart{position:absolute;left:50%;top:50%;width:clamp(92px,26vw,120px);height:auto;transform:translate(-50%,-50%);overflow:visible;filter:drop-shadow(0 0 14px #ff8fb177);animation:heart-rise 1.65s ease-in-out both}
 #splash .splash-heart path{stroke-dasharray:1;stroke-dashoffset:1;animation:heart-draw 1.3s cubic-bezier(.45,0,.2,1) .28s both}
 #splash .splash-dot{animation:heart-dot .55s ease-out both;transform-box:fill-box;transform-origin:center}
-#splash .splash-art{position:absolute;left:50%;bottom:0;width:min(250px,76vw);height:auto;opacity:0;animation:art-arrive 2s ease-out both}
-#splash .splash-wordmark{animation:launch-text .5s 1.05s ease-out both}
-#splash small{animation:launch-text .5s 1.2s ease-out both}
+#splash .splash-art{position:absolute;left:50%;bottom:0;width:min(250px,76vw);height:auto;opacity:0;animation:art-arrive 1.65s ease-out both}
+#splash .splash-wordmark{animation:launch-text .45s .9s ease-out both}
+#splash small{animation:launch-text .45s 1.05s ease-out both}
 @keyframes heart-rise{0%,46%{top:50%;transform:translate(-50%,-50%) scale(1)}65%,100%{top:16%;transform:translate(-50%,-50%) scale(.58)}}
 @keyframes heart-dot{0%{opacity:0;transform:scale(.3)}35%,65%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.7)}}
 @keyframes art-arrive{0%,47%{opacity:0;transform:translate(-50%,16px) scale(.88)}70%,100%{opacity:1;transform:translate(-50%,0) scale(1)}}
