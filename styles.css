@@ -253,9 +253,12 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .sticker-message .sticker-art{width:112px;max-width:112px}
 .sticker-message .meta{color:var(--muted);text-shadow:none}
 .composer textarea{min-height:46px;max-height:120px;overflow-y:auto;line-height:1.35}
+.composer .message-editor{flex:1;min-width:24px;min-height:46px;max-height:120px;overflow-y:auto;padding:12px 6px;border:0;outline:0;background:none;color:var(--text);font-size:.92rem;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text;touch-action:pan-y}
+.composer .message-editor:empty::before{content:attr(data-placeholder);color:var(--muted);opacity:.85;pointer-events:none}
+.composer .message-editor img{max-width:96px;max-height:80px;object-fit:contain}
 .chat-latest{align-self:center;flex:none;margin:0 0 6px;padding:7px 14px;border-radius:20px;background:var(--grad);color:var(--on);font-size:.75rem;font-weight:600;box-shadow:0 4px 14px #29133330}
 .chat-latest[hidden]{display:none!important}
-@media(max-width:340px){.composer{gap:2px;margin-inline:5px;padding:4px}.composer .ib{width:38px;height:42px}.sticker-grid{gap:5px}}
+@media(max-width:340px){.composer{gap:1px;margin-inline:4px;padding:4px}.composer .ib{width:34px;height:42px;min-width:34px}.composer .message-editor{padding-inline:3px}.sticker-grid{gap:5px}}
 @media(prefers-reduced-motion:reduce){
  #splash{display:flex}
  #splash .splash-heart{top:16%;transform:translate(-50%,-50%) scale(.58)}
