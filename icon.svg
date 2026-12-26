@@ -1,4 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
-  <rect width="192" height="192" rx="42" fill="#2A1336"/>
-  <path d="M96 151C42 114 49 58 76 54c10-2 17 4 20 12 4-8 11-14 21-12 27 4 34 60-21 97Z" fill="none" stroke="#FF8FB1" stroke-linecap="round" stroke-linejoin="round" stroke-width="9"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><defs><radialGradient id="bg" cx="35%" cy="25%" r="85%"><stop stop-color="#633C86"/><stop offset="1" stop-color="#241333"/></radialGradient></defs><rect width="192" height="192" rx="44" fill="url(#bg)"/><defs>
+<linearGradient id="heart" x1="12%" y1="0%" x2="88%" y2="100%"><stop stop-color="#FFD3AD"/><stop offset=".34" stop-color="#FF83AD"/><stop offset=".7" stop-color="#D756C5"/><stop offset="1" stop-color="#825DFA"/></linearGradient>
+<linearGradient id="edge" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#FFF3DC"/><stop offset=".5" stop-color="#FF9BC9"/><stop offset="1" stop-color="#AD96FF"/></linearGradient>
+<clipPath id="hc"><path d="M96 151C69 132 37 106 37 75c0-20 14-33 32-33 13 0 22 7 27 18 6-11 15-18 28-18 18 0 32 13 32 33 0 31-32 57-60 76Z"/></clipPath>
+</defs>
+<path d="M96 151C69 132 37 106 37 75c0-20 14-33 32-33 13 0 22 7 27 18 6-11 15-18 28-18 18 0 32 13 32 33 0 31-32 57-60 76Z" fill="url(#heart)" stroke="url(#edge)" stroke-width="2.5"/>
+<g clip-path="url(#hc)" fill="none" stroke="#FFF1EE" stroke-linecap="round">
+<path d="M-5 94Q56 47 109 75t96 4M-1 107Q56 57 108 87t100 0M4 120Q57 71 108 98t99-1M12 134Q56 86 108 110t93-3" stroke-opacity=".32" stroke-width="2"/>
+</g>
+<path d="M48 73q2-19 20-22" stroke="#FFF6E7" stroke-width="4" stroke-linecap="round" fill="none" opacity=".85"/>
+<path d="M128 66l2.6 7.4 7.4 2.6-7.4 2.6-2.6 7.4-2.6-7.4-7.4-2.6 7.4-2.6Z" fill="#FFF4E3"/>
 </svg>

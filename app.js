@@ -107,14 +107,17 @@ function nav(a){return `<nav aria-label="Main">${[['home','home','home'],['chats
 function tile(m){const tag=m.from?`<span class="tag">${esc(t('from',m.from))}</span>`:m.with.length?`<span class="tag">${esc(t('shared',m.with.length))}</span>`:'';
 return `<button class="tile ${m.note?'note':''}" data-a="mem" data-v="${m.i}">${tag}${m.note?`<span class="tape"></span><span style="display:block;margin-top:14px">${esc(m.x)}</span>`:`<span class="fill">${media(m)}</span>${m.x?`<span class="cap">${m.mood||''} ${esc(m.x)}</span>`:''}`}</button>`}
 const SC={
-welcome(){return `<div class="scr" style="background:#2A1336;color:#fff">
-<div class="slides" id="slides">${[1,2,3].map(n=>`<section class="slide"><div style="position:relative;height:330px;flex:none;width:310px;margin:0 auto">
-${(n===1?['sunset','tent','chai']:n===2?['chai','kites','tent']:['mount','sunset','kites']).map((a,i)=>`<div class="pola" style="left:${[0,158,42][i]}px;top:${[8,40,196][i]}px;width:${[180,145,170][i]}px;rotate:${[-7,8,-2][i]}deg;animation-delay:${-i*2}s"><div style="height:${[140,125,112][i]}px;border-radius:4px;overflow:hidden">${ART[a]()}</div>memory</div>`).join('')}
-<div style="position:absolute;left:0;top:240px">${ring('You',48)}</div><div style="position:absolute;right:0;top:250px">${ring('Friend',48)}</div></div>
-<div style="font:700 1.05rem var(--head);color:#FF9EBB">memory</div><h1 style="line-height:1.3">${t('h'+n)}</h1></section>`).join('')}</div>
-<div style="padding:8px 26px 22px" class="col"><button class="btn wide" style="background:#fff;color:#2A1336" data-a="go" data-v="signup">${t('create')}</button><button class="btn wide" style="color:#fff;border:1px solid rgba(255,255,255,.3)" data-a="go" data-v="signin">${t('haveAcc')}</button>
-<div class="row" style="justify-content:space-between"><button class="btn" style="color:#fff" data-a="slide">${t('next')} →</button></div>
-<div style="font-size:11px;text-align:center;color:#D3BFDD">${ic('lock',12)} ${t('privLine')}</div></div></div>`},
+welcome(){return `<div class="scr welcome-screen">
+<header class="welcome-brand"><img src="icon.svg" alt="" width="40" height="40"><span>memory</span><small>PRIVATE SPACE</small></header>
+<div class="slides welcome-slides" id="slides">${[1,2,3].map(n=>`<section class="slide welcome-slide">
+<img class="welcome-art" src="welcome-${n}.svg" alt="" width="360" height="310">
+<div class="welcome-copy"><div class="welcome-kicker">0${n} / 03</div><h1>${t('h'+n)}</h1></div></section>`).join('')}</div>
+<div class="welcome-actions">
+<div class="welcome-pagination" aria-label="Welcome pages">${[0,1,2].map(n=>`<button class="welcome-dot" data-a="slidego" data-v="${n}" aria-label="Page ${n+1}" ${n===0?'aria-current="true"':''}></button>`).join('')}</div>
+<button class="btn wide welcome-primary" data-a="go" data-v="signup">${t('create')} <span aria-hidden="true">→</span></button>
+<button class="btn wide welcome-secondary" data-a="go" data-v="signin">${t('haveAcc')}</button>
+<div class="welcome-privacy">${ic('lock',13)} ${t('privLine')}</div>
+</div></div>`},
 home(){const list=S.mems.filter(m=>filter==='all'||(filter==='photos'&&!m.note)||(filter==='notes'&&m.note)||(filter==='favs'&&m.fav)).sort((a,b)=>b.at-a.at);
 return `<div class="scr"><div class="scroll"><header class="hero col">
 <div class="row">${av('Me',46)}<div class="grow"><div style="font-size:.75rem;opacity:.8">${t(hi())}, ${esc(S.name)}</div><h1 style="font-size:1.45rem">memory</h1></div><button class="ib glass" data-a="notif" aria-label="${t('notif')}">${ic('bell')}${S.requests.length||Object.keys(S.unread).length||S.notifications.some(n=>!n.read_at)?'<span class="dot"></span>':''}</button></div>
@@ -358,6 +361,7 @@ const A={
 go:v=>go(v),open:v=>go('chat',v),space:v=>go('space',v),
 start:()=>{S.intro=true;save();go('home')},
 slide:()=>{const s=$('#slides'),i=Math.round(s.scrollLeft/s.clientWidth);s.scrollTo({left:((i+1)%3)*s.clientWidth,behavior:'smooth'})},
+slidego:v=>{const s=$('#slides');if(s)s.scrollTo({left:Number(v)*s.clientWidth,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})},
 lang:v=>{S.lang=v;save();render()},theme:v=>{S.theme=v;save();render()},size:v=>{S.size=+v;save();render()},
 filter:v=>{filter=v;render()},
 notif:()=>sheet(`<div class="row"><h2 class="grow">${t('notif')}</h2><button class="ib soft" data-a="close" aria-label="${t('close')}">${ic('close')}</button></div>${S.requests.map(r=>`<button class="chatrow unread" data-a="review" data-v="${r.n}">${av(r.n,40)}<span class="grow">${esc(t('wantsN',r.n))}</span><span class="badge">Review</span></button>`).join('')}${S.notifications.filter(n=>!n.read_at&&n.type!=='connection_request').slice(0,40).map(not=>{const c=S.chats?Object.entries(S.chats).find(([n,l])=>l.some(m=>m.i===not.entity_id)):null;const mem=S.mems.find(m=>m.i===not.entity_id);const who=c?.[0]||mem?.from||'';const label=not.type==='message'?`${who}: ${t('newMsg')}`:not.type==='reply'?`${who} replied to a memory`:`${who||'A friend'} shared a memory`;return `<button class="chatrow unread" data-a="${not.type==='message'?'open':mem?'mem':'close'}" data-v="${not.type==='message'?who:mem?.i||''}">${av(who||'Friend',40)}<span class="grow">${esc(label)}</span></button>`}).join('')}${!S.requests.length&&!S.notifications.some(n=>!n.read_at)?'<p class="muted">✓</p>':''}`),
@@ -530,6 +534,8 @@ document.addEventListener('pointerup',()=>drop(false));document.addEventListener
 $('#pickAvatar').addEventListener('change',pickedAvatar);$('#pickAvatarCam').addEventListener('change',pickedAvatar);
 $('#pickBackup').addEventListener('change',e=>{const f=e.target.files?.[0];e.target.value='';if(f)inspectBackup(f)});
 document.addEventListener('dragstart',e=>e.preventDefault());
+
+document.addEventListener('scroll',e=>{const s=e.target;if(s.id!=='slides'||!s.clientWidth)return;const i=Math.round(s.scrollLeft/s.clientWidth);document.querySelectorAll('.welcome-dot').forEach((b,j)=>{if(i===j)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')})},true);
 
 /* ---------- start ---------- */
 function start(){boot()}
