@@ -15,7 +15,7 @@ The site is published from GitHub `main`. The `send-push` and `delete-account` E
 ## Files
 
 - `index.html`, `app.js`, `styles.css`, `fonts.css`, `fonts/`, and `qrcode.js`: static app and original UI.
-- `supabase/migrations/014_ui_adapter.sql`: database adapter for the supplied UI.
+- `supabase/migrations/014_ui_adapter.sql` and `015_chat_core_forward.sql`: database adapter and chat core update.
 - `supabase/functions/`: push and account-deletion function source.
 - `tools/generate-vapid.html`: creates push keys in the browser on your computer.
 
